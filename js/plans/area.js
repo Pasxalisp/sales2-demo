@@ -39,7 +39,8 @@
   }
   function box(cities, k, label) {
     const a = stats(cities), op = open.has(k);
-    return `<div class="warn" style="margin:6px 0;padding:0"><div data-atog="${esc(k)}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer"><span style="font-size:calc(14*var(--u));width:14px">${op ? '▾' : '▸'}</span><span style="flex:1">${label}</span><b>${money(a.tz)}</b> ${pctTxt(a.pct)}</div>${op ? `<div style="padding:0 10px 10px">${body(cities)}</div>` : ''}</div>`;
+    /* εμφάνιση 28/11/2026: πράσινο κουτί με εικονίδιο · ετικέτα | τζίρος · %· πάτημα → ανοίγει τα στοιχεία */
+    return `<div class="arbx${op ? ' op' : ''}"><div class="arh" data-atog="${esc(k)}" role="button" aria-expanded="${op}"><span class="ari"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.2"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.2"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.2"/></svg></span><span class="arl">${label}</span><span class="ard"></span><b>${money(a.tz)}</b>${pctTxt(a.pct)}</div>${op ? `<div class="arb">${body(cities)}</div>` : ''}</div>`;
   }
 
   E.area = {

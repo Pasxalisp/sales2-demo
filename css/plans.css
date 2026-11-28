@@ -5,17 +5,6 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-.grip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  font-size: calc(22 * var(--u));
-  color: var(--mu);
-  touch-action: none;
-  cursor: grab;
-}
 .pcard.drag {
   box-shadow: 0 10px 28px rgba(0,0,0,.28);
   z-index: 5;
@@ -25,21 +14,289 @@
 .pcard.shift {
   transition: transform .15s;
 }
-/* Κάρτα προγράμματος: διεύθυνση σε μία γραμμή, από κάτω τηλέφωνο και οδηγίες. */
+/* Ανοιχτό πρόγραμμα (εμφάνιση 28/11/2026): τικ · όνομα/διεύθυνση · τζίρος σε πράσινο κουτάκι · ✕ πάνω δεξιά,
+   Κλήση/Οδηγίες σε πράσινο περίγραμμα, κάτω από γραμμή «Προτάσεις | Ραντεβού». Οι περιοχές σε πράσινη μπάρα που κλείνει. */
+.pvh {
+  margin-bottom: 4px;
+}
+.pvsort {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 10px 0 12px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+}
+.pvsort button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--tx);
+  font-size: calc(15 * var(--u));
+}
+.pvsort button svg {
+  width: 18px;
+  height: 18px;
+  color: #2f6f5e;
+  pointer-events: none;
+}
+.pvsort button.on {
+  background: #2f6f5e;
+  color: #fff;
+  font-weight: 600;
+}
+.pvsort button.on svg {
+  color: #fff;
+}
+.pvcity {
+  margin: 16px 2px 6px;
+}
+.pvar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0 6px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, #2f6f5e 11%, transparent);
+  color: var(--tx);
+  text-align: left;
+  font-size: calc(15 * var(--u));
+}
+.pvar b {
+  letter-spacing: .02em;
+}
+.pvai,
+.pvac {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #2f6f5e;
+}
+.pvac {
+  margin-left: auto;
+  color: var(--tx);
+  transition: transform .15s;
+}
+.pvar.cl .pvac {
+  transform: rotate(180deg);
+}
+.pvan {
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--card);
+  font-size: calc(13 * var(--u));
+  font-weight: 600;
+}
+.pvai svg,
+.pvac svg {
+  width: 100%;
+  height: 100%;
+}
+.pvc {
+  cursor: pointer;
+  border-radius: 18px;
+  padding: 12px 12px 10px;
+}
+.pvc.done {
+  opacity: .55;
+}
+.pvc.done .nm {
+  text-decoration: line-through;
+}
+.pvc button svg {
+  pointer-events: none;   /* το πάτημα πάει στο κουμπί (data-…) και όχι στο εικονίδιο */
+}
+.pvt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pvck {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 1px 0 0;
+}
+.pvm {
+  flex: 1;
+  min-width: 0;
+}
+.pvm .nm {
+  cursor: pointer;
+  font-size: calc(16 * var(--u));
+}
 .pvad {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pvtz {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #2f6f5e 13%, transparent);
+  font-weight: 700;
+  font-size: calc(14.5 * var(--u));
+  white-space: nowrap;
+}
+.pvx {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  margin: -4px -4px 0 0;
+}
+.pvx button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+}
+.pvx button svg {
+  width: 18px;
+  height: 18px;
+}
 .pvbt {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: calc(14 * var(--u));
+  gap: 8px;
+  margin-top: 8px;
+}
+.pvc.ck .pvbt,
+.pvc.ck > .debt,
+.pvc.ck > .camp,
+.pvc.ck > .pvwhy {
+  margin-left: 36px;
 }
 .pvbt .callb {
   margin: 0;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, #2f6f5e 60%, transparent);
+  border-radius: 99px;
+  background: var(--card);
+  color: #2f6f5e;
+  font-weight: 600;
+  font-size: calc(14.5 * var(--u));
+}
+.pvwhy {
+  margin-top: 6px;
+}
+.pvwhy ul {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+}
+.pvacts {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd);
+}
+.pvacts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border-radius: 12px;
+}
+.pvexp {
+  border-color: transparent;
+  background: var(--bg);
+}
+.pvap svg {
+  width: 18px;
+  height: 18px;
+  color: #2f6f5e;
+}
+:root[data-theme="dark"] .pvbt .callb,
+:root[data-theme="dark"] .pvsort button:not(.on) svg,
+:root[data-theme="dark"] .pvai,
+:root[data-theme="dark"] .pvap svg {
+  color: #5fb39a;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .pvbt .callb,
+  :root:not([data-theme="light"]) .pvsort button:not(.on) svg,
+  :root:not([data-theme="light"]) .pvai,
+  :root:not([data-theme="light"]) .pvap svg {
+    color: #5fb39a;
+  }
+}
+/* «Στοιχεία περιοχής» (js/plans/area.js) */
+.arbx {
+  margin: 10px 0 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #2f6f5e 10%, transparent);
+}
+.arh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: calc(14.5 * var(--u));
+}
+.ari {
+  display: inline-flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #2f6f5e;
+}
+.ari svg {
+  width: 100%;
+  height: 100%;
+}
+.arl {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ard {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  background: var(--bd);
+}
+.arh b {
+  white-space: nowrap;
+}
+/* πολύ στενή οθόνη: η ετικέτα σπάει σε δύο γραμμές αντί να κόβεται */
+@media (max-width: 370px) {
+  .arl {
+    white-space: normal;
+  }
+}
+.arh .up,
+.arh .dn {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.arb {
+  padding: 0 14px 12px;
+}
+:root[data-theme="dark"] .ari {
+  color: #5fb39a;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .ari {
+    color: #5fb39a;
+  }
 }
 .mo .wk {
   margin: 14px 0 6px;

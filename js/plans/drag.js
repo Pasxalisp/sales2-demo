@@ -1,4 +1,4 @@
-/* Αλλαγή σειράς με σύρσιμο (κουτιά του προγράμματος): κράτα πατημένο ένα κουτί ή σύρε το ≡.
+/* Αλλαγή σειράς με σύρσιμο (κουτιά του προγράμματος): κράτα πατημένο ένα κουτί (το ≡ βγήκε 28/11/2026).
    E.drag({root, list, card, onDrop(από, προς)}) → {busy(), off()}.
    root: η σελίδα · list(): το στοιχείο με τα κουτιά · card: επιλογέας κουτιού · onDrop(στοιχείο που σύρθηκε, στοιχείο-στόχος, μετά;)
    Όσο σέρνεις, η σελίδα δεν ξαναζωγραφίζεται (busy) και ένα «κλικ» στο τέλος του συρσίματος αγνοείται. */
@@ -25,7 +25,6 @@
     };
     const onDown = (ev) => {
       const el = ev.target.closest(card); if (!el || d || !list().contains(el)) return;
-      if (ev.target.closest('[data-grip]')) { ev.preventDefault(); start(el, ev.clientY); return; }
       if (ev.target.closest('button,input,a')) return;
       clearTimeout(lp && lp.t);
       lp = { x0: ev.clientX, y0: ev.clientY, y: ev.clientY, t: setTimeout(() => { if (lp) { start(el, lp.y); lp = null; } }, 450) };

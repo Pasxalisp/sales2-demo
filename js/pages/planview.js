@@ -8,6 +8,16 @@
   let cur = null;                                    // ανοιχτό πρόγραμμα: {id, saved, cities, parts?, created, stops, note, mode, sort, did}
   const plOpen = new Set();                          // στάσεις με ανοιχτές «Προτάσεις»
   let apEdit = -1;                                   // στάση με ανοιχτό πεδίο ραντεβού
+  const arClosed = new Set();                        // κλειστές περιοχές της λίστας ('πρόγραμμα|πόλη|περιοχή|ΤΚ'), μόνο για αυτή τη χρήση
+  /* εικονίδια της σελίδας (εμφάνιση 28/11/2026) */
+  const SV = (q) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${q}</svg>`;
+  const IC = {
+    cal: SV('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    pin: SV('<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>'),
+    coins: SV('<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/>'),
+    x: SV('<path d="M6 6l12 12M18 6L6 18"/>'),
+    up: SV('<path d="M6 15l6-6 6 6"/>'),
+  };
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const cleanPlan = (p) => ({ sort: p.sort || '', mode: p.mode || '', cities: p.cities, parts: p.parts, created: p.created, closed: p.mode === 'free' || (p.stops.length > 0 && p.stops.every((s) => s.done)), stops: p.stops, note: p.note || '' });
 
@@ -54,7 +64,7 @@
       { e: '🆕', label: 'Νέο κομμωτήριο', d: 'δεν υπάρχει στη λίστα', fn: () => { const b = document.getElementById('plnewb'); if (b) { b.click(); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } },
     ]),
     render(el, params) {
-      el.innerHTML = `<h2 id="plt"></h2><div id="plp" class="mu"></div><div id="pllab" class="chips" style="margin:6px 0 0"></div><div id="plsum"></div><div id="plb"></div>
+      el.innerHTML = `<h2 class="pgh pvh"><span class="pghi">${IC.cal}</span><span id="plt"></span></h2><div id="plp" class="mu"></div><div id="pllab" class="chips" style="margin:6px 0 0"></div><div id="plsum"></div><div id="plb"></div>
 <div style="display:flex;gap:6px;margin-top:12px"><input id="pladd" list="dcl" placeholder="Πρόσθεσε πελάτη…" style="flex:1;min-width:0"><button id="pladdb">Προσθήκη</button></div>
 <button id="plpick" style="width:100%;margin-top:6px;padding:12px;border-color:var(--ac);color:var(--ac)">📋 Επιλογή από όλο το πελατολόγιο</button>
 <button id="plnewb" style="width:100%;margin-top:6px;padding:12px;border-color:var(--ac);color:var(--ac)">🆕 Νέο κομμωτήριο (δεν υπάρχει στο πελατολόγιο)</button>
@@ -92,22 +102,28 @@
         const d = p.stops.filter((s) => s.done).length;
         $('#plp').textContent = p.saved ? d + '/' + p.stops.length + ' επισκέψεις · ' + u.fd(p.created) : 'Πρόχειρο: αφαίρεσε ή πρόσθεσε πελάτες και πάτα ΟΚ για να αποθηκευτεί. Αν βγεις, κρατιέται στα «Πρόχειρα» του Προγράμματος ημέρας. Τα τικ για τις επισκέψεις εμφανίζονται μετά το ΟΚ.';
         let h = '', cc = '', ga = '';
-        h += `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span class="mu" style="font-size:calc(13*var(--u))">Ταξινόμηση:</span><button class="chip ${p.sort !== 'tz' ? 'on' : ''}" data-psort="area">📍 Κατά περιοχή</button><button class="chip ${p.sort === 'tz' ? 'on' : ''}" data-psort="tz">💶 Κατά τζίρο</button></div>`;
-        const gkey = (c) => (E.areaOf(c) || '') + '|' + (c.zip || ''), gcnt = {};
-        p.stops.forEach((x) => { const c = M.byId(x.id); if (c && !x.done) (gcnt[c.city] = gcnt[c.city] || new Set()).add(gkey(c)); });
+        /* ταξινόμηση σαν διακόπτης δύο θέσεων (όπως «Μήνας | Εβδομάδα» στο Ημερολόγιο), για να χωράει σε μία γραμμή */
+        h += `<div class="pvsort" role="group" aria-label="Ταξινόμηση"><button class="${p.sort !== 'tz' ? 'on' : ''}" data-psort="area" aria-pressed="${p.sort !== 'tz'}">${IC.pin}Κατά περιοχή</button><button class="${p.sort === 'tz' ? 'on' : ''}" data-psort="tz" aria-pressed="${p.sort === 'tz'}">${IC.coins}Κατά τζίρο</button></div>`;
+        const gkey = (c) => (E.areaOf(c) || '') + '|' + (c.zip || ''), gcnt = {}, gn = {};
+        p.stops.forEach((x) => { const c = M.byId(x.id); if (c && !x.done) { (gcnt[c.city] = gcnt[c.city] || new Set()).add(gkey(c)); gn[c.city + '|' + gkey(c)] = (gn[c.city + '|' + gkey(c)] || 0) + 1; } });
+        /* η πόλη γράφεται μόνο όταν το πρόγραμμα έχει πάνω από μία (με μία, τη λέει ήδη ο τίτλος) */
+        const many = Object.keys(gcnt).length > 1, ck = (c) => (p.id || p.did || 'x') + '|' + c.city + '|' + gkey(c);
         const ord = p.stops.map((s, k) => [s, k]), doneL = ord.filter((x) => x[0].done); let dh = false;
         ord.filter((x) => !x[0].done).concat(doneL).forEach(([s, k]) => {
           const c = M.byId(s.id); if (!c) return;
           if (s.done && !dh) { dh = true; cc = ''; ga = ''; h += `<h3 class="mu" style="margin-top:22px">✓ Ολοκληρωμένες (${doneL.length})</h3>`; }
-          if (!s.done && c.city !== cc) { cc = c.city; ga = ''; h += `<h3>${esc(cc)}</h3>`; }
-          if (!s.done) { const g = p.sort === 'tz' || (gcnt[c.city] || new Set()).size < 2 ? '' : gkey(c); if (g && g !== ga) { ga = g; h += `<div class="mu" style="margin:10px 0 2px;font-size:calc(12*var(--u));letter-spacing:.04em">📍 ${esc(E.areaOf(c) || 'ΤΚ')}${c.zip ? ' · ' + esc(c.zip) : ''}</div>`; } }
-          const callb = PL.call.cbtn(c, true), mapb = PL.call.map(c, true), tz = M.tz(c);
-          h += `<div class="card pcard" data-sk="${k}" style="cursor:pointer${s.done ? ';opacity:.55' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${p.saved ? `<input type="checkbox" data-done="${k}" ${s.done ? 'checked' : ''} style="width:24px;height:24px;margin-top:2px;flex:none">` : ''}<div style="flex:1;min-width:0"><div class="nm" data-open="${esc(c.i)}" style="cursor:pointer${s.done ? ';text-decoration:line-through' : ''}">${s.appt ? `<span class="appt">🕐 ${esc(s.appt)}</span> ` : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}${s.sos ? ' <span class="dn">🆘 SOS</span>' : ''}${s.zero ? ' <span class="mu">· χωρίς τζίρο</span>' : ''}${tz > 0 ? ' <span class="mu" style="font-weight:600;white-space:nowrap">· ' + money(tz) + '</span>' : ''}</div><div class="mu pvad">${esc(c.addr)}</div>${callb || mapb ? `<div class="pvbt">${callb}${mapb}</div>` : ''}${debtLine(c.i)}${campLine(c.i)}${(s.why || (s.say || []).length) && plOpen.has(s.id) ? `<div style="margin-top:4px">${esc(s.why || '')}</div>${(s.say || []).length ? `<ul style="margin:4px 0 6px;padding-left:20px">${s.say.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : ''}</div><div style="display:flex;flex-direction:column;gap:6px;flex:none;align-items:center"><span class="grip" data-grip="1" aria-label="Μετακίνηση">≡</span><button data-rm="${k}" aria-label="Αφαίρεση" style="padding:2px 10px">✕</button>${s.zero && !s.done ? `<button data-swap="${k}" aria-label="Αλλαγή πελάτη" style="padding:2px 8px">🔄</button>` : ''}</div></div><div class="acts">${s.why || (s.say || []).length ? `<button data-exp="${k}">${plOpen.has(s.id) ? '▾ Λιγότερα' : '▸ Προτάσεις'}</button>` : ''}${s.done ? '' : `<button data-appt="${k}">🕐 ${s.appt ? 'Ώρα' : 'Ραντεβού'}</button>`}</div>${apEdit === k ? `<div class="aped"><label style="margin:0;color:var(--tx)">Ραντεβού</label><input type="date" id="apd" value="${esc(s.apptD || p.created || u.today())}"><input type="time" id="apt" value="${esc(s.appt || '')}"><button class="pri" data-apsave="${k}">OK</button>${s.appt ? `<button data-apdel="${k}">Χωρίς ραντεβού</button>` : ''}<button data-apx="1">Άκυρο</button></div>` : ''}</div>`;
+          if (!s.done && c.city !== cc) { cc = c.city; ga = ''; if (many) h += `<h3 class="pvcity">${esc(cc)}</h3>`; }
+          /* περιοχή (όταν η πόλη έχει 2+): πράσινη μπάρα, πάτημα → κλείνει/ανοίγει */
+          if (!s.done) { const g = p.sort === 'tz' || (gcnt[c.city] || new Set()).size < 2 ? '' : gkey(c); if (g && g !== ga) { ga = g; const cl = arClosed.has(ck(c)); h += `<button class="pvar${cl ? ' cl' : ''}" data-pvar="${esc(ck(c))}" aria-expanded="${!cl}"><span class="pvai">${IC.pin}</span><b>${esc(E.areaOf(c) || 'ΤΚ')}</b>${c.zip ? `<span class="mu">· ${esc(c.zip)}</span>` : ''}${cl ? `<span class="pvan">${gn[c.city + '|' + g]}</span>` : ''}<span class="pvac">${IC.up}</span></button>`; } if (g && arClosed.has(ck(c))) return; }
+          const callb = PL.call.cbtn(c), mapb = PL.call.map(c), tz = M.tz(c);
+          /* κάρτα (εμφάνιση 28/11/2026): τικ · όνομα και διεύθυνση · τζίρος σε πράσινο κουτάκι · ✕ πάνω δεξιά·
+             από κάτω Κλήση/Οδηγίες, χρέη/καμπάνιες, και «Προτάσεις | Ραντεβού». Σειρά: κράτα πατημένο το κουτί. */
+          h += `<div class="card pcard pvc${s.done ? ' done' : ''}${p.saved ? ' ck' : ''}" data-sk="${k}"><div class="pvt">${p.saved ? `<input type="checkbox" class="pvck" data-done="${k}" ${s.done ? 'checked' : ''} aria-label="Έγινε η επίσκεψη">` : ''}<div class="pvm"><div class="nm" data-open="${esc(c.i)}">${s.appt ? `<span class="appt">🕐 ${esc(s.appt)}</span> ` : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}${s.sos ? ' <span class="dn">🆘 SOS</span>' : ''}${s.zero ? ' <span class="mu">· χωρίς τζίρο</span>' : ''}</div><div class="mu pvad">${esc(c.addr)}</div></div>${tz > 0 ? `<span class="pvtz">${money(tz)}</span>` : ''}<div class="pvx">${s.zero && !s.done ? `<button data-swap="${k}" aria-label="Αλλαγή πελάτη">🔄</button>` : ''}<button data-rm="${k}" aria-label="Αφαίρεση">${IC.x}</button></div></div>${callb || mapb ? `<div class="pvbt">${callb}${mapb}</div>` : ''}${debtLine(c.i)}${campLine(c.i)}${(s.why || (s.say || []).length) && plOpen.has(s.id) ? `<div class="pvwhy">${esc(s.why || '')}${(s.say || []).length ? `<ul>${s.say.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}${s.why || (s.say || []).length || !s.done ? `<div class="acts pvacts">${s.why || (s.say || []).length ? `<button class="pvexp" data-exp="${k}">${plOpen.has(s.id) ? '▾ Λιγότερα' : '▸ Προτάσεις'}</button>` : ''}${s.done ? '' : `<button class="pvap" data-appt="${k}">${IC.cal}${s.appt ? 'Ώρα' : 'Ραντεβού'}</button>`}</div>` : ''}${apEdit === k ? `<div class="aped"><label style="margin:0;color:var(--tx)">Ραντεβού</label><input type="date" id="apd" value="${esc(s.apptD || p.created || u.today())}"><input type="time" id="apt" value="${esc(s.appt || '')}"><button class="pri" data-apsave="${k}">OK</button>${s.appt ? `<button data-apdel="${k}">Χωρίς ραντεβού</button>` : ''}<button data-apx="1">Άκυρο</button></div>` : ''}</div>`;
         });
         const A = p.stops.filter((s) => s.appt && !s.done && M.byId(s.id)).sort((a, b) => ((a.apptD || '') + a.appt).localeCompare((b.apptD || '') + b.appt));
         if (A.length) h = `<div class="apsum"><b>📅 Ραντεβού:</b> ${A.map((s) => '<b>' + (s.apptD && s.apptD !== p.created ? esc(s.apptD.split('-').reverse().slice(0, 2).join('/')) + ' ' : '') + esc(s.appt) + '</b> ' + esc(M.byId(s.id).name)).join(' · ')}</div>` + h;
         /* η οδηγία για τη σειρά κάτω από τη λίστα (όχι στην κορυφή: εκεί πρέπει να φαίνονται οι πελάτες) */
-        if (h && p.saved) h += '<p class="mu" style="font-size:calc(12.5*var(--u));margin:10px 2px">Κράτα πατημένο έναν πελάτη ή σύρε το ≡ για να αλλάξεις σειρά.</p>';
+        if (h && p.saved) h += '<p class="mu" style="font-size:calc(12.5*var(--u));margin:10px 2px">Κράτα πατημένο έναν πελάτη για να αλλάξεις σειρά.</p>';
         $('#plb').innerHTML = h || '<p class="mu">Κανένας πελάτης.</p>'; scr.scrollTop = sc;
         $('#plact').innerHTML = p.saved ? (p.stops.length && p.stops.every((x) => x.done) ? '<div class="warn" style="font-weight:600">✅ Το πρόγραμμα ολοκληρώθηκε</div>' : '') + '<p style="display:flex;gap:6px;flex-wrap:wrap"><button class="pri" id="plxls">📤 Excel</button><button id="pldel">🗑 Διαγραφή προγράμματος</button></p><div id="plxst" class="mu"></div>' : '<button class="pri" id="plok">ΟΚ — αποθήκευση προγράμματος</button>';
         $('#dclh').innerHTML = PL.dcl() + `<datalist id="ccl">${[...new Set(M.clients().map((c) => c.city))].sort((a, b) => a.localeCompare(b, 'el')).map((k) => `<option value="${esc(k)}">`).join('')}</datalist>`;
@@ -162,6 +178,8 @@
       el.addEventListener('click', async (ev) => {
         const t = ev.target;
         try {
+          const pa = t.closest('[data-pvar]');
+          if (pa) { const k = pa.dataset.pvar; arClosed.has(k) ? arClosed.delete(k) : arClosed.add(k); renderPlan(); return; }
           const at = t.closest('[data-atog]');
           if (at) { E.area.toggle(at.dataset.atog); renderPlan(); return; }
           const ap = t.closest('[data-apick]');
