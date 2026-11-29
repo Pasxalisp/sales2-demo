@@ -1,6 +1,6 @@
 /* «Ενέργειες»: αρχική με τρεις κάρτες (Επίσκεψη τεχνικού, Σεμινάρια, Καμπάνιες), και η λίστα «Τεχνική υποστήριξη» (πελάτες που χρειάζονται τεχνικό).
    Με λογαριασμούς (27/11/2026, js/treq.js): πάνω-πάνω ο συνεργαζόμενος τεχνικός (χωρίς αυτόν δεν μπαίνει πελάτης)· ο πωλητής γράφει
-   σημείωμα και πατά «Ολοκληρώθηκε – Στείλε στον τεχνικό» → αίτημα στον τεχνικό· στη λίστα φαίνονται τα βήματα και η αναφορά.
+   σημείωμα και πατά «Ολοκληρώθηκε – Στείλε στον τεχνικό» → αίτημα στον τεχνικό· στη λίστα φαίνονται τα βήματα και τα σχόλια του τεχνικού.
    Ο τεχνικός έχει εδώ «Σεμινάρια» και «Καμπάνιες» (μόνο να τις βλέπει)· τα «Αιτήματα» του είναι στην κάτω μπάρα (29/11).
    Τάμπλετ: στη λίστα, δεξιά το φύλλο τεχνικού (techreq.js) ή, χωρίς πάτημα, οι πελάτες ανά πόλη. */
 (function () {
@@ -48,7 +48,7 @@
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
       const TR = PL.treq, on = TR.on();
-      /* ένας πελάτης της λίστας. Με λογαριασμούς: πρόχειρο (σημείωμα + «Στείλε») ή αίτημα με βήματα/αναφορά. */
+      /* ένας πελάτης της λίστας. Με λογαριασμούς: πρόχειρο (σημείωμα + «Στείλε») ή αίτημα με βήματα/σχόλια. */
       const row = ([id, t]) => {
         const c = M.byId(id), tel = PL.call.first(c), r = on && t.rid ? TR.get(t.rid) : null;
         const head = `<div class="row"><span class="nm">${PL.prospects.tag(c)}${esc(c.name)}</span>${r ? `<span class="trp ${TR.cls(r)}">${esc(TR.label(r))}</span>` : on ? '<span class="trp dr">Πρόχειρο</span>' : `<span class="mu" style="white-space:nowrap">από ${esc(t.d || '')}</span>`}</div><div class="mu">${esc(c.city)}${c.addr ? ' · ' + esc(c.addr) : ''}</div>`;
@@ -57,7 +57,7 @@
         if (!r) return `<div class="card" data-tro="${esc(id)}">${head}<label for="tn${esc(id)}">Σημείωμα για τον τεχνικό</label><textarea id="tn${esc(id)}" rows="3" placeholder="Τι χρειάζεται ο πελάτης…">${esc(t.note || '')}</textarea>` +
           '<p class="mu" style="margin:4px 0 0">Ο τεχνικός δεν το βλέπει ακόμα.</p>' + `<div class="tracts"><button class="pri" data-tsend="${esc(id)}">✓ Ολοκληρώθηκε – Στείλε στον τεχνικό</button></div>` + btns(`<button data-tdone="${esc(id)}" style="margin:0 0 6px 0">Αφαίρεση</button>`) + '</div>';
         return `<div class="card" data-tro="${esc(id)}">${head}${r.note ? `<div class="trnote"><div><b>Σημείωμα</b>${esc(r.note)}</div></div>` : ''}${TR.steps(r)}` +
-          (r.rep ? `<div class="trrep"><div><b>Αναφορά τεχνικού · ${esc(r.tname || '')}</b>${esc(r.rep.t)}</div></div>` : '') +
+          (r.rep ? `<div class="trrep"><div><b>Σχόλια τεχνικού · ${esc(r.tname || '')}</b>${esc(r.rep.t)}</div></div>` : '') +
           btns(`<button data-treq="${esc(t.rid)}" style="margin:0 6px 6px 0">Αίτημα</button>` + (TR.open(r) ? '' : `<button data-tdone="${esc(id)}" style="margin:0 0 6px 0">✓ Έγινε</button>`)) + '</div>';
       };
       const paint = () => {
@@ -93,7 +93,7 @@
           else if (t.closest('.card[data-tro]') && !t.closest('button,input,a,label,select,textarea')) PL.nav.push(PL.WIDE.matches ? 'techreq' : 'client', { id: t.closest('.card[data-tro]').dataset.tro });
           else if (t.dataset.tdone) {
             const id = t.dataset.tdone, c = M.byId(id);
-            const tt = S.get('tech', id) || {}, msg = tt.rid ? 'Ολοκληρώθηκε η τεχνική επίσκεψη στον «' + (c ? c.name : '') + '»; Θα φύγει από τη λίστα (η αναφορά μένει στην καρτέλα).'
+            const tt = S.get('tech', id) || {}, msg = tt.rid ? 'Ολοκληρώθηκε η τεχνική επίσκεψη στον «' + (c ? c.name : '') + '»; Θα φύγει από τη λίστα (τα σχόλια του τεχνικού μένουν στην καρτέλα).'
               : PL.treq.on() ? 'Να φύγει ο «' + (c ? c.name : '') + '» από τη λίστα; Δεν έχει σταλεί στον τεχνικό.' : 'Ολοκληρώθηκε η τεχνική επίσκεψη στον «' + (c ? c.name : '') + '»; Θα φύγει από τη λίστα.';
             if (!(await D.confirm(msg, tt.rid || !PL.treq.on() ? 'Ναι, ολοκληρώθηκε' : 'Ναι, αφαίρεση'))) return;
             await db().remove('tech/' + id); S.drop('tech', id); paint();

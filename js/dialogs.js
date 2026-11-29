@@ -1,4 +1,5 @@
-/* Κοινά παράθυρα, ίδια με της παλιάς σελίδας: επιβεβαίωση (#cfm), επιλογή (#chm), κλήση (#callm) και μήνυμα (#ntoast).
+/* Κοινά παράθυρα, ίδια με της παλιάς σελίδας: επιβεβαίωση (#cfm), επιλογή (#chm), κλήση (#callm), μήνυμα (#ntoast)
+   και «Σχόλια» (#txm: αναδυόμενο με πεδίο κειμένου που ανοίγει αμέσως το πληκτρολόγιο, 29/11).
    Το HTML τους μπαίνει μία φορά στη σελίδα. */
 (function () {
   const PL = window.PL, esc = PL.u.esc;
@@ -9,6 +10,10 @@
     wrap('cfm', 50, 360, '<div id="cfmt" style="margin-bottom:14px;white-space:pre-line"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="cfmn">Άκυρο</button><button class="pri" id="cfmy" style="background:#d9382f;border-color:#d9382f">Ναι, διαγραφή</button></div>') +
     wrap('chm', 55, 380, '<div id="chmt" style="margin-bottom:14px;line-height:1.4"></div><div id="chmb" style="display:flex;flex-direction:column;gap:8px"></div>') +
     wrap('callm', 50, 360, '<div id="callt" style="margin-bottom:14px"></div><div id="calll"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="calln">Άκυρο</button><a class="btn" id="cally" href="#" target="_blank" rel="noopener" style="background:var(--ac);color:#fff;margin:0">📞 Κλήση</a></div>') +
+    `<div id="txm" style="${WRAP.replace('%Z', 56).replace('align-items:center', 'align-items:flex-start')};padding-top:max(20px,env(safe-area-inset-top))"><div style="${BOX.replace('%W', 480)}">` +
+      '<div id="txmt" style="font-weight:700;font-size:calc(17*var(--u))"></div><div id="txms" class="mu" style="margin:2px 0 10px"></div>' +
+      '<textarea id="txma" rows="5" style="width:100%"></textarea><div id="txme" style="color:var(--rd);font-size:calc(13*var(--u));min-height:1.2em"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button id="txmn">Άκυρο</button><button class="pri" id="txmy">Αποθήκευση</button></div></div></div>' +
     '<div id="ntoast"></div>';
   const $ = (id) => document.getElementById(id);
 
@@ -29,6 +34,20 @@
         const m = $('cfm'); $('cfmt').textContent = txt; $('cfmy').textContent = yes || 'Ναι, διαγραφή'; $('cfmn').textContent = no || 'Άκυρο'; m.style.display = 'flex';
         const done = (v) => { m.style.display = 'none'; $('cfmy').onclick = null; $('cfmn').onclick = null; res(v); };
         $('cfmy').onclick = () => done(true); $('cfmn').onclick = () => done(false);
+      });
+    },
+    /* Σχόλια σε αναδυόμενο: { title, sub, ph, ok, skip, need }. Ανοίγει με το πληκτρολόγιο (καλείται μέσα στο πάτημα).
+       Επιστρέφει το κείμενο, '' αν πάτησε skip (π.χ. «Χωρίς σχόλια»), ή null με Άκυρο. need = υποχρεωτικό. */
+    text(o) {
+      return new Promise((res) => {
+        const m = $('txm'), a = $('txma'), e = $('txme');
+        $('txmt').textContent = o.title || 'Σχόλια'; $('txms').textContent = o.sub || ''; $('txms').hidden = !o.sub;
+        a.value = o.value || ''; a.placeholder = o.ph || ''; e.textContent = ''; $('txmy').textContent = o.ok || 'Αποθήκευση'; $('txmn').textContent = o.skip || 'Άκυρο';
+        m.style.display = 'flex'; a.focus();
+        const done = (v) => { m.style.display = 'none'; a.blur(); $('txmy').onclick = null; $('txmn').onclick = null; a.oninput = null; res(v); };
+        a.oninput = () => { e.textContent = ''; };
+        $('txmy').onclick = () => { const v = a.value.trim(); if (o.need && !v) { e.textContent = o.need; a.focus(); return; } done(v); };
+        $('txmn').onclick = () => done(o.skip ? '' : null);
       });
     },
     /* Επιλογή ανάμεσα σε κουμπιά. Επιστρέφει τον αριθμό της επιλογής. */

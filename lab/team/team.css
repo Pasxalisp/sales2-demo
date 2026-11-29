@@ -10,6 +10,13 @@ body.tmlock { overflow: hidden; }
 .tmlb > p.mu { margin: 0 0 6px; }
 .tmlb label { display: flex; flex-direction: column; gap: 4px; font-size: calc(14 * var(--u)); color: var(--mu); font-weight: 600; }
 .tmlb input { font-size: calc(17 * var(--u)); padding: 12px; }
+/* κωδικός με ματάκι, «Πάντα συνδεδεμένος» (29/11) */
+.tmpwr { position: relative; display: block; }
+.tmpwr input { width: 100%; padding-right: 50px; }
+.tmeye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; min-height: 0; padding: 0; margin: 0; border: 0; background: none; color: var(--mu); display: flex; align-items: center; justify-content: center; }
+.tmeye svg { width: 22px; height: 22px; }
+.tmlb label.tmstay { flex-direction: row; align-items: center; gap: 10px; font-weight: 500; color: var(--tx); cursor: pointer; }
+.tmstay input { width: 22px; height: 22px; padding: 0; margin: 0; accent-color: #2f6f5e; }
 #tmgo { padding: 13px; font-size: calc(17 * var(--u)); margin-top: 4px; }
 #tmerr { margin: 0; min-height: 1.2em; }
 /* «Βάλε δικό σου κωδικό» (lab/team/accounts.js): ίδια όψη με την είσοδο, πάνω από την εφαρμογή */

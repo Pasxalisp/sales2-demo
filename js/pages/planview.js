@@ -170,8 +170,8 @@
         Promise.all([E.setVisit(s.id, s.done), s.done ? E.clearSos(s.id) : null]).catch(() => D.toast('Δεν αποθηκεύτηκε η επίσκεψη. Δοκίμασε ξανά.'));
         if (s.done) {
           const c = M.byId(s.id);
-          if (c && (await D.confirm('Θες να πεις τι έγινε στον «' + c.name + '»;', 'Υπαγόρευση', 'Όχι τώρα'))) PL.dictation.open('Στον πελάτη ' + c.name + ' (' + c.city + '): ');
-          else if (E.PLDONE) E.finishPlan();
+          if (c) { try { await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); } }
+          if (E.PLDONE) E.finishPlan();
         }
       });
 

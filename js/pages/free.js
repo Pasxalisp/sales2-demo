@@ -117,7 +117,7 @@
           const id = b.dataset.xvv, c = M.byId(id), on = !E.visitedToday(id); b.disabled = true;
           /* Εγγραφή στο παρασκήνιο· η ερώτηση δεν περιμένει τη βάση. */
           E.visit(id, on, (trips() || {}).base).catch(() => D.toast('Δεν αποθηκεύτηκε η επίσκεψη. Δοκίμασε ξανά.')).then(() => { b.disabled = false; render(); });
-          if (on && c && (await D.confirm('Θες να πεις τι έγινε στον «' + c.name + '»;', 'Υπαγόρευση', 'Όχι τώρα'))) PL.dictation.open('Στον πελάτη ' + c.name + ' (' + c.city + '): ');
+          if (on && c) { try { await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); } }
         }
       });
       return () => offs.forEach((f) => f());

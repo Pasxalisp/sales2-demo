@@ -1,12 +1,12 @@
 /* Σελίδες αιτημάτων τεχνικού (27/11/2026, js/treq.js· νέα εμφάνιση 29/11/2026, ίδια με τις ανανεωμένες σελίδες):
-   «Αιτήματα» (treqs) = η λίστα του τεχνικού (κάτω μπάρα): καρτέλες με αριθμούς και χρώμα ανά στάδιο — Νέα · Ραντεβού (ανά πόλη,
-   κλείνει) · Σε αναμονή · Ολοκληρωμένα 30 ημερών — και από κάτω μόνο της καρτέλας που διάλεξες. Κάρτα: όνομα, κατάσταση (ή ημερομηνία ραντεβού),
+   «Αιτήματα» (treqs) = η λίστα του τεχνικού (κάτω μπάρα): καρτέλες με αριθμούς και χρώμα ανά στάδιο — Νέα · Σε αναμονή · Ραντεβού
+   (ανά πόλη, κλείνει) · Ολοκληρωμένα 30 ημερών — και από κάτω μόνο της καρτέλας που διάλεξες. Κάρτα: όνομα, κατάσταση (ή ημερομηνία ραντεβού),
    πόλη · περιοχή, από ποιον · πότε, σημείωμα σε απαλό κίτρινο.
    «Αίτημα» (treq) = ένα αίτημα, για τεχνικό και πωλητή: πελάτης (Κλήση, Οδηγίες), πρόοδος σε 4 σταθμούς, ραντεβού (μολυβάκι = αλλαγή),
-   σημείωμα, αναφορά, ενέργειες, κατηγορίες ✓ φέτος/πέρσι, ιστορικό.
+   σημείωμα, σχόλια τεχνικού, ενέργειες, κατηγορίες ✓ φέτος/πέρσι, ιστορικό.
    Τεχνικός: ΕΝΑ μεγάλο πράσινο κουμπί για το επόμενο βήμα, τα υπόλοιπα μικρά από κάτω (απόφαση Πασχάλη 29/11):
      Νέο → Αποδοχή (+ Κλείσε ραντεβού) · Αποδεκτό → Κλείσε ραντεβού (+ Αναβολή, Ολοκληρώθηκε) · Ραντεβού → Ολοκληρώθηκε (+ Αναβολή)
-     · Αναβολή → Νέο ραντεβού (+ Ολοκληρώθηκε). Ολοκληρώθηκε πάντα με υποχρεωτική αναφορά.
+     · Αναβολή → Νέο ραντεβού (+ Ολοκληρώθηκε). Ολοκληρώθηκε πάντα με υποχρεωτικά σχόλια, σε αναδυόμενο με το πληκτρολόγιο ανοιχτό (PL.dlg.text).
    Σπάνια, στις ••• πάνω δεξιά: «Άλλος τεχνικός» (Μοιράζει αιτήματα) και «Ακύρωση αιτήματος» (μόνο ο πωλητής που το έστειλε).
    Υπεύθυνος τεχνικών (28/11): η ίδια λίστα για ΟΛΟΥΣ τους τεχνικούς, ανά τεχνικό (με μετρητές), μόνο ανάγνωση. */
 (function () {
@@ -44,9 +44,9 @@
       (r.note ? noteBox(short(r.note, 140)) : '') + '</div>';
   }
 
-  /* καρτέλες της λίστας: ένα στάδιο τη φορά, με το χρώμα του (πρόταση Πασχάλη 29/11): Νέα πράσινο · Ραντεβού χρυσό ·
-     Σε αναμονή πορτοκαλί · Ολοκληρωμένα γκρι. Ανοίγει η καρτέλα που άφησε ο χρήστης, αλλιώς τα Νέα αν υπάρχουν, αλλιώς τα Ραντεβού. */
-  const TABS = [['new', 'Νέα', ['new']], ['appt', 'Ραντεβού', ['appt']], ['wait', 'Σε αναμονή', ['acc', 'post']], ['done', 'Ολοκληρωμένα', ['done', 'cancel']]];
+  /* καρτέλες της λίστας: ένα στάδιο τη φορά, με το χρώμα του (πρόταση Πασχάλη 29/11), με αυτή τη σειρά: Νέα πράσινο ·
+     Σε αναμονή πορτοκαλί · Ραντεβού χρυσό · Ολοκληρωμένα γκρι. Ανοίγει η καρτέλα που άφησε ο χρήστης, αλλιώς τα Νέα αν υπάρχουν, αλλιώς τα Ραντεβού. */
+  const TABS = [['new', 'Νέα', ['new']], ['wait', 'Σε αναμονή', ['acc', 'post']], ['appt', 'Ραντεβού', ['appt']], ['done', 'Ολοκληρωμένα', ['done', 'cancel']]];
   const tabKey = () => 'pl.treqTab.' + ((PL.adapter.org.me || {}).id || '');
   const tabGet = () => { try { return localStorage.getItem(tabKey()) || ''; } catch (e) { return ''; } };
   const tabSet = (k) => { try { localStorage.setItem(tabKey(), k); } catch (e) { /* τίποτα */ } };
@@ -151,20 +151,16 @@
           if (ui.form === 'appt') { const [d, t] = (r.appt || '').split('T');
             acts += `<div class="trform"><label for="trd">Μέρα και ώρα</label><div style="display:flex;gap:6px"><input type="date" id="trd" value="${esc(d || '')}" style="flex:1"><input type="time" id="trt" value="${esc(t || '10:00')}" style="flex:none;width:120px" aria-label="Ώρα"></div>` +
               '<p><button class="pri" id="trapptok">Αποθήκευση</button> <button id="trx">Άκυρο</button></p></div>'; }
-          if (ui.form === 'rep') acts += '<div class="trform"><label for="trrep">Τι έγινε στην επίσκεψη</label><textarea id="trrep" rows="6" placeholder="Τι είπατε, τι δείξατε, τι χρειάζεται ο πελάτης…"></textarea>' +
-            '<p class="mu" style="margin:4px 0 0">Υποχρεωτικό. Το βλέπει ο πωλητής και μένει στο ιστορικό του πελάτη.</p><p><button class="pri" id="trrepok">Αποθήκευση και ολοκλήρωση</button> <button id="trx">Άκυρο</button></p></div>';
         }
-        const keep = el.querySelector('#trrep') && el.querySelector('#trrep').value;
         el.innerHTML = PL.sheet.head(c0, esc(c0.addr) + (c0.addr && c0.city ? ', ' : '') + esc(c0.city) + (r.st === 'appt' ? `<div>${apptChip(r)}</div>` : ''), r.st === 'appt' ? '' : pill(r)) +
           PL.sheet.acts(PL.sheet.call(c), PL.sheet.map(c)) +
           `<div class="trwho">${who}</div>` + T().steps(r) +
           (r.st === 'appt' ? `<div class="trappt">${IC.cal}<span>Ραντεβού: <b>${esc(T().when(r.appt))}</b></span>${act ? `<button class="trpen" id="trappt" aria-label="Αλλαγή ραντεβού">${IC.pen}</button>` : ''}</div>` : '') +
           (r.note ? noteBox(r.note, true) : '') +
-          (r.rep ? `<div class="trrep">${IC.rep}<div><b>Αναφορά τεχνικού · ${esc(r.tname || '')} · ${esc(u.fd(r.rep.at.slice(0, 10)))}</b>${esc(r.rep.t)}</div></div>` : '') +
+          (r.rep ? `<div class="trrep">${IC.rep}<div><b>Σχόλια τεχνικού · ${esc(r.tname || '')} · ${esc(u.fd(r.rep.at.slice(0, 10)))}</b>${esc(r.rep.t)}</div></div>` : '') +
           acts + `<h3>Τι δουλεύει</h3>${T().catsTable(c0)}` +
           (PL.model.byId(r.cid) ? `<button class="trwide" id="trcard">${IC.user}Καρτέλα πελάτη</button>` : '') +
           `<details class="trlog"><summary>${IC.clock}Ιστορικό αιτήματος</summary>${log}</details>`;
-        if (keep && el.querySelector('#trrep')) el.querySelector('#trrep').value = keep;
       };
       paint();
       const offs = COLS.map((c) => S.on(c, () => { if (!el.querySelector('.trform')) paint(); }));
@@ -175,12 +171,17 @@
           if (b.id === 'trcard') { PL.nav.push('client', { id: T().get(id).cid }); return; }
           if (b.id === 'trx') { ui.form = ''; paint(); return; }
           if (b.id === 'trappt') { ui.form = 'appt'; paint(); const d = $('#trd'); if (d) d.scrollIntoView({ block: 'center' }); return; }
-          if (b.id === 'trfin') { ui.form = 'rep'; paint(); const t = $('#trrep'); if (t) t.focus(); return; }
+          /* «Ολοκληρώθηκε»: σχόλια σε αναδυόμενο με το πληκτρολόγιο ανοιχτό (Πασχάλης 29/11: η φόρμα μέσα στη σελίδα μπέρδευε) */
+          if (b.id === 'trfin') {
+            const t = await D.text({ title: 'Σχόλια', sub: ((T().get(id).c || {}).name || '') + ' · τα βλέπει ο πωλητής και μένουν στο ιστορικό του πελάτη',
+              ph: 'Τι είπατε, τι δείξατε, τι χρειάζεται ο πελάτης…', ok: 'Ολοκλήρωση', need: 'Γράψε σύντομα τι έγινε για να ολοκληρωθεί.' });
+            if (t === null) return;
+            await T().finish(id, t); ui.form = ''; D.toast('Ολοκληρώθηκε. Τα σχόλια πήγαν στον πωλητή.'); paint(); return;
+          }
           b.disabled = true;
           if (b.id === 'tracc') { await T().accept(id); D.toast('Αποδεκτό. Ο πωλητής το βλέπει.'); }
           else if (b.id === 'trpost') { await T().postpone(id); D.toast('Αναβλήθηκε. Ο πωλητής το βλέπει.'); }
           else if (b.id === 'trapptok') { await T().appoint(id, $('#trd').value, $('#trt').value); ui.form = ''; D.toast('Ραντεβού ' + T().when(T().get(id).appt) + '. Ο πωλητής το βλέπει.'); }
-          else if (b.id === 'trrepok') { await T().finish(id, $('#trrep').value); ui.form = ''; D.toast('Ολοκληρώθηκε. Η αναφορά πήγε στον πωλητή.'); }
           paint();
         } catch (e) { D.toast((e && e.message) || 'Δεν αποθηκεύτηκε'); b.disabled = false; }
       });

@@ -28,5 +28,13 @@
     /* αλλάζει πεδία σε συγκεκριμένες καταγραφές (π.χ. ✓ Έγινε) */
     mark: (id, entries, patch) => update(id, (d) => { d.entries = d.entries.map((e) => (entries.some((x) => same(e, x)) ? Object.assign({}, e, patch) : e)); }),
     setWorks: (id, works) => update(id, (d) => { d.works = works.slice(); }),
+    /* «Σχόλια» μετά από επίσκεψη (Πρόγραμμα, Εκτός προγράμματος): αναδυόμενο με το πληκτρολόγιο ανοιχτό, μπαίνει ως καταγραφή
+       στην καρτέλα. Αντί για την ερώτηση «Υπαγόρευση;» (Πασχάλης 29/11). Καλείται μέσα στο πάτημα. true = γράφτηκε. */
+    async ask(c) {
+      const t = await PL.dlg.text({ title: 'Σχόλια', sub: c.name + ' · μπαίνουν στην καρτέλα του πελάτη', ph: 'Τι συζητήσατε, τι πήρε, τι να πεις την επόμενη φορά…', ok: 'Αποθήκευση', skip: 'Χωρίς σχόλια' });
+      if (!t) return false;
+      await PL.notes.add(c.i, { d: PL.u.today(), products: '', text: t, todo: '', next: '' });
+      PL.dlg.toast('Τα σχόλια μπήκαν στην καρτέλα του πελάτη.'); return true;
+    },
   };
 })();
