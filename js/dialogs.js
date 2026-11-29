@@ -10,11 +10,12 @@
     wrap('cfm', 50, 360, '<div id="cfmt" style="margin-bottom:14px;white-space:pre-line"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="cfmn">Άκυρο</button><button class="pri" id="cfmy" style="background:#d9382f;border-color:#d9382f">Ναι, διαγραφή</button></div>') +
     wrap('chm', 55, 380, '<div id="chmt" style="margin-bottom:14px;line-height:1.4"></div><div id="chmb" style="display:flex;flex-direction:column;gap:8px"></div>') +
     wrap('callm', 50, 360, '<div id="callt" style="margin-bottom:14px"></div><div id="calll"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="calln">Άκυρο</button><a class="btn" id="cally" href="#" target="_blank" rel="noopener" style="background:var(--ac);color:#fff;margin:0">📞 Κλήση</a></div>') +
-    `<div id="txm" style="${WRAP.replace('%Z', 56).replace('align-items:center', 'align-items:flex-start')};padding-top:max(20px,env(safe-area-inset-top))"><div style="${BOX.replace('%W', 480)}">` +
-      '<div style="display:flex;align-items:flex-start;gap:8px"><div id="txmt" style="flex:1;font-weight:700;font-size:calc(17*var(--u))"></div>' +
-      '<button id="txmx" aria-label="Κλείσιμο" style="flex:none;width:34px;height:34px;min-height:0;padding:0;margin:-6px -6px 0 0;border-radius:50%;font-size:18px;line-height:1">✕</button></div><div id="txms" class="mu" style="margin:2px 0 10px"></div>' +
-      '<textarea id="txma" rows="5" style="width:100%"></textarea><div id="txme" style="color:var(--rd);font-size:calc(13*var(--u));min-height:1.2em"></div>' +
-      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button id="txmn">Άκυρο</button><button class="pri" id="txmy">Αποθήκευση</button></div></div></div>' +
+    '<div id="txm" class="txm" role="dialog" aria-modal="true" aria-labelledby="txmt"><div class="txmb">' +
+      '<div class="txmh"><div class="txmi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>' +
+      '<div class="txmw"><div id="txmt" class="txmt"></div><div id="txms" class="txms"></div></div>' +
+      '<button id="txmx" class="txmx" type="button" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+      '<textarea id="txma" class="txma" rows="5"></textarea><div id="txme" class="txme" aria-live="polite"></div>' +
+      '<div class="txmf"><button id="txmn" type="button">Άκυρο</button><button class="pri" id="txmy" type="button">Αποθήκευση</button></div></div></div>' +
     '<div id="ntoast"></div>';
   const $ = (id) => document.getElementById(id);
 
@@ -44,8 +45,8 @@
         const m = $('txm'), a = $('txma'), e = $('txme');
         $('txmt').textContent = o.title || 'Σχόλια'; $('txms').textContent = o.sub || ''; $('txms').hidden = !o.sub;
         a.value = o.value || ''; a.placeholder = o.ph || ''; e.textContent = ''; $('txmy').textContent = o.ok || 'Αποθήκευση'; $('txmn').textContent = o.skip || 'Άκυρο';
-        m.style.display = 'flex'; a.focus();
-        const done = (v) => { m.style.display = 'none'; a.blur(); $('txmy').onclick = null; $('txmn').onclick = null; $('txmx').onclick = null; a.oninput = null; res(v); };
+        m.classList.remove('out'); m.style.display = 'flex'; a.focus(); requestAnimationFrame(() => m.classList.add('on'));
+        const done = (v) => { m.classList.remove('on'); m.classList.add('out'); setTimeout(() => { if (!m.classList.contains('on')) m.style.display = 'none'; }, 180); a.blur(); $('txmy').onclick = null; $('txmn').onclick = null; $('txmx').onclick = null; a.oninput = null; res(v); };
         $('txmx').onclick = () => done(null);
         a.oninput = () => { e.textContent = ''; };
         $('txmy').onclick = () => { const v = a.value.trim(); if (o.need && !v) { e.textContent = o.need; a.focus(); return; } done(v); };

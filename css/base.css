@@ -1463,6 +1463,34 @@ main {
     stroke-dashoffset: 0;
   }
 }
+/* «Σχόλια» (PL.dlg.text, 29/11): απαλό σκοτείνιασμα, κάρτα που ανεβαίνει, εικονίδιο, πελάτης από κάτω, κουμπιά ίσου πλάτους */
+.txm { display: none; position: fixed; inset: 0; z-index: 56; align-items: flex-start; justify-content: center;
+  padding: max(28px, calc(env(safe-area-inset-top) + 16px)) 14px 14px; background: rgba(16, 24, 20, 0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
+  transition: background .2s ease, backdrop-filter .2s ease, -webkit-backdrop-filter .2s ease; }
+.txm.on { background: rgba(16, 24, 20, .38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.txmb { width: 100%; max-width: 480px; background: var(--card); color: var(--tx); border-radius: 20px; padding: 18px 18px 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .08); opacity: 0; transform: translateY(-14px) scale(.98);
+  transition: opacity .2s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
+.txm.on .txmb { opacity: 1; transform: none; }
+.txm.out .txmb { transition-duration: .16s; }
+.txmh { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.txmi { flex: none; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, #2f6f5e 12%, transparent); color: #2f6f5e; display: flex; align-items: center; justify-content: center; }
+.txmi svg { width: 22px; height: 22px; }
+.txmw { flex: 1; min-width: 0; }
+.txmt { font-weight: 700; font-size: calc(17 * var(--u)); line-height: 1.2; }
+.txms { color: var(--mu); font-size: calc(13.5 * var(--u)); margin-top: 2px; line-height: 1.3; }
+.txmx { flex: none; align-self: flex-start; width: 34px; height: 34px; min-height: 0; padding: 0; margin: -4px -4px 0 0; border: 0; border-radius: 50%;
+  background: color-mix(in srgb, var(--mu) 12%, transparent); color: var(--mu); display: flex; align-items: center; justify-content: center; }
+.txmx svg { width: 16px; height: 16px; }
+.txmx:active { background: color-mix(in srgb, var(--mu) 22%, transparent); }
+.txma { width: 100%; min-height: 128px; resize: vertical; border: 1.5px solid var(--bd); border-radius: 14px; padding: 12px 14px; background: var(--bg);
+  font: inherit; font-size: calc(16 * var(--u)); line-height: 1.45; transition: border-color .15s, box-shadow .15s; }
+.txma:focus { outline: none; border-color: #2f6f5e; box-shadow: 0 0 0 4px color-mix(in srgb, #2f6f5e 14%, transparent); }
+.txme { color: var(--rd); font-size: calc(13 * var(--u)); margin: 6px 2px 0; }
+.txme:empty { display: none; }
+.txmf { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 14px; }
+.txmf button { margin: 0; padding: 13px 10px; border-radius: 14px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .txm, .txmb { transition: none; } }
 #ntoast {
   position: fixed;
   left: 50%;

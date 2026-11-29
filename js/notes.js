@@ -32,7 +32,7 @@
        στην καρτέλα. Αντί για την ερώτηση «Υπαγόρευση;» (Πασχάλης 29/11). Καλείται μέσα στο πάτημα.
        true = γράφτηκε, false = «Χωρίς σχόλια», null = ✕ (το τικ πατήθηκε κατά λάθος: ο καλών το βγάζει). */
     async ask(c) {
-      const t = await PL.dlg.text({ title: 'Σχόλια', sub: c.name + ' · μπαίνουν στην καρτέλα του πελάτη', ph: 'Τι συζητήσατε, τι πήρε, τι να πεις την επόμενη φορά…', ok: 'Αποθήκευση', skip: 'Χωρίς σχόλια' });
+      const t = await PL.dlg.text({ title: 'Σχόλια', sub: c.name + (c.city ? ' · ' + c.city : ''), ph: 'Τι συζητήσατε, τι πήρε, τι να πεις την επόμενη φορά…', ok: 'Αποθήκευση', skip: 'Χωρίς σχόλια' });
       if (t === null) return null;
       if (!t) return false;
       await PL.notes.add(c.i, { d: PL.u.today(), products: '', text: t, todo: '', next: '' });
