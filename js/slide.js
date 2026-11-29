@@ -6,6 +6,8 @@
    τη βγάλει και PL.slide.play(τρόπος, φωτογραφία, νέα σελίδα) αφού βάλει τη νέα. Εμφάνιση: css/base.css («Κίνηση σελίδων»).
    «Φωτογραφία» = αντίγραφο της σελίδας που φεύγει, μόνο όσων φαίνονται στην οθόνη (σε μεγάλες λίστες τα πάνω από την οθόνη
    γίνονται ένα κενό ίδιου ύψους και τα κάτω παραλείπονται), χωρίς id και χωρίς πατήματα.
+   Η φωτογραφία μπαίνει σε στρώμα όσο η οθόνη που κόβει ό,τι βγαίνει έξω (.pglayer): αλλιώς στο «Πίσω» το iPhone έβλεπε τη σελίδα
+   να ξεχειλίζει δεξιά, «μίκραινε» την Αρχική για λίγο και άφηνε μια λωρίδα της παλιάς σελίδας στην άκρη (βίντεο Πασχάλη 29/11).
    Καθαρίζει μόλις τελειώσει η κίνηση (animationend της ίδιας της σελίδας), όχι με χρονόμετρο: στο δείγμα ένα χρονόμετρο
    μεγαλύτερο από την κίνηση άφηνε την πίσω σελίδα να «κολλάει» για λίγο στο τέλος. */
 (function () {
@@ -44,12 +46,17 @@
   function play(how, snap, page) {
     const k = KIND[how];
     if (!k || !page || !active()) return;
-    page.classList.add(k[0]);
-    if (snap) { snap.classList.add(k[1]); document.body.appendChild(snap); }
+    /* Η Αρχική (#home) είναι position:fixed σε όλη την οθόνη: με κίνηση (transform) στη σελίδα της θα «μάζευε» στο πλάτος της
+       σελίδας για όσο κρατά (βίντεο Πασχάλη 29/11). Εκεί κινείται μόνο η φωτογραφία της σελίδας που φεύγει, από πάνω της. */
+    const fixedHome = !!page.querySelector('#home'), mover = fixedHome && snap ? snap : page;
+    if (!fixedHome) page.classList.add(k[0]);
+    let layer = null;
+    if (snap) { snap.classList.add(k[1]); layer = document.createElement('div'); layer.className = 'pglayer ' + k[1]; layer.setAttribute('aria-hidden', 'true'); layer.appendChild(snap); document.body.appendChild(layer); }
     let done = false;
-    const end = () => { if (done) return; done = true; page.classList.remove(k[0]); page.removeEventListener('animationend', onEnd); if (snap) snap.remove(); };
-    const onEnd = (ev) => { if (ev.target === page && ev.animationName === k[2]) end(); };   // όχι κινήσεις μέσα στη σελίδα
-    page.addEventListener('animationend', onEnd);
+    const end = () => { if (done) return; done = true; page.classList.remove(k[0]); mover.removeEventListener('animationend', onEnd); if (layer) layer.remove(); };
+    const name = mover === page ? k[2] : how === 'push' ? 'pg-out' : 'pg-away';
+    const onEnd = (ev) => { if (ev.target === mover && ev.animationName === name) end(); };   // όχι κινήσεις μέσα στη σελίδα
+    mover.addEventListener('animationend', onEnd);
     setTimeout(end, 700);   // ασφάλεια: αν η κίνηση δεν έτρεξε καθόλου (π.χ. εφαρμογή στο παρασκήνιο)
   }
   const moves = (how) => !!KIND[how] && active();   // παίζει κίνηση με αυτόν τον τρόπο; (για να μη γίνεται «φωτογραφία» άσκοπα)
