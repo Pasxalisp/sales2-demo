@@ -19,6 +19,24 @@
 .pvh {
   margin-bottom: 4px;
 }
+.pvsub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pvsub #plp {
+  min-width: 0;
+}
+#pllab {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+#pllab .chip {
+  margin: 0;
+  padding: 5px 12px;
+}
 .pvsort {
   display: grid;
   grid-template-columns: 1fr 1fr;
