@@ -1,33 +1,35 @@
 /* ΔΟΚΙΜΑΣΤΙΚΟ «Χρήστες και ρόλοι» (lab/team/, μόνο στη δοκιμαστική έκδοση — όχι στο Sales 2.0).
    Παίζει τον ρόλο του SERVER μέσα στη συσκευή: είσοδος, ποιος βλέπει τι, ποια δεδομένα δίνονται σε κάθε χρήστη.
-   Τρέχει ΠΡΙΝ από τον adapter. Στην κανονική έκδοση τα ίδια τα κάνει ο server (π.χ. Supabase με κανόνες πρόσβασης):
-   αλλάζει μόνο αυτό το αρχείο και ο adapter· οι σελίδες και οι υπολογισμοί μένουν ίδιοι.
+   Τρέχει ΠΡΙΝ από τον adapter. Στην έκδοση με βάση (db.html) τα ίδια τα κάνει η βάση με τους κανόνες της (lab/supa/session.js,
+   supabase/schema.sql): αλλάζει μόνο αυτό το αρχείο και ο adapter· οι σελίδες και οι υπολογισμοί μένουν ίδιοι.
 
-   Κανόνες (ίδιοι με του server):
-   - Κάθε πελάτης ανήκει σε έναν πωλητή: owner = κωδικός πωλητή (όπως στο orders). Ο πωλητής παίρνει μόνο τους δικούς του
-     και ό,τι κρέμεται από αυτούς (σημειώσεις, επισκέψεις, υπόλοιπα, συμφωνίες, τζίροι, είδη, προγράμματα, εκκρεμότητες…).
-   - Προσωπικά έγγραφα (πρόγραμμα μήνα, λιανικές, διαδρομές, ρυθμίσεις) είναι του κάθε χρήστη.
-   - Υπεύθυνος ομάδας: διαβάζει (μόνο ανάγνωση) τα δεδομένα των πωλητών της ομάδας του. Διευθυντής και διαχειριστής (18/11): όλων.
-     Πωλητής: μόνο τα δικά του.
-   - Διαχειριστής: αλλάζει χρήστες (ρόλος, ομάδα, κωδικός πωλητή, ενεργός).
-   - Τεχνικός (27/11/2026): δεν έχει πελάτες, ποσά, παραγγελίες, προγράμματα ή καμπάνιες. Παίρνει ΜΟΝΟ τα αιτήματα επίσκεψης που του
-     έστειλαν (treq, με τα στοιχεία του πελάτη χωρίς ποσά) και από αυτά «πελάτες» (μόνο όνομα, διεύθυνση, τηλέφωνα), τις δικές του
-     σημειώσεις, τα σεμινάρια μόνο με τους δικούς του πελάτες. Ο πωλητής βλέπει τις σημειώσεις του τεχνικού για τους πελάτες του (tnotes).
-   - Αιτήματα τεχνικού (treq) είναι ΚΟΙΝΑ: τα βλέπουν και τα γράφουν μόνο ο πωλητής (sid) και ο τεχνικός (tid) του αιτήματος·
-     ο τεχνικός αλλάζει μόνο κατάσταση, ραντεβού, αναφορά (treqOk). Εδώ φυλάγονται στο '<key>:shared' (ίδια συσκευή, όλοι οι χρήστες).
-   - Υπεύθυνος τεχνικών (28/11/2026, πάντα ένας): βλέπει (μόνο ανάγνωση) ΟΛΑ τα αιτήματα όλων των τεχνικών, χωρίς ποσά.
-   - Στοιχεία πελάτη και υπόλοιπα (clients, balances, 28/11): ΚΑΝΕΝΑΣ χρήστης δεν τα αλλάζει. Μόνο ο διαχειριστής, για διόρθωση
-     λάθους (fixClient), και αυτόματα το λογιστήριο (στην κανονική έκδοση· εδώ «Κατάθεση» από τη Διαχείριση για δοκιμή).
-   - Δικαιώματα (28/11, users.perms): τα δίνουν ο διευθυντής και ο διαχειριστής (PERMS). «Δημιουργία σεμιναρίων» έχει ΕΝΑΣ:
-     αν το δώσεις σε άλλον, φεύγει από τον προηγούμενο. Σεμινάρια φτιάχνουν/αλλάζουν/σβήνουν αυτός, ο διευθυντής και ο διαχειριστής.
-   - Σεμινάρια (28/11) είναι ΚΟΙΝΑ για όλους (στο '<key>:shared', seminars/{id} = {title, date, time, notes, created, by, reg:
-     {πελάτης: {sid, sname, name, city, t, n: άτομα, st: pend|conf}}}). Κάθε πωλητής γράφει μόνο τις δικές του δηλώσεις.
-     Ο καθένας παίρνει τη δική του «όψη» (semView): cust/conf/n για τους δικούς του πελάτες όπως πριν, και others = των άλλων
-     ΜΟΝΟ όνομα, άτομα, πωλητής. Πλήρη (πόλη, τηλέφωνο, κατάσταση): ο υπεύθυνος για την ομάδα του, ο διευθυντής/διαχειριστής για όλους.
-   Αποθήκευση στη συσκευή: αλλαγές κάθε χρήστη στο localStorage '<key>:<id>', αλλαγές χρηστών στο '<key>:org', είσοδος στο '<key>:session',
-   κοινά έγγραφα (αιτήματα τεχνικού) στο '<key>:shared'. */
+   Δικαιώματα (29/11/2026): ΟΛΑ από τον πίνακα ρόλων του js/perms.js (PL_PERMS) — οι αρχικές τιμές και οι αλλαγές του διαχειριστή
+   (σελίδα «Δικαιώματα ρόλων», φυλάγονται στο '<key>:org'.rperms). lv(χρήστης, δικαίωμα) = ό,τι ισχύει γι' αυτόν.
+   - Κάθε πελάτης ανήκει σε έναν πωλητή: owner = κωδικός πωλητή (όπως στο orders). Ο πωλητής παίρνει τους δικούς του και ό,τι
+     κρέμεται από αυτούς (σημειώσεις, επισκέψεις, υπόλοιπα, συμφωνίες, τζίροι, είδη, προγράμματα, εκκρεμότητες…).
+   - Τα δεδομένα άλλου πωλητή: κάθε συλλογή με το δικαίωμά της (PL_PERMS.collPerm: πελάτες → «Βλέπει πελάτες», υπόλοιπα → «Βλέπει
+     υπόλοιπα», συμφωνίες, προγράμματα) και την έκτασή του (της ομάδας του / όλων). Μόνο ανάγνωση.
+   - Εγγραφές στα δικά του: σημειώσεις/επισκέψεις θέλουν «Γράφει σημειώσεις», παραγγελίες «Ετοιμάζει παραγγελίες», προγράμματα
+     «Προγράμματα επισκέψεων» (PL_PERMS.writePerm).
+   - Κλειδωμένα (PL_PERMS.lockPerm): στοιχεία πελάτη μόνο ο διαχειριστής (fixClient, διόρθωση λάθους)· υπόλοιπα ο διαχειριστής και το
+     λογιστήριο (στην κανονική έκδοση αυτόματα· εδώ «Κατάθεση» από τη Διαχείριση για δοκιμή).
+   - Τεχνικός: δεν έχει πελάτες, ποσά, παραγγελίες ή καμπάνιες. Παίρνει ΜΟΝΟ τα αιτήματα που βλέπει («Βλέπει αιτήματα») και από
+     αυτά «πελάτες» (μόνο όνομα, διεύθυνση, τηλέφωνα), τις δικές του σημειώσεις, τα σεμινάρια με τους πελάτες των αιτημάτων του.
+     Ο πωλητής βλέπει τις σημειώσεις του τεχνικού για τους πελάτες του (tnotes).
+   - Αιτήματα τεχνικού (treq) είναι ΚΟΙΝΑ: νέο στέλνει όποιος έχει «Στέλνει αίτημα» προς ενεργό τεχνικό· ο πωλητής του αιτήματος
+     αλλάζει ό,τι θέλει (όχι πελάτη/πωλητή)· με «Αποδέχεται…» αλλάζει κατάσταση, ραντεβού, αναφορά όποιος το βλέπει (ο τεχνικός του,
+     ο διαχειριστής)· με «Μοιράζει αιτήματα» αλλάζει τον τεχνικό όποιος το βλέπει. Κανείς δεν το σβήνει (ακύρωση = «cancel»).
+   - Σεμινάρια είναι ΚΟΙΝΑ (seminars/{id} = {title, date, time, notes, created, by, reg: {πελάτης: {sid, sname, name, city, t, n, st}}}):
+     στοιχεία/νέο/διαγραφή με «Φτιάχνει σεμινάρια» (ή το ειδικό δικαίωμα «Δημιουργία σεμιναρίων» ενός χρήστη)· δηλώσεις με «Δηλώνει
+     κομμωτήρια», ο καθένας μόνο τις δικές του· των άλλων με «Βλέπει δηλώσεις άλλων» (μόνο ονόματα / πλήρη της ομάδας / πλήρη όλων).
+   - Διαχείριση: χρήστες «Χρήστες» (τη σημαία «διαχειριστής» μόνο ο διαχειριστής), ειδικά δικαιώματα «Δίνει δικαιώματα», χρήση
+     «Βλέπει χρήση», πίνακας ρόλων ΜΟΝΟ ο διαχειριστής.
+   - Ιστορικό (29/11): κάθε αλλαγή (έγγραφα, σεμινάρια, αιτήματα, χρήστες, δικαιώματα) με ποιος/πότε/πώς ήταν πριν, και αναίρεση από
+     όποιον έχει «Ιστορικό αλλαγών» (org.history). Εδώ στο '<key>:audit', τα τελευταία 300.
+   Αποθήκευση στη συσκευή: αλλαγές κάθε χρήστη στο '<key>:<id>', χρήστες και πίνακας ρόλων στο '<key>:org', είσοδος στο '<key>:session',
+   κοινά (αιτήματα, σεμινάρια) στο '<key>:shared'. */
 (function () {
-  const BASE = window.PL_LOCAL; if (!BASE || !BASE.seed) return;
+  const BASE = window.PL_LOCAL, P = window.PL_PERMS; if (!BASE || !BASE.seed || !P) return;
   const SEED = BASE.seed, NS = BASE.key || 'sales2-demo', PASS = 'demo';
   const ls = {
     get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
@@ -35,21 +37,47 @@
     del: (k) => { try { localStorage.removeItem(k); } catch (e) { /* τίποτα */ } },
   };
   const col = (p) => p.slice(0, p.lastIndexOf('/')), idOf = (p) => p.slice(p.lastIndexOf('/') + 1);
-  const ROLES = { director: 'Διευθυντής', lead: 'Υπεύθυνος ομάδας', sales: 'Πωλητής', tech: 'Τεχνικός', techlead: 'Υπεύθυνος τεχνικών' };
-  const TECHS = new Set(['tech', 'techlead']);                                  // χωρίς πελάτες, ποσά, παραγγελίες
-  /* δικαιώματα που δίνουν ο διευθυντής και ο διαχειριστής· one: το έχει μόνο ένας κάθε φορά */
+  const ROLES = Object.fromEntries(P.ROLES);
+  const TECHS = new Set(P.TECHS);                                               // χωρίς πελάτες, ποσά, παραγγελίες
+  /* ειδικά δικαιώματα ανά χρήστη (σελίδα «Δικαιώματα»)· one: το έχει μόνο ένας κάθε φορά */
   const PERMS = [
-    { k: 'sem', t: 'Δημιουργία σεμιναρίων', d: 'Φτιάχνει, αλλάζει και σβήνει τα σεμινάρια που βλέπουν όλοι. Οι πωλητές απλώς δηλώνουν κομμωτήρια και άτομα.', one: true },
+    { k: 'sem', t: 'Δημιουργία σεμιναρίων', d: 'Φτιάχνει, αλλάζει και σβήνει τα σεμινάρια που βλέπουν όλοι, επιπλέον όσων το έχει ο ρόλος τους.', one: true },
     { k: 'usage', t: 'Χρήση εφαρμογής', d: 'Βλέπει στη Διαχείριση ποιος μπαίνει, πότε και τι χρησιμοποιεί.' },
   ];
 
-  /* ---- πίνακες χρηστών και ομάδων (σπόρος + αλλαγές του διαχειριστή) ---- */
+  /* ---- πίνακες χρηστών και ομάδων (σπόρος + αλλαγές στο org) ---- */
   const table = (c) => Object.entries(SEED).filter(([p]) => col(p) === c).map(([p, d]) => Object.assign({ id: idOf(p) }, d));
   const TEAMS = table('teams');
-  const users = () => { const ch = (ls.get(NS + ':org') || {}).users || {};
+  const orgDoc = () => ls.get(NS + ':org') || {};
+  const users = () => { const ch = orgDoc().users || {};
     return table('users').map((x) => Object.assign(x, ch[x.id] || {}))
       .concat(Object.entries(ch).filter(([id]) => !SEED['users/' + id]).map(([id, d]) => Object.assign({ id }, d))); };
   const user = (id) => users().find((x) => x.id === id) || null;
+
+  /* ---- δικαιώματα: ο πίνακας ρόλων (αλλαγές του διαχειριστή πάνω στα αρχικά) ---- */
+  const RM = () => orgDoc().rperms || {};
+  const lv = (uid, k) => P.lvl(RM(), user(uid), k);
+  /* ποιων χρηστών τα δεδομένα αφορά η έκταση ενός δικαιώματος (της ομάδας του / όλων)· «μόνο τα δικά του» = κανενός άλλου */
+  function ids(uid, k) {
+    const s = P.scope(RM(), user(uid), k), x = user(uid);
+    if (s === 'all') return new Set(users().filter((z) => z.active).map((z) => z.id));
+    if (s === 'team' && x && x.team) return new Set(users().filter((z) => z.active && z.team === x.team).map((z) => z.id));
+    return new Set();
+  }
+  /* βλέπει ο viewer το έγγραφο path του owner; (τα δικά του πάντα) */
+  const sees = (viewer, owner, path) => { if (viewer === owner) return true; const k = P.collPerm(path); return !!k && ids(viewer, k).has(owner); };
+  const semOk = (uid) => { const x = user(uid); return !!x && x.active !== false && (lv(uid, 'semc') >= 1 || (x.perms || []).includes('sem')); };
+  const useOk = (uid) => { const x = user(uid); return !!x && (lv(uid, 'use') >= 1 || (x.perms || []).includes('usage')); };
+  const NOPE = 'Ο ρόλος σου δεν επιτρέπει αυτή την αλλαγή.';
+
+  /* ---- ιστορικό: ποιος άλλαξε τι, πότε και πώς ήταν πριν (για αναίρεση) ---- */
+  const AUDIT_MAX = 300;
+  function audit(e) {
+    const L = ls.get(NS + ':audit') || [], at = new Date().toISOString();
+    L.unshift(Object.assign({ id: at + '_' + Math.random().toString(36).slice(2, 7), at, by: me ? me.id : '' }, e));
+    ls.set(NS + ':audit', L.slice(0, AUDIT_MAX));
+  }
+  const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
 
   /* ---- τι δικαιούται κάθε χρήστης ---- */
   const KEYED = new Set(['clients', 'prospects', 'notes', 'balances', 'balnotes', 'items', 'manual', 'visits', 'xout', 'ndfix', 'zskip', 'tech', 'sos', 'dealmsg', 'geo']);
@@ -58,24 +86,27 @@
   const SERVER = new Set(['users', 'teams', 'usage']);                          // μόνο μέσω της «org» παρακάτω
   const FIRST = (table('users').find((x) => x.admin) || {}).id;                 // σε αυτόν ανήκουν τα προσωπικά έγγραφα του σπόρου
   const SHARED = new Set(['treq', 'seminars']);                                 // κοινά (στο '<key>:shared')
-  const LOCKED = new Set(['clients', 'balances']);                              // μόνο διαχειριστής (fixClient) και λογιστήριο
-  const TECH_CHANGE = ['st', 'appt', 'rep', 'log', 'upd', 'by'];                // ό,τι αλλάζει ο τεχνικός σε ένα αίτημα
+  const TECH_FIELDS = ['st', 'appt', 'rep'], META = ['log', 'upd', 'by'];     // ό,τι αλλάζει ο τεχνικός σε ένα αίτημα· και πάντα το ίχνος της αλλαγής
+  const shared = () => ls.get(NS + ':shared') || {};
 
   /* ---- αιτήματα τεχνικού: σπόρος + κοινές αλλαγές όλων των χρηστών σε αυτή τη συσκευή ---- */
   const treqAll = () => { const m = {}; Object.entries(SEED).forEach(([p, d]) => { if (col(p) === 'treq') m[idOf(p)] = d; });
-    Object.entries(ls.get(NS + ':shared') || {}).forEach(([p, d]) => { if (col(p) !== 'treq') return; if (d === null) delete m[idOf(p)]; else m[idOf(p)] = d; });
+    Object.entries(shared()).forEach(([p, d]) => { if (col(p) !== 'treq') return; if (d === null) delete m[idOf(p)]; else m[idOf(p)] = d; });
     return m; };
-  const treqMine = (uid) => { const x = user(uid); return Object.entries(treqAll()).filter(([, d]) => (x && x.role === 'techlead') || d.sid === uid || d.tid === uid); };
-  /* ο κανόνας του server για κάθε εγγραφή αιτήματος: μόνο πωλητής και τεχνικός του· νέο μόνο από πωλητή προς τεχνικό·
-     ο τεχνικός δεν αλλάζει πελάτη, σημείωμα ή πωλητή· κανείς δεν το σβήνει (ακύρωση = κατάσταση «cancel») */
+  /* τα αιτήματα που βλέπει ο uid: όσα έστειλε ή του έστειλαν, και με «Βλέπει αιτήματα» της ομάδας του (πωλητή της ομάδας) ή όλα */
+  const treqSees = (uid, d) => { if (d.sid === uid || d.tid === uid) return lv(uid, 'trv') >= 1; return ids(uid, 'trv').has(d.sid); };
+  const treqMine = (uid) => Object.entries(treqAll()).filter(([, d]) => treqSees(uid, d));
+  const isTech = (id) => { const t = user(id); return !!t && t.role === 'tech' && t.active !== false; };
+  /* ο κανόνας του server για κάθε εγγραφή αιτήματος (βλ. πάνω)· επιστρέφει true ή το λόγο της άρνησης */
   function treqOk(prev, next, uid) {
-    if (!next) return false;
-    const me0 = user(uid), t = user(next.tid);
-    if (!prev) return next.sid === uid && !!t && t.role === 'tech' && t.active && me0 && !TECHS.has(me0.role);
-    if (prev.sid !== next.sid || prev.tid !== next.tid || prev.cid !== next.cid) return false;
+    if (!next) return NOPE;
+    if (!prev) return next.sid === uid && lv(uid, 'trs') >= 1 && isTech(next.tid) ? true : NOPE;
+    if (prev.sid !== next.sid || prev.cid !== next.cid || !treqSees(uid, prev)) return NOPE;
+    const diff = Object.keys(Object.assign({}, prev, next)).filter((k) => !same(prev[k], next[k]));
+    if (diff.includes('tid') && !isTech(next.tid)) return NOPE;
     if (uid === prev.sid) return true;
-    if (uid === prev.tid) return Object.keys(Object.assign({}, prev, next)).every((k) => TECH_CHANGE.includes(k) || JSON.stringify(prev[k]) === JSON.stringify(next[k]));
-    return false;
+    const ok = diff.every((k) => META.includes(k) || ((k === 'tid' || k === 'tname') && lv(uid, 'trx') >= 1) || (TECH_FIELDS.includes(k) && lv(uid, 'tra') >= 1));
+    return ok && diff.some((k) => !META.includes(k)) ? true : NOPE;
   }
   /* ο τεχνικός «βλέπει» τον πελάτη μόνο μέσα από τα αιτήματά του: στοιχεία από το πιο πρόσφατο αίτημα, χωρίς ποσά */
   const techClient = (cid, r) => ({ i: cid, code: r.c.code || '', name: r.c.name, addr: r.c.addr || '', city: r.c.city || '', area: r.c.area || '', zip: r.c.zip || '', t1: r.c.t1 || '', t2: r.c.t2 || '', owner: '' });
@@ -86,49 +117,56 @@
   /* ---- σεμινάρια: σπόρος (cust/conf όλων) → κοινά έγγραφα με δηλώσεις ανά πελάτη· + αλλαγές στο '<key>:shared' ---- */
   const byCode = (code) => users().find((x) => x.code && x.code === code && !TECHS.has(x.role)) || null;
   const cliOf = (uid, cid) => { const ch = ls.get(NS + ':' + uid) || {}, k = (c) => c + '/' + cid; return ch[k('clients')] || SEED[k('clients')] || ch[k('prospects')] || SEED[k('prospects')] || null; };
-  const regOf = (sid, cid, n, st) => { const x = user(sid) || {}, c = cliOf(sid, cid) || {}; return { sid, sname: x.name || '', name: c.name || '', city: c.city || '', t: c.t2 || c.t1 || '', n: Math.max(1, +n || 1), st }; };
+  /* στοιχεία της δήλωσης από τον πελάτη: του πωλητή από το πελατολόγιό του, του τεχνικού από τα αιτήματά του */
+  const regOf = (sid, cid, n, st) => { const x = user(sid) || {}, r = TECHS.has(x.role) ? (treqMine(sid).find(([, d]) => d.cid === cid) || [])[1] : null, c = (r && r.c) || cliOf(sid, cid) || {};
+    return { sid, sname: x.name || '', name: c.name || '', city: c.city || '', t: c.t2 || c.t1 || '', n: Math.max(1, +n || 1), st }; };
   function semAll() {
     const m = {};
     Object.entries(SEED).forEach(([p, d]) => { if (col(p) !== 'seminars') return; const reg = {};
       (d.cust || []).forEach((cid) => { const o = byCode((SEED['clients/' + cid] || SEED['prospects/' + cid] || {}).owner); if (o) reg[cid] = regOf(o.id, cid, (d.n || {})[cid], (d.conf || []).includes(cid) ? 'conf' : 'pend'); });
       const x = Object.assign({}, d, { reg }); delete x.cust; delete x.conf; delete x.n; m[idOf(p)] = x; });
-    Object.entries(ls.get(NS + ':shared') || {}).forEach(([p, d]) => { if (col(p) !== 'seminars') return; if (d === null) delete m[idOf(p)]; else m[idOf(p)] = d; });
+    Object.entries(shared()).forEach(([p, d]) => { if (col(p) !== 'seminars') return; if (d === null) delete m[idOf(p)]; else m[idOf(p)] = d; });
     return m;
   }
-  const semOk = (uid) => { const x = user(uid); return !!x && !TECHS.has(x.role) && (x.admin || x.role === 'director' || (x.perms || []).includes('sem')); };
   /* τι βλέπει ο uid από ένα σεμινάριο· mineFn(cid, δήλωση) = «δικός του» (πωλητής: ό,τι δήλωσε· τεχνικός: πελάτες των αιτημάτων του) */
   function semView(uid, x, mineFn) {
-    const me0 = user(uid) || {}, full = (r) => me0.admin || me0.role === 'director' || (me0.role === 'lead' && (user(r.sid) || {}).team === me0.team);
+    const me0 = user(uid) || {}, sv = P.scope(RM(), me0, 'semv'), full = (r) => sv === 'all' || (sv === 'team' && !!me0.team && (user(r.sid) || {}).team === me0.team);
     const v = { title: x.title || '', date: x.date || '', time: x.time || '', notes: x.notes || '', created: x.created || '', by: x.by || '', cust: [], conf: [], n: {}, others: [] };
     Object.entries(x.reg || {}).forEach(([cid, r]) => {
       if (mineFn(cid, r)) { v.cust.push(cid); if (r.st === 'conf') v.conf.push(cid); v.n[cid] = r.n || 1; return; }
+      if (sv === 'none') return;
       v.others.push(full(r) ? { name: r.name, n: r.n || 1, sname: r.sname, city: r.city, t: r.t, st: r.st, full: 1 } : { name: r.name, n: r.n || 1, sname: r.sname });
     });
     v.others.sort((a, b) => String(a.city || '').localeCompare(String(b.city || ''), 'el') || String(a.name).localeCompare(String(b.name), 'el'));
     return v;
   }
-  /* εγγραφή σεμιναρίου από τον uid (d = η όψη του, null = διαγραφή): στοιχεία/νέο/διαγραφή μόνο με δικαίωμα· δηλώσεις μόνο οι δικές του */
+  const semMine = (uid) => { const x = user(uid) || {}; if (!TECHS.has(x.role)) return (cid, r) => r.sid === uid; const cids = new Set(treqMine(uid).map(([, d]) => d.cid)); return (cid) => cids.has(cid); };
+  const semBy = () => { const x = users().find((z) => z.active && (z.perms || []).includes('sem')); return x ? x.name : ''; };
+  /* εγγραφή σεμιναρίου από τον uid (d = η όψη του, null = διαγραφή): στοιχεία/νέο/διαγραφή μόνο με δικαίωμα· δηλώσεις μόνο οι δικές
+     του (με «Δηλώνει κομμωτήρια»)· δήλωση άλλου για τον ίδιο πελάτη μένει όπως είναι */
   function semPut(uid, id, d) {
-    const sh = ls.get(NS + ':shared') || {}, prev = semAll()[id] || null, x = user(uid);
-    if (!x || TECHS.has(x.role)) throw new Error('Δεν επιτρέπεται αυτή η αλλαγή.');
-    const NOPE = 'Σεμινάρια φτιάχνει και αλλάζει ' + (semBy() ? 'μόνο ' + semBy() : 'όποιος έχει το δικαίωμα') + '.';
-    if (d === null) { if (!prev) return; if (!semOk(uid)) throw new Error(NOPE); sh['semgone/' + id] = prev; sh['seminars/' + id] = null; ls.set(NS + ':shared', sh); return; }
+    const sh = shared(), prev = semAll()[id] || null;
+    const no = 'Σεμινάρια φτιάχνει και αλλάζει ' + (semBy() ? semBy() + ' και όποιος το έχει από τον ρόλο του' : 'όποιος έχει το δικαίωμα') + '.';
+    if (d === null) { if (!prev) return; if (!semOk(uid)) throw new Error(no); sh['semgone/' + id] = prev; sh['seminars/' + id] = null; ls.set(NS + ':shared', sh); audit({ kind: 'seminar', ref: id, op: 'del', before: prev, after: null }); return; }
     const base = prev || sh['semgone/' + id] || null;   // επαναφορά από τον κάδο: γυρνούν και οι δηλώσεις των άλλων
     const F = ['title', 'date', 'time', 'notes'];
-    if (!prev && !semOk(uid)) throw new Error(NOPE);
-    if (prev && F.some((k) => (prev[k] || '') !== (d[k] || '')) && !semOk(uid)) throw new Error(NOPE);
+    if (!prev && !semOk(uid)) throw new Error(no);
+    if (prev && F.some((k) => (prev[k] || '') !== (d[k] || '')) && !semOk(uid)) throw new Error(no);
     const reg = {}; Object.entries((base && base.reg) || {}).forEach(([cid, r]) => { if (r.sid !== uid) reg[cid] = r; });
-    (d.cust || []).forEach((cid) => { reg[cid] = regOf(uid, cid, (d.n || {})[cid], (d.conf || []).includes(cid) ? 'conf' : 'pend'); });
+    (d.cust || []).forEach((cid) => { if (!reg[cid]) reg[cid] = regOf(uid, cid, (d.n || {})[cid], (d.conf || []).includes(cid) ? 'conf' : 'pend'); });
+    const mine = (o) => JSON.stringify(Object.entries((o && o.reg) || {}).filter(([, r]) => r.sid === uid).map(([cid, r]) => [cid, r.n, r.st]).sort());
+    if (mine(base) !== mine({ reg }) && lv(uid, 'semr') < 1) throw new Error('Ο ρόλος σου δεν δηλώνει κομμωτήρια σε σεμινάρια.');
     const out = { title: d.title || '', date: d.date || '', time: d.time || '', notes: d.notes || '', created: (base && base.created) || d.created || '', by: (base && base.by) || uid, reg };
+    if (same(prev, out)) return;
     sh['seminars/' + id] = out; delete sh['semgone/' + id]; ls.set(NS + ':shared', sh);
+    audit({ kind: 'seminar', ref: id, op: prev ? 'edit' : 'new', before: prev, after: out });
   }
-  const semBy = () => { const x = users().find((z) => z.active && (z.perms || []).includes('sem')); return x ? x.name : ''; };
 
   function techSeed(u) {
     const out = {}, cids = new Map();
     treqMine(u.id).sort((a, b) => ((a[1].sent || '') < (b[1].sent || '') ? -1 : 1)).forEach(([rid, r]) => { out['treq/' + rid] = r; cids.set(r.cid, r); });
     cids.forEach((r, cid) => { out['clients/' + cid] = techClient(cid, r); const n = SEED['tnseed/' + u.id + '_' + cid]; if (n) out['notes/' + cid] = n; });
-    Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(u.id, x, (cid) => cids.has(cid)); });
+    Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(u.id, x, semMine(u.id)); });
     if (SEED['settings/card']) out['settings/card'] = Object.assign({}, SEED['settings/card'], { name: u.name, email: u.email, title: ROLES[u.role] });
     return out;
   }
@@ -152,32 +190,34 @@
       if (c === 'flash') { out[p] = Object.assign({}, d, { me: u.code || '' }); return; }
       out[p] = d;   /* κοινά για όλους: κατάλογος ειδών, στόχοι, FLASH της εταιρείας */
     });
-    /* αιτήματα τεχνικού του πωλητή, ο συνεργαζόμενος τεχνικός του και οι σημειώσεις των τεχνικών για τους πελάτες του */
+    /* αιτήματα τεχνικού που βλέπει, ο συνεργαζόμενος τεχνικός του και οι σημειώσεις των τεχνικών για τους πελάτες του */
     treqMine(uid).forEach(([rid, r]) => { out['treq/' + rid] = r; });
-    Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(uid, x, (cid, r) => r.sid === uid); });
+    Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(uid, x, semMine(uid)); });
     if (u.tmate) out['settings/techmate'] = { tid: u.tmate };
-    const tids = new Set(treqMine(uid).map(([, r]) => r.tid));
+    const sent = treqMine(uid).filter(([, r]) => r.sid === uid), tids = new Set(sent.map(([, r]) => r.tid));
     mine.forEach((cid) => { tids.forEach((tid) => { const n = techNotes(tid, cid); if (n && (n.entries || []).length) out['tnotes/' + cid] = { tid, tname: (user(tid) || {}).name || '', entries: n.entries }; }); });
     return out;
   }
   /* η πόλη με τους περισσότερους πελάτες του (αφετηρία ταξιδιών) */
   function cityOf(mine) { const n = {}; mine.forEach((id) => { const c = SEED['clients/' + id]; if (c && c.city) n[c.city] = (n[c.city] || 0) + 1; });
     return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; }
-  /* όλα τα δεδομένα ενός χρήστη, μαζί με τις αλλαγές του σε αυτή τη συσκευή → πηγή {all, get} όπως το PL.store */
-  function source(uid) {
-    const m = {}, put = (p, d) => { (m[col(p)] = m[col(p)] || {})[idOf(p)] = d; };
+  /* τα δεδομένα του uid όπως τα βλέπει ο viewer (μαζί με τις αλλαγές του uid σε αυτή τη συσκευή) → πηγή {all, get} όπως το PL.store */
+  function source(uid, viewer) {
+    const m = {}, put = (p, d) => { if (!sees(viewer, uid, p)) return; (m[col(p)] = m[col(p)] || {})[idOf(p)] = d; };
     Object.entries(seedFor(uid)).forEach(([p, d]) => put(p, d));
     Object.entries(ls.get(NS + ':' + uid) || {}).forEach(([p, d]) => { if (d !== null) put(p, d); else if (m[col(p)]) delete m[col(p)][idOf(p)]; });
     return { all: (c) => m[c] || {}, get: (c, id) => (m[c] || {})[id], loaded: () => true };
   }
+  /* ένα έγγραφο του uid όπως είναι τώρα (για το «πριν» του ιστορικού) */
+  const docNow = (uid, path) => { const o = ls.get(NS + ':' + uid) || {}; return path in o ? o[path] : seedFor(uid)[path] === undefined ? null : seedFor(uid)[path]; };
 
   const sid = ls.get(NS + ':session'), me = sid && user(sid) && user(sid).active ? user(sid) : null;
-  /* ποιους πωλητές βλέπει ο συνδεδεμένος (ο κανόνας του server): διευθυντής και διαχειριστής όλους, υπεύθυνος την ομάδα του */
-  const visible = () => (!me ? [] : users().filter((x) => x.active && x.role !== 'director' && !TECHS.has(x.role) &&
-    (me.role === 'director' || me.admin || x.id === me.id || (me.role === 'lead' && x.team === me.team))));
+  /* ποιους πωλητές βλέπει ο συνδεδεμένος (οθόνες ομάδας): όσων βλέπει τους πελάτες («Βλέπει πελάτες»: ομάδα / όλοι) και ο ίδιος */
+  const visible = () => { if (!me) return []; const S = ids(me.id, 'cl');
+    return users().filter((x) => x.active && x.role !== 'director' && !TECHS.has(x.role) && x.code && (x.id === me.id || S.has(x.id))); };
 
   /* ---- χρήση εφαρμογής: ένα έγγραφο ανά χρήστη και μέρα {u, d, p: {σελίδα: [φορές, δευτερόλεπτα]}, a: {ενέργεια: φορές}, last}.
-     Ο server τα κρατά USAGE_DAYS μέρες· μόνο ο διαχειριστής τα διαβάζει. Εδώ: σπόρος + ό,τι μετρήθηκε σε αυτή τη συσκευή. */
+     Ο server τα κρατά USAGE_DAYS μέρες· διαβάζει όποιος έχει «Βλέπει χρήση». Εδώ: σπόρος + ό,τι μετρήθηκε σε αυτή τη συσκευή. */
   const USAGE_DAYS = 90;
   const addUse = (x, y) => {
     const o = { u: x.u, d: x.d, p: Object.assign({}, x.p), a: Object.assign({}, x.a), last: x.last > y.last ? x.last : y.last, away: (x.away || '') > (y.away || '') ? x.away || '' : y.away || '' };
@@ -194,59 +234,117 @@
       ls.set(NS + ':usage', all);
     },
     all() {
-      if (!me || !(me.admin || (me.perms || []).includes('usage'))) return [];
+      if (!me || !useOk(me.id)) return [];
       const m = {}; table('usage').forEach((x) => { m[x.u + '_' + x.d] = x; });
       Object.entries(ls.get(NS + ':usage') || {}).forEach(([k, x]) => { m[k] = m[k] ? addUse(m[k], x) : x; });
       return Object.values(m);
     },
   };
 
+  /* ---- χρήστες (org) ---- */
+  const putUser = (o, x) => { const d = Object.assign({}, x); delete d.id; o.users = Object.assign({}, o.users, { [x.id]: d }); };
+  /* ---- ιστορικό: λίστα και αναίρεση ---- */
+  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων' };
+  /* όνομα για τη λίστα: σεμινάριο → τίτλος, αίτημα → πελάτης, χρήστης → όνομα */
+  const label = (e) => { const x = e.after || e.before || {};
+    return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
+  function undo(id) {
+    const L = ls.get(NS + ':audit') || [], e = L.find((z) => z.id === id);
+    if (!e) throw new Error('Δεν βρέθηκε η αλλαγή.');
+    if (e.undone) throw new Error('Έχει ήδη αναιρεθεί.');
+    let now = null;
+    if (e.kind === 'doc') { const o = ls.get(NS + ':' + e.uid) || {}; now = docNow(e.uid, e.path); o[e.path] = e.before === undefined ? null : e.before; ls.set(NS + ':' + e.uid, o); if (me && e.uid === me.id) tellMine(e.path, o[e.path]); }
+    else if (e.kind === 'seminar' || e.kind === 'treq') {
+      const sh = shared(), p = (e.kind === 'seminar' ? 'seminars/' : 'treq/') + e.ref;
+      now = e.kind === 'seminar' ? semAll()[e.ref] || null : treqAll()[e.ref] || null;
+      sh[p] = e.before === undefined ? null : e.before; if (e.kind === 'seminar' && e.before) delete sh['semgone/' + e.ref];
+      ls.set(NS + ':shared', sh);
+    } else if (e.kind === 'user') { const o = orgDoc(); now = user(e.ref); putUser(o, e.before ? Object.assign({ id: e.ref }, e.before) : Object.assign({ id: e.ref }, e.after, { active: false })); ls.set(NS + ':org', o); }
+    else if (e.kind === 'rperms') { const o = orgDoc(); now = o.rperms || {}; o.rperms = e.before || {}; ls.set(NS + ':org', o); }
+    const L2 = ls.get(NS + ':audit') || []; const i = L2.findIndex((z) => z.id === id); if (i >= 0) L2[i].undone = true; ls.set(NS + ':audit', L2);
+    audit({ kind: e.kind, ref: e.ref, uid: e.uid, path: e.path, op: 'undo', before: now, after: e.before === undefined ? null : e.before, of: id });
+  }
+
   /* Η «org»: ό,τι στην κανονική έκδοση θα ζητούσε ο adapter από τον server. Ο adapter την εκθέτει ως PL.adapter.org. */
   const org = {
     ROLES,
     me,
+    /* τι ισχύει για τον συνδεδεμένο σε ένα δικαίωμα του πίνακα ρόλων (θέση επιλογής, 0 = Όχι) */
+    lvl: (k) => (me ? lv(me.id, k) : 0),
     teams: () => TEAMS.slice(),
     team: (id) => TEAMS.find((t) => t.id === id) || null,
     /* πωλητές που βλέπει ο συνδεδεμένος (υπεύθυνος πρώτος, μετά αλφαβητικά)· με tid: μόνο αυτής της ομάδας */
     sellers: (tid) => visible().filter((x) => !tid || x.team === tid)
       .sort((a, b) => (a.role === 'lead') !== (b.role === 'lead') ? (a.role === 'lead' ? -1 : 1) : a.name.localeCompare(b.name, 'el')),
-    /* δεδομένα ενός πωλητή, μόνο αν τα δικαιούται ο συνδεδεμένος (αλλιώς null) */
-    data: (uid) => (visible().some((x) => x.id === uid) ? source(uid) : null),
-    /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή) */
+    /* δεδομένα ενός πωλητή, ό,τι από αυτά δικαιούται ο συνδεδεμένος (αλλιώς null) */
+    data: (uid) => (visible().some((x) => x.id === uid) ? source(uid, me.id) : null),
+    /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή και το «Μοιράζει αιτήματα») */
     techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
-    /* ---- δικαιώματα (διευθυντής και διαχειριστής) ---- */
+    /* ---- ειδικά δικαιώματα ανά χρήστη («Δίνει δικαιώματα») ---- */
     PERMS,
     has: (k) => !!me && (me.perms || []).includes(k),
     semOk: () => !!me && semOk(me.id),
     semBy,
     /* ποιοι μπορούν να πάρουν δικαιώματα (όχι τεχνικοί) και ποιοι τα έχουν */
-    permUsers: () => (me && (me.admin || me.role === 'director') ? users().filter((x) => x.active && !TECHS.has(x.role)) : []),
+    permUsers: () => (me && lv(me.id, 'prm') >= 1 ? users().filter((x) => x.active && !TECHS.has(x.role)) : []),
     setPerm(uid, k, on) {
-      if (!me || !(me.admin || me.role === 'director')) throw new Error('Δικαιώματα δίνουν ο διευθυντής και ο διαχειριστής.');
-      const P = PERMS.find((z) => z.k === k), x = user(uid); if (!P || !x || TECHS.has(x.role)) throw new Error('Δεν γίνεται.');
-      const o = ls.get(NS + ':org') || {}, ch = Object.assign({}, o.users), put = (y, perms) => { const d = Object.assign({}, y, { perms }); delete d.id; ch[y.id] = d; };
-      if (on && P.one) users().forEach((y) => { if (y.id !== uid && (y.perms || []).includes(k)) put(y, y.perms.filter((z) => z !== k)); });
+      if (!me || lv(me.id, 'prm') < 1) throw new Error('Δικαιώματα δίνει όποιος έχει «Δίνει δικαιώματα».');
+      const Pk = PERMS.find((z) => z.k === k), x = user(uid); if (!Pk || !x || TECHS.has(x.role)) throw new Error('Δεν γίνεται.');
+      const o = orgDoc(), put = (y, perms) => { if (same(y.perms || [], perms)) return; audit({ kind: 'user', ref: y.id, op: 'edit', before: Object.assign({}, y, { id: undefined }), after: Object.assign({}, y, { perms, id: undefined }) }); putUser(o, Object.assign({}, y, { perms })); };
+      if (on && Pk.one) users().forEach((y) => { if (y.id !== uid && (y.perms || []).includes(k)) put(y, y.perms.filter((z) => z !== k)); });
       const cur = (x.perms || []).filter((z) => z !== k); put(x, on ? cur.concat([k]) : cur);
-      o.users = ch; ls.set(NS + ':org', o);
+      ls.set(NS + ':org', o);
     },
-    /* ---- στοιχεία πελάτη: μόνο ο διαχειριστής (διόρθωση λάθους)· το λογιστήριο αλλάζει τα υπόλοιπα αυτόματα ---- */
+    /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής ---- */
+    rolePerms: {
+      matrix() { const M = RM(), out = {}; P.ROLES.concat([P.ADMIN]).forEach(([r]) => { out[r] = {}; P.ITEMS.forEach((x) => { out[r][x.k] = P.cell(M, r, x.k); }); }); return out; },
+      /* changes = {ρόλος: {δικαίωμα: θέση}}· τα κλειδωμένα δεν αλλάζουν */
+      save(changes) {
+        if (!me || !me.admin) throw new Error('Τα δικαιώματα ρόλων τα αλλάζει μόνο ο διαχειριστής.');
+        const o = orgDoc(), before = o.rperms || {}, M = JSON.parse(JSON.stringify(before));
+        Object.entries(changes || {}).forEach(([r, L]) => { if (!(r in ROLES) && r !== P.ADMIN[0]) throw new Error('Άγνωστος ρόλος.');
+          Object.entries(L || {}).forEach(([k, v]) => { const x = P.BY[k]; if (!x || P.locked(r, k) !== null || !Number.isInteger(v) || v < 0 || v >= x.o.length) throw new Error('Μη έγκυρη τιμή.'); (M[r] = M[r] || {})[k] = v; }); });
+        if (same(before, M)) return;
+        o.rperms = M; ls.set(NS + ':org', o); audit({ kind: 'rperms', ref: 'roles', op: 'edit', before, after: M });
+      },
+      /* όλα πίσω στα αρχικά */
+      reset() { if (!me || !me.admin) throw new Error('Τα δικαιώματα ρόλων τα αλλάζει μόνο ο διαχειριστής.'); const o = orgDoc(), before = o.rperms || {}; if (!Object.keys(before).length) return; delete o.rperms; ls.set(NS + ':org', o); audit({ kind: 'rperms', ref: 'roles', op: 'edit', before, after: {} }); },
+    },
+    /* ---- στοιχεία πελάτη (διαχειριστής, διόρθωση λάθους) και υπόλοιπα (+ λογιστήριο) ---- */
     fixClient(uid, cid, patch) {
-      if (!me || !me.admin) throw new Error('Αλλαγές στα στοιχεία πελάτη κάνει μόνο ο διαχειριστής.');
-      const src = source(uid), o = ls.get(NS + ':' + uid) || {};
-      if (patch.client) { const c = src.get('clients', cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); o['clients/' + cid] = Object.assign({}, c, patch.client); }
-      if (patch.balance) o['balances/' + cid] = Object.assign({}, src.get('balances', cid) || {}, patch.balance);
+      if (!me || (patch.client && lv(me.id, 'cle') < 1) || (patch.balance && lv(me.id, 'bale') < 1)) throw new Error('Αλλαγές στα στοιχεία πελάτη κάνει μόνο ο διαχειριστής· στα υπόλοιπα και το λογιστήριο.');
+      const src = source(uid, uid), o = ls.get(NS + ':' + uid) || {};
+      const put = (p, d) => { audit({ kind: 'doc', uid, path: p, op: docNow(uid, p) ? 'edit' : 'new', before: docNow(uid, p) }); o[p] = d; };
+      if (patch.client) { const c = src.get('clients', cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); put('clients/' + cid, Object.assign({}, c, patch.client)); }
+      if (patch.balance) put('balances/' + cid, Object.assign({}, src.get('balances', cid) || {}, patch.balance));
       ls.set(NS + ':' + uid, o);
     },
-    /* ---- διαχειριστής ---- */
+    /* ---- ιστορικό («Ιστορικό αλλαγών») ---- */
+    history: {
+      async list() {
+        if (!me || lv(me.id, 'his') < 1) return [];
+        return (ls.get(NS + ':audit') || []).map((e) => { const o = user(e.uid), b = user(e.by);
+          return Object.assign({}, e, { kind: e.kind || 'doc', user: e.uid || '', who: o ? o.name : '', byName: b ? b.name : 'σύστημα', label: label(e), kindName: KIND[e.kind] || '', undo: e.op !== 'undo' && !e.undone }); });
+      },
+      async undo(id) { if (!me || lv(me.id, 'his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».'); undo(id); },
+    },
+    /* ---- διαχείριση ---- */
     usage,
-    users: () => (me && (me.admin || (me.perms || []).includes('usage')) ? users() : []),   // + «Χρήση εφαρμογής» (μόνο ανάγνωση)
+    users: () => (me && (lv(me.id, 'usr') >= 1 || useOk(me.id)) ? users() : []),
+    canUsers: () => !!me && lv(me.id, 'usr') >= 1,
     clientCounts: () => { const n = {}; Object.entries(SEED).forEach(([p, d]) => { const c = col(p); if ((c === 'clients' || c === 'prospects') && d.owner) n[d.owner] = (n[d.owner] || 0) + 1; }); return n; },
     saveUser: (x) => {
-      if (!me || !me.admin) throw new Error('Μόνο ο διαχειριστής αλλάζει χρήστες.');
-      const o = ls.get(NS + ':org') || {}, d = Object.assign({}, x); delete d.id;
-      o.users = Object.assign({}, o.users, { [x.id]: d }); ls.set(NS + ':org', o);
+      if (!me || lv(me.id, 'usr') < 1) throw new Error('Χρήστες αλλάζει όποιος έχει «Χρήστες».');
+      const prev = user(x.id);
+      if (!me.admin && ((prev && prev.admin) || !!x.admin !== !!(prev && prev.admin))) throw new Error('Τον διαχειριστή και τη σημαία «διαχειριστής» τα αλλάζει μόνο ο διαχειριστής.');
+      if (!(x.role in ROLES)) throw new Error('Άγνωστος ρόλος.');
+      const o = orgDoc(), before = prev ? Object.assign({}, prev) : null; if (before) delete before.id;
+      const after = Object.assign({}, x); delete after.id;
+      if (same(before, after)) return;
+      putUser(o, x); ls.set(NS + ':org', o); audit({ kind: 'user', ref: x.id, op: prev ? 'edit' : 'new', before, after });
     },
-    resetUsers: () => { const o = ls.get(NS + ':org') || {}; delete o.users; ls.set(NS + ':org', o); location.reload(); },
+    resetUsers: () => { const o = orgDoc(); delete o.users; ls.set(NS + ':org', o); location.reload(); },
     /* ---- είσοδος (όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό «demo») ---- */
     quick: () => ['u3', 'u2', 'u1', FIRST, 'u14', 'u16'].map(user).filter((x) => x && x.active),
     hint: 'Όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό <b>demo</b>.',
@@ -254,31 +352,39 @@
     login: (uid) => { ls.set(NS + ':session', uid); location.reload(); },
     logout: () => { ls.del(NS + ':session'); location.reload(); },
   };
-  /* Εγγραφές (ρόλος του server): τα κοινά στο '<key>:shared' με τον κανόνα τους (treqOk, semPut), στοιχεία πελάτη και υπόλοιπα
-     κανείς (LOCKED), τα υπόλοιπα στις αλλαγές του χρήστη.
+  /* Εγγραφές (ρόλος του server): τα κοινά στο '<key>:shared' με τον κανόνα τους (treqOk, semPut), τα κλειδωμένα μόνο μέσω fixClient,
+     τα υπόλοιπα στις αλλαγές του χρήστη (με το δικαίωμα της συλλογής). Όλες στο ιστορικό.
      Αλλαγή από άλλη καρτέλα του browser (π.χ. πωλητής εδώ, τεχνικός ή διαχειριστής εκεί): φτάνει με το «storage» → listen. */
+  const cbs = new Set();
+  const tellMine = (p, d) => cbs.forEach((cb) => cb(p, d));
   const remote = me && {
     async put(path, d) {
-      if (LOCKED.has(col(path))) throw new Error('Τα στοιχεία πελάτη αλλάζουν μόνο από το λογιστήριο ή τον διαχειριστή (για διόρθωση λάθους).');
-      if (col(path) === 'seminars') { semPut(me.id, idOf(path), d === undefined ? null : d); return; }
-      if (SHARED.has(col(path))) {
-        const sh = ls.get(NS + ':shared') || {}, prev = treqAll()[idOf(path)] || null;
-        if (!treqOk(prev, d, me.id)) throw new Error('Δεν επιτρέπεται αυτή η αλλαγή.');
-        sh[path] = d; ls.set(NS + ':shared', sh); return;
+      const c = col(path), v = d === undefined ? null : d;
+      if (P.lockPerm(path)) throw new Error('Τα στοιχεία πελάτη αλλάζουν μόνο από το λογιστήριο ή τον διαχειριστή (για διόρθωση λάθους).');
+      if (c === 'seminars') { semPut(me.id, idOf(path), v); return; }
+      if (c === 'treq') {
+        const sh = shared(), prev = treqAll()[idOf(path)] || null, ok = treqOk(prev, v, me.id);
+        if (ok !== true) throw new Error(ok);
+        sh[path] = v; ls.set(NS + ':shared', sh); audit({ kind: 'treq', ref: idOf(path), op: prev ? 'edit' : 'new', before: prev, after: v }); return;
       }
-      const o = ls.get(NS + ':' + me.id) || {}; o[path] = d === undefined ? null : d; ls.set(NS + ':' + me.id, o);
+      const wp = P.writePerm(path); if (wp && lv(me.id, wp) < 1) throw new Error(NOPE);
+      const before = docNow(me.id, path); if (same(before, v)) return;
+      const o = ls.get(NS + ':' + me.id) || {}; o[path] = v; ls.set(NS + ':' + me.id, o);
+      audit({ kind: 'doc', uid: me.id, path, op: v === null ? 'del' : before === null ? 'new' : 'edit', before });
     },
     listen(cb) {
+      cbs.add(cb);
       window.addEventListener('storage', (e) => {
-        if (e.key === NS + ':' + me.id) {   /* διόρθωση ή κατάθεση από τη Διαχείριση (άλλη καρτέλα): στοιχεία πελάτη και υπόλοιπα */
-          Object.entries(JSON.parse(e.newValue || '{}') || {}).forEach(([p, d]) => { if (LOCKED.has(col(p))) cb(p, d); });
+        if (e.key === NS + ':' + me.id) {   /* διόρθωση, κατάθεση ή αναίρεση από άλλη καρτέλα: τα έγγραφά μου που άλλαξαν */
+          const was = JSON.parse(e.oldValue || '{}') || {};
+          Object.entries(JSON.parse(e.newValue || '{}') || {}).forEach(([p, d]) => { if (!same(was[p], d)) cb(p, d); });
           return;
         }
         if (e.key !== NS + ':shared') return;
         const T = TECHS.has(me.role), cids = new Set();
         treqMine(me.id).forEach(([rid, r]) => { cb('treq/' + rid, r); cids.add(r.cid); if (T) cb('clients/' + r.cid, techClient(r.cid, r)); });
         const prev = new Set(Object.keys(JSON.parse(e.oldValue || '{}') || {}).filter((p) => col(p) === 'seminars'));
-        const all = semAll(); Object.entries(all).forEach(([id, x]) => { prev.delete('seminars/' + id); cb('seminars/' + id, semView(me.id, x, T ? (cid) => cids.has(cid) : (cid, r) => r.sid === me.id)); });
+        Object.entries(semAll()).forEach(([id, x]) => { prev.delete('seminars/' + id); cb('seminars/' + id, semView(me.id, x, semMine(me.id))); });
         prev.forEach((p) => cb(p, null));   /* σβησμένα */
       });
     },

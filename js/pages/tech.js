@@ -45,7 +45,7 @@
     render(el) {
       el.innerHTML = `<h2 style="display:flex;align-items:center;gap:8px">${TI(28)} Τεχνική υποστήριξη</h2>
 <div style="height:8px;border-radius:4px;background:repeating-linear-gradient(-45deg,#f2c94c 0 11px,#2b2b2b 11px 22px);margin:-4px 0 12px"></div>
-<div id="tmate"></div><div id="tl"></div><h3>Πρόσθεσε πελάτη</h3><input id="tadd" list="dcl" placeholder="Όνομα πελάτη…"><input id="tnote0" placeholder="Τι χρειάζεται (προαιρετικό)" style="margin-top:6px"><p><button class="pri" id="taddb">Προσθήκη</button></p><span id="dclh"></span>`;
+<div id="tmate"></div><div id="tall"></div><div id="tl"></div><h3>Πρόσθεσε πελάτη</h3><input id="tadd" list="dcl" placeholder="Όνομα πελάτη…"><input id="tnote0" placeholder="Τι χρειάζεται (προαιρετικό)" style="margin-top:6px"><p><button class="pri" id="taddb">Προσθήκη</button></p><span id="dclh"></span>`;
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
       const TR = PL.treq, on = TR.on();
@@ -69,6 +69,8 @@
         if (on && !el.querySelector('#tmsel:focus')) $('#tmate').innerHTML = `<div class="card trmate${m ? '' : ' need'}" style="cursor:default"><label for="tmsel"><b>Συνεργαζόμενος τεχνικός</b></label>` +
           `<select id="tmsel"><option value=""${m ? '' : ' selected'} disabled>Διάλεξε τεχνικό</option>${TR.techs().map((x) => `<option value="${esc(x.id)}"${m && m.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` +
           `<p class="mu">${m ? 'Όλα τα αιτήματά σου πάνε σε αυτόν.' : 'Διάλεξε τεχνικό για να μπορείς να βάζεις πελάτες στη λίστα.'}</p></div>`;
+        /* «Βλέπει αιτήματα» της ομάδας του / όλα: τα αιτήματα των άλλων στη λίστα ανά τεχνικό */
+        $('#tall').innerHTML = on && TR.isLead() ? `<p><button class="shlink" id="tallb">Όλα τα αιτήματα ${PL.perm('trv') >= 3 ? 'όλων' : 'της ομάδας'} (${TR.list().filter(([, r]) => TR.open(r)).length} ανοιχτά) ›</button></p>` : '';
         $('#tl').innerHTML = L.length ? L.map(row).join('') : '<p class="mu">Κανένας πελάτης δεν χρειάζεται τεχνικό αυτή τη στιγμή.</p>';
         Object.entries(keep).forEach(([k, v]) => { const x = el.querySelector('#' + k); if (x) x.value = v; });
         $('#dclh').innerHTML = PL.dcl();
@@ -79,6 +81,7 @@
       el.addEventListener('click', async (ev) => {
         const t = ev.target;
         try {
+          if (t.id === 'tallb') { PL.nav.push('treqs'); return; }
           if (t.dataset.treq) PL.nav.push('treq', { id: t.dataset.treq });
           else if (t.dataset.tsend) {
             const id = t.dataset.tsend, n = (el.querySelector('#tn' + id) || {}).value || '';

@@ -93,13 +93,13 @@
       /* ραντεβού τεχνικού (treq): ο τεχνικός τα βλέπει ως δικά του, ο πωλητής ως πληροφορία για τον πελάτη του */
       Object.entries(S().all('treq')).forEach(([rid, r]) => {
         if (!r || r.st !== 'appt' || !r.appt) return; const [d, nt] = r.appt.split('T'); if (d < t) return;
-        const c = M.byId(r.cid) || { i: r.cid, name: (r.c && r.c.name) || '', city: (r.c && r.c.city) || '', t1: '', t2: '' }, tech = PL.role && PL.role() === 'tech';
+        const c = M.byId(r.cid) || { i: r.cid, name: (r.c && r.c.name) || '', city: (r.c && r.c.city) || '', t1: '', t2: '' }, tech = !!PL.treq && PL.treq.techSide() && PL.treq.isTech();
         L.push({ c, e: { next: d, nt: nt || '', todo: (tech ? '' : (r.tname || 'Τεχνικός') + ' · ') + (r.note || 'επίσκεψη τεχνικού'), d: r.sent || '' }, treq: rid });
       });
       return L.sort((a, b) => ((a.e.next + (a.e.nt || '99')) < (b.e.next + (b.e.nt || '99')) ? -1 : 1));
     };
     /* «περιμένουν» σήμερα (σήμα στη μπάρα, Αρχική): τα ραντεβού του τεχνικού μετράνε μόνο για τον ίδιο τον τεχνικό */
-    M.dueList = (t) => { t = t || u.today(); const tech = PL.role && PL.role() === 'tech'; return M.openTasks(t).filter((x) => x.e.next <= t && (!x.treq || tech)); };
+    M.dueList = (t) => { t = t || u.today(); const tech = !!PL.treq && PL.treq.techSide() && PL.treq.isTech(); return M.openTasks(t).filter((x) => x.e.next <= t && (!x.treq || tech)); };
 
 
     /* Τελευταία επαφή με τον πελάτη: επίσκεψη (visits) ή καταγραφή στην καρτέλα, ό,τι είναι πιο πρόσφατο. */

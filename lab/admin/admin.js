@@ -17,9 +17,12 @@
   const PL = window.PL, O = PL && PL.adapter && PL.adapter.org, me = O && O.me; if (!me) return;
   const u = PL.u, esc = u.esc, TF = PL.teamFigures;
   const ROOM = matchMedia('(min-width: 760px)');   // τάμπλετ (όρθιο ή πλάγιο) και υπολογιστής
-  const ADMIN = !!me.admin, ALL = me.role === 'director' || ADMIN, LEADS = me.role === 'lead' || ALL;   // ALL: όλες οι ομάδες (διευθυντής, διαχειριστής)
-  const USE = ADMIN || !!(O.has && O.has('usage'));   // «Χρήση εφαρμογής»: διαχειριστής ή όποιος έχει το δικαίωμα (28/11)
-  if (!LEADS && !USE) return;
+  /* τι δείχνει η Διαχείριση: από τα δικαιώματα του συνδεδεμένου (πίνακας ρόλων, js/perms.js· 29/11/2026) */
+  const ADMIN = !!me.admin, CL = PL.perm('cl'), ALL = CL >= 3, LEADS = CL >= 2;   // ALL: όλες οι ομάδες· LEADS: ομάδα ή όλες
+  const USE = PL.perm('use') >= 1 || !!(O.has && O.has('usage'));   // «Χρήση εφαρμογής»: από τον ρόλο ή ειδικό δικαίωμα (28/11)
+  const USERS = !!(O.canUsers && O.canUsers()), PERM = PL.perm('prm') >= 1 && !!O.PERMS, FIX = PL.perm('cle') >= 1 && !!O.fixClient, HIS = PL.perm('his') >= 1;
+  const RPERM = ADMIN && !!O.rolePerms;   // «Δικαιώματα ρόλων»: ΜΟΝΟ ο διαχειριστής
+  if (!LEADS && !USE && !USERS && !PERM && !FIX && !HIS && !RPERM) return;
   const m0 = (n) => Math.round(+n || 0).toLocaleString('el-GR') + ' €';
   const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
   const sum = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
@@ -145,18 +148,18 @@
         g.L.forEach((r) => sub.push({ k: 'member', p: { id: r.x.id, scope: ALL ? '*' : g.t.id }, t: short(r.x.name), full: r.x.name, r: r.f.fl ? r.p + '%' : '—', c: r.st.lvl, dot: r.st.lvl })); });
       S.push({ k: 'sellers', t: 'Πωλητές', i: IC.seller, sub, search: true });
     }
-    const PERM = ALL && !!O.PERMS && !!PL.pages.perms;   // «Δικαιώματα»: διευθυντής και διαχειριστής (lab/team, όπου υπάρχουν)
-    if (ADMIN || PERM || USE) S.push({ h: 'Ρυθμίσεις' });
-    if (ADMIN) {
+    if (USERS || PERM || USE || FIX || HIS || RPERM) S.push({ h: 'Ρυθμίσεις' });
+    if (USERS) {
       const U = O.users().slice().sort((a, b) => a.name.localeCompare(b.name, 'el'));
       S.push({ k: 'users', t: 'Χρήστες και ρόλοι', i: IC.users, search: true,
-        sub: [{ k: 'useredit', p: { id: '' }, t: '+ Νέος χρήστης', cls: 'admnew' }].concat(U.map((x) => ({ k: 'useredit', p: { id: x.id }, t: x.name, r: x.admin ? 'διαχ.' : { director: 'διευθ.', lead: 'υπεύθ.', sales: '', tech: 'τεχν.', techlead: 'υπ. τεχν.' }[x.role] || '', off: !x.active }))) });
+        sub: [{ k: 'useredit', p: { id: '' }, t: '+ Νέος χρήστης', cls: 'admnew' }].concat(U.map((x) => ({ k: 'useredit', p: { id: x.id }, t: x.name, r: x.admin ? 'διαχ.' : { director: 'διευθ.', lead: 'υπεύθ.', sales: '', tech: 'τεχν.', techlead: 'υπ. τεχν.', accounting: 'λογιστ.', office: 'γραμμ.', marketing: 'mkt' }[x.role] || '', off: !x.active }))) });
     }
-    if (PERM) S.push({ k: 'perms', t: 'Δικαιώματα', i: IC.key });
-    if (ADMIN && O.fixClient && PL.pages.fixc) S.push({ k: 'fixc', t: 'Διόρθωση πελάτη', i: IC.fix });
+    if (RPERM && PL.pages.roleperms) S.push({ k: 'roleperms', t: 'Δικαιώματα ρόλων', i: IC.key });
+    if (PERM && PL.pages.perms) S.push({ k: 'perms', t: 'Ειδικά δικαιώματα', i: IC.key });
+    if (FIX && PL.pages.fixc) S.push({ k: 'fixc', t: 'Διόρθωση πελάτη', i: IC.fix });
     if (USE) S.push({ k: 'usage', t: 'Χρήση εφαρμογής', i: IC.usage });
-    if (ADMIN) {
-      if (O.history) S.push({ k: 'history', t: 'Ιστορικό αλλαγών', i: IC.clock });   // μόνο με βάση (lab/history)
+    if (HIS) {
+      if (O.history) S.push({ k: 'history', t: 'Ιστορικό αλλαγών', i: IC.clock });   // lab/history
       if (O.errors) S.push({ k: 'errors', t: 'Σφάλματα', i: IC.alert });   // μόνο με βάση (lab/errors)
     }
     return S;
@@ -226,7 +229,7 @@
 
   /* ---------- Το πρόγραμμα ---------- */
   const VIEWS = { overview, sellers: sellersView, teams: teamsView, member: sellerView, useredit: userView };
-  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'perms', 'fixc']);
+  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'perms', 'roleperms', 'fixc']);
   let swap = null;   // ανοιχτή Διαχείριση: άλλη σελίδα στη θέση της τωρινής, χωρίς να γεμίσει το «Πίσω» (προηγούμενος / επόμενος πωλητής)
 
   PL.register('admin', {
@@ -365,7 +368,7 @@
     /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν */
     const sub = () => { const D = LEADS && TF.ok() ? load() : { L: [], teams: [] };
       const who = ALL ? (D.teams.length > 1 ? D.teams.length + ' ομάδες · ' : '') : 'Η ομάδα μου · ';
-      return [LEADS ? (TF.ok() ? (D.L.length ? `${who}${D.L.length} πωλητές · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…') : '', ADMIN ? O.users().filter((x) => x.active).length + ' χρήστες' : '', !LEADS && USE ? 'Χρήση εφαρμογής' : ''].filter(Boolean).join(' · '); };
+      return [LEADS ? (TF.ok() ? (D.L.length ? `${who}${D.L.length} πωλητές · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…') : '', USERS ? O.users().filter((x) => x.active).length + ' χρήστες' : '', !LEADS && USE ? 'Χρήση εφαρμογής' : ''].filter(Boolean).join(' · '); };
     const b = document.createElement('button'); b.className = 'admentry'; b.type = 'button';
     b.innerHTML = `<span class="admei">${IC.overview}</span><span class="admet"><b>Διαχείριση</b><small>${esc(sub())}</small></span><span class="admec">${IC.chev}</span>`;
     if (!TF.ok()) O.teamReady.then(() => { const sm = b.querySelector('small'); if (b.isConnected && sm) sm.textContent = sub(); });

@@ -96,8 +96,11 @@
         fb.textContent = 'Φίλτρα' + (parts.length ? ' (' + parts.length + ')' : '') + (st.open ? ' ▴' : ' ▾'); fb.title = parts.join(' · '); fb.classList.toggle('on', parts.length > 0);
       };
       let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
-      /* τεχνικός: χωρίς τα κουμπιά Τζίρος / FLASH και τη λήψη σε αρχείο */
-      if (!PL.can('money')) { $('.hmb').remove(); $('#exp').remove(); }
+      /* Τζίρος / FLASH και λήψη σε αρχείο μόνο με το δικαίωμά τους (ο τεχνικός κανένα) */
+      if (!PL.can('turnover')) $('#tzb').remove();
+      if (!PL.can('flash')) $('#fsb').remove();
+      if (!$('.hmb button')) $('.hmb').remove();
+      if (!PL.can('xl') || !PL.can('money')) $('#exp').remove();
       draw();
       const offs = COLS.map((c) => S.on(c, redraw));
 

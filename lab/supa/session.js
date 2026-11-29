@@ -5,13 +5,18 @@
    - η συσκευή κρατά αντίγραφο (lab/supa/cache.js, απόφαση 18/11/2026): ανοίγει αμέσως από αυτό, και χωρίς ίντερνετ, και μετά
      φέρνει από τη βάση μόνο ό,τι άλλαξε· οι αλλαγές χωρίς ίντερνετ φυλάγονται και στέλνονται μόλις έρθει σύνδεση,
    - το ποιος βλέπει τι το αποφασίζουν οι κανόνες της βάσης (RLS)· εδώ απλώς ζητάμε ό,τι μας δίνει.
-   Πίνακες: profiles (χρήστες), teams, shared_docs (κοινά, μόνο ανάγνωση), docs (έγγραφα κάθε χρήστη· data null = σβησμένο), usage.
+   Πίνακες: profiles (χρήστες), teams, shared_docs (κοινά, μόνο ανάγνωση), docs (έγγραφα κάθε χρήστη· data null = σβησμένο), usage,
+   role_perms (δικαιώματα ρόλων, 29/11), treqs και seminars (κοινά: αιτήματα τεχνικού, σεμινάρια), doc_history και audit (ιστορικό).
+   Δικαιώματα (29/11): ίδιος πίνακας ρόλων με το demo (js/perms.js PL_PERMS)· τον εφαρμόζει η βάση, εδώ μόνο για το τι δείχνουμε.
+   Όψεις (my_views): αιτήματα (treq/{id}), σεμινάρια με τις δηλώσεις που μου αναλογούν (seminars/{id}), οι πελάτες του τεχνικού από
+   τα αιτήματά του (clients/{id}), οι σημειώσεις των τεχνικών για τους πελάτες του πωλητή (tnotes/{id}). Γράφονται μόνο με
+   treq_put / seminar_put (ίδιοι κανόνες με τον «server» του demo).
    Η εφαρμογή ξεκινά όταν φορτώσουν τα δεδομένα (window.PL_BOOT, βλ. db.html): από τη συσκευή αμέσως, ή από τη βάση την πρώτη φορά.
    Λογαριασμοί (εργασίες του server, lab/supa/api.js): η είσοδος περνά από το login (κλείδωμα μετά από 5 λάθος κωδικούς),
    ο χρήστης βάζει δικό του κωδικό με το setPassword (me.mustChange = πρέπει να βάλει πριν δουλέψει) και ο διαχειριστής
    έχει τα org.accounts (κατάσταση, ξεκλείδωμα, προσωρινός κωδικός, νέος χρήστης). Κωδικούς δεν βλέπει κανείς. */
 (function () {
-  const CFG = window.PL_SUPA; if (!CFG || !window.supabase) return;
+  const CFG = window.PL_SUPA, P = window.PL_PERMS; if (!CFG || !window.supabase || !P) return;
   const NS = 'sales2-db';
   const ls = {
     get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
@@ -32,7 +37,7 @@
     auth: 'Η σύνδεση έληξε. Βγες και μπες ξανά.',
     later: 'Ζητήθηκαν πολλοί σύνδεσμοι. Δοκίμασε ξανά σε λίγα λεπτά.',
     link: 'Ο σύνδεσμος από το email έληξε ή χρησιμοποιήθηκε ήδη. Ζήτα νέο με «Ξέχασα τον κωδικό».',
-    forbidden: 'Μόνο ο διαχειριστής.',
+    forbidden: 'Ο ρόλος σου δεν το επιτρέπει.',
     exists: 'Υπάρχει ήδη λογαριασμός με αυτό το email.',
     fields: 'Λείπει το όνομα, σωστό email ή ο ρόλος.',
     nouser: 'Δεν βρέθηκε ο χρήστης.',
@@ -41,10 +46,18 @@
   const msg = (code) => MSG[code] || MSG.server;
   /* λάθος κωδικός: πόσες προσπάθειες μένουν (ο server μετρά ανά email, ίδιο μήνυμα για όλους) */
   const invalid = (left) => MSG.invalid + (left > 0 ? (left === 1 ? ' Μένει 1 προσπάθεια' : ' Μένουν ' + left + ' προσπάθειες') + ' πριν κλειδώσει ο λογαριασμός.' : '');
-  const ROLES = { director: 'Διευθυντής', lead: 'Υπεύθυνος ομάδας', sales: 'Πωλητής', tech: 'Τεχνικός', techlead: 'Υπεύθυνος τεχνικών' };
+  const ROLES = Object.fromEntries(P.ROLES), TECHS = new Set(P.TECHS);
+  /* ειδικά δικαιώματα ανά χρήστη (profiles.perms)· one: το έχει μόνο ένας κάθε φορά — ίδια με το demo */
+  const PERMS = [
+    { k: 'sem', t: 'Δημιουργία σεμιναρίων', d: 'Φτιάχνει, αλλάζει και σβήνει τα σεμινάρια που βλέπουν όλοι, επιπλέον όσων το έχει ο ρόλος τους.', one: true },
+    { k: 'usage', t: 'Χρήση εφαρμογής', d: 'Βλέπει στη Διαχείριση ποιος μπαίνει, πότε και τι χρησιμοποιεί.' },
+  ];
+  /* έγγραφα που δεν είναι του χρήστη αλλά όψεις των κοινών (my_views): γράφονται με τη δική τους συνάρτηση */
+  const RPC = { treq: 'treq_put', seminars: 'seminar_put' };
+  const rpcOf = (path) => RPC[path.slice(0, path.indexOf('/'))] || null;
   const col = (p) => p.slice(0, p.lastIndexOf('/')), idOf = (p) => p.slice(p.lastIndexOf('/') + 1);
   /* γραμμή profiles → χρήστης της εφαρμογής (id = το id του demo, π.χ. u7· uuid = ο λογαριασμός στη βάση) */
-  const toUser = (p) => ({ id: p.demo_id, uuid: p.id, name: p.name, email: p.email, role: p.role, team: p.team || '', code: p.code || '', admin: !!p.admin, active: p.active !== false });
+  const toUser = (p) => ({ id: p.demo_id, uuid: p.id, name: p.name, email: p.email, role: p.role, team: p.team || '', code: p.code || '', admin: !!p.admin, active: p.active !== false, perms: p.perms || [] });
   /* Όλες οι γραμμές ενός ερωτήματος. Η βάση δίνει έως 1000 τη φορά: η πρώτη σελίδα λέει και πόσες είναι συνολικά,
      οι υπόλοιπες ζητιούνται μαζί (όχι η μία μετά την άλλη). more(q) = φίλτρα και σειρά. */
   const PAGE = 1000;
@@ -72,31 +85,41 @@
   const SRC = {}, listeners = new Set();
   const cached = ls.get(NS + ':me'), me = cached && cached.active ? toUser(cached) : null;
   const users = () => PROFILES.map(toUser);
-  /* ποιους πωλητές δείχνουμε: διευθυντής και διαχειριστής όλους, υπεύθυνος την ομάδα του (ίδιος κανόνας με τη βάση· η βάση ούτως ή άλλως δεν δίνει δεδομένα για άλλους) */
-  const visible = () => (!me ? [] : users().filter((x) => x.active && x.role !== 'director' && x.role !== 'tech' && x.role !== 'techlead' &&
-    (me.role === 'director' || me.admin || x.id === me.id || (me.role === 'lead' && x.team === me.team))));
+  /* ---- δικαιώματα: ο πίνακας ρόλων της βάσης (role_perms → {ρόλος: {δικαίωμα: θέση}}), ίδιος υπολογισμός με τη βάση ---- */
+  let RM = {};
+  const toMatrix = (L) => { const M = {}; (L || []).forEach((r) => { (M[r.role] = M[r.role] || {})[r.perm] = r.lvl; }); return M; };
+  const lv = (k) => (me ? P.lvl(RM, me, k) : 0);
+  /* ποιων χρηστών τα δεδομένα αφορά η έκταση ενός δικαιώματος (της ομάδας μου / όλων), όπως το private.see_ids της βάσης */
+  const ids = (k) => { const s = me ? P.scope(RM, me, k) : 'none';
+    return new Set(users().filter((x) => x.active && (s === 'all' || (s === 'team' && !!me.team && x.team === me.team))).map((x) => x.id)); };
+  const useOk = () => lv('use') >= 1 || (!!me && (me.perms || []).includes('usage'));
+  /* ποιους πωλητές δείχνουμε (οθόνες ομάδας): όσων βλέπω τους πελάτες και εμένα (ίδιο με το demo· η βάση ούτως ή άλλως δεν δίνει δεδομένα άλλων) */
+  const visible = () => { if (!me) return []; const S0 = ids('cl');
+    return users().filter((x) => x.active && x.role !== 'director' && !TECHS.has(x.role) && x.code && (x.id === me.id || S0.has(x.id))); };
 
   /* ---------- Τα δεδομένα, όπως τα κρατά η μνήμη της συσκευής (lab/supa/cache.js) ----------
-     S = { v, since, sinceShared, profiles, teams, shared: {path: έγγραφο}, docs: {uuid χρήστη: {path: έγγραφο | null}}, team }
+     S = { v, since, sinceShared, profiles, teams, rperms, shared: {path: έγγραφο}, docs: {uuid χρήστη: {path: έγγραφο | null}}, views, team }
+     views = οι όψεις των κοινών για εμένα (my_views: αιτήματα, σεμινάρια, …)· rperms = οι γραμμές του πίνακα ρόλων.
      team = φορτώθηκαν και τα δεδομένα των πωλητών που βλέπω (υπεύθυνος, διευθυντής, διαχειριστής): την πρώτη φορά έρχονται μετά
      το άνοιγμα, όχι πριν (απόφαση 18/11, Α4)· μετά, όπως όλα, μόνο οι αλλαγές.
      docs = οι γραμμές της βάσης όπως είναι (null = σβησμένο, κρύβει το κοινό). since = η πιο πρόσφατη ώρα αλλαγής που έχουμε
      δει (ώρα της βάσης): την επόμενη φορά ζητάμε μόνο ό,τι άλλαξε μετά. */
-  const V = 1, STORE = window.PL_SUPA_STORE || { get: async () => null, set: async () => false, del: async () => false };
+  const V = 2, STORE = window.PL_SUPA_STORE || { get: async () => null, set: async () => false, del: async () => false };
   const KEY = me ? { state: NS + ':' + me.uuid + ':state', out: NS + ':' + me.uuid + ':out' } : null;
-  const blank = () => ({ v: V, since: '', sinceShared: '', profiles: [], teams: [], shared: {}, docs: {}, team: false });
+  const blank = () => ({ v: V, since: '', sinceShared: '', profiles: [], teams: [], rperms: [], shared: {}, docs: {}, views: {}, team: false });
   let S = blank();
   const docsOf = (uuid) => S.docs[uuid] || (S.docs[uuid] = {});
-  /* τα έγγραφα ενός χρήστη όπως τα βλέπει η εφαρμογή: τα κοινά, και από πάνω τα δικά του */
+  /* τα έγγραφα ενός χρήστη όπως τα βλέπει η εφαρμογή: τα κοινά, από πάνω τα δικά του· για εμένα και οι όψεις (my_views) */
   function merged(uuid) {
     const o = Object.assign({}, S.shared);
     Object.entries(S.docs[uuid] || {}).forEach(([p, d]) => { if (d === null) delete o[p]; else o[p] = d; });
+    if (me && uuid === me.uuid) Object.assign(o, S.views);
     return o;
   }
   /* ένα έγγραφο του συνδεδεμένου όπως το βλέπει η εφαρμογή (null = δεν υπάρχει) */
   function eff(path) {
     const o = S.docs[me.uuid] || {};
-    return path in o ? o[path] : path in S.shared ? S.shared[path] : null;
+    return path in S.views ? S.views[path] : path in o ? o[path] : path in S.shared ? S.shared[path] : null;
   }
   /* Τα δεδομένα ενός πωλητή για τον υπεύθυνο/διευθυντή (org.data): πάντα τα τωρινά — ξαναχτίζονται μόνο όταν άλλαξε κάτι
      (VER: μετρητής αλλαγών ανά χρήστη και για τα κοινά). */
@@ -143,10 +166,32 @@
     },
   };
 
+  /* λάθος από τη βάση → μήνυμα για τον χρήστη (οι κανόνες της βάσης δίνουν δικό τους ελληνικό μήνυμα) */
+  const why = (error) => new Error(netError(error) ? MSG.net : /[α-ωΑ-Ω]/.test(String(error && error.message)) ? error.message : MSG.server);
+  /* μία αλλαγή σε χρήστη: πρώτα εδώ, μετά στη βάση· αν δεν τη δεχτεί, γυρνά πίσω */
+  async function updUser(p, v) {
+    const was = Object.assign({}, p); Object.assign(p, v);
+    let r; try { r = await sb.from('profiles').update(v).eq('id', p.id).select('id'); } catch (e) { r = { error: e }; }
+    if (r.error || !(r.data || []).length) { Object.assign(p, was); throw r.error ? why(r.error) : new Error(MSG.forbidden); }
+  }
+  /* αλλαγή στον πίνακα ρόλων (μόνο διαχειριστής, set_role_perms) και μετά ο νέος πίνακας από τη βάση */
+  async function rolePermsCall(args) {
+    const { error } = await sb.rpc('set_role_perms', args); if (error) throw why(error);
+    const L = await rows('role_perms', 'role,perm,lvl', (q) => q.order('role').order('perm'));
+    S.rperms = L; RM = toMatrix(L); saveSoon();
+  }
+  /* ιστορικό: ονόματα για τη λίστα (όπως το demo) */
+  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων' };
+  const label = (e) => { const x = e.after || e.before || {};
+    return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
+
   const org = {
     ROLES,
     me,
     db: true,   // συνδεδεμένο με βάση (για την οθόνη εισόδου)
+    /* τι ισχύει για τον συνδεδεμένο σε ένα δικαίωμα του πίνακα ρόλων (θέση επιλογής, 0 = Όχι) */
+    lvl: (k) => lv(k),
     teams: () => TEAMS.slice(),
     team: (id) => TEAMS.find((t) => t.id === id) || null,
     sellers: (tid) => visible().filter((x) => !tid || x.team === tid)
@@ -156,17 +201,81 @@
       record(delta) { if (me) sb.rpc('usage_add', { day: delta.d, delta }).then(() => {}, () => {}); },
       /* διαχειριστής: ειδοποίηση όταν αλλάζει η χρήση κάποιου (online, στατιστικά), ζωντανά από τη βάση */
       onChange(f) { usageListeners.add(f); return () => usageListeners.delete(f); },
-      all: () => (me && me.admin ? USAGE.slice() : []),
+      all: () => (useOk() ? USAGE.slice() : []),
     },
-    users: () => (me && me.admin ? users() : []),
+    users: () => (lv('usr') >= 1 || useOk() ? users() : []),
+    canUsers: () => lv('usr') >= 1,
     clientCounts: () => Object.assign({}, COUNTS),
-    saveUser(x) {
-      if (!me || !me.admin) throw new Error('Μόνο ο διαχειριστής αλλάζει χρήστες.');
+    /* αλλαγές σε υπάρχοντα χρήστη («Χρήστες»)· νέος χρήστης: accounts.create. Τον διαχειριστή μόνο ο διαχειριστής (το ελέγχει και η βάση). */
+    async saveUser(x) {
+      if (!me || lv('usr') < 1) throw new Error('Χρήστες αλλάζει όποιος έχει «Χρήστες».');
       const p = PROFILES.find((z) => z.demo_id === x.id);
-      if (!p) throw new Error('Νέος χρήστης: στην πρόβα φτιάχνεται μόνο από τη βάση.');
-      const v = { name: x.name, role: x.role, team: x.role === 'director' ? null : x.team || null, code: x.code || '', active: x.active !== false, admin: !!x.admin };
-      Object.assign(p, v);
-      sb.from('profiles').update(v).eq('id', p.id).then(({ error }) => { if (error && PL.dlg) PL.dlg.toast('Δεν αποθηκεύτηκε ο χρήστης στη βάση.'); });
+      if (!p) throw new Error('Δεν βρέθηκε ο χρήστης.');
+      if (!me.admin && (p.admin || !!x.admin !== !!p.admin)) throw new Error('Τον διαχειριστή και τη σημαία «διαχειριστής» τα αλλάζει μόνο ο διαχειριστής.');
+      if (!(x.role in ROLES)) throw new Error('Άγνωστος ρόλος.');
+      const v = { name: x.name, role: x.role, team: x.team || null, code: x.code || '', active: x.active !== false, admin: !!x.admin };
+      if (['name', 'role', 'team', 'code', 'active', 'admin'].every((k) => (p[k] || null) === (v[k] || null))) return;
+      await updUser(p, v);
+    },
+    /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή και το «Μοιράζει αιτήματα») */
+    techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
+    /* ---- ειδικά δικαιώματα ανά χρήστη («Δίνει δικαιώματα») ---- */
+    PERMS,
+    has: (k) => !!me && (me.perms || []).includes(k),
+    semOk: () => !!me && (lv('semc') >= 1 || (me.perms || []).includes('sem')),
+    semBy: () => { const x = users().find((z) => z.active && (z.perms || []).includes('sem')); return x ? x.name : ''; },
+    permUsers: () => (lv('prm') >= 1 ? users().filter((x) => x.active && !TECHS.has(x.role)) : []),
+    async setPerm(uid, k, on) {
+      if (!me || lv('prm') < 1) throw new Error('Δικαιώματα δίνει όποιος έχει «Δίνει δικαιώματα».');
+      const Pk = PERMS.find((z) => z.k === k), p = PROFILES.find((z) => z.demo_id === uid);
+      if (!Pk || !p || TECHS.has(p.role)) throw new Error('Δεν γίνεται.');
+      /* «ένας»: φεύγει πρώτα από όποιον το έχει */
+      if (on && Pk.one) for (const y of PROFILES.filter((z) => z.id !== p.id && (z.perms || []).includes(k))) await updUser(y, { perms: y.perms.filter((z) => z !== k) });
+      const cur = (p.perms || []).filter((z) => z !== k), perms = on ? cur.concat([k]) : cur;
+      if (JSON.stringify(perms) !== JSON.stringify(p.perms || [])) await updUser(p, { perms });
+      if (p.id === me.uuid) me.perms = perms;
+    },
+    /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής (το ελέγχει η βάση, set_role_perms) ---- */
+    rolePerms: {
+      matrix() { const out = {}; P.ROLES.concat([P.ADMIN]).forEach(([r]) => { out[r] = {}; P.ITEMS.forEach((x) => { out[r][x.k] = P.cell(RM, r, x.k); }); }); return out; },
+      async save(changes) { await rolePermsCall({ changes: changes || {}, reset: false }); },
+      async reset() { await rolePermsCall({ changes: {}, reset: true }); },
+    },
+    /* ---- στοιχεία πελάτη (διαχειριστής, διόρθωση λάθους) και υπόλοιπα (+ λογιστήριο): στα έγγραφα του πωλητή ---- */
+    async fixClient(uid, cid, patch) {
+      if (!me || (patch.client && lv('cle') < 1) || (patch.balance && lv('bale') < 1)) throw new Error('Αλλαγές στα στοιχεία πελάτη κάνει μόνο ο διαχειριστής· στα υπόλοιπα και το λογιστήριο.');
+      const x = users().find((z) => z.id === uid); if (!x) throw new Error('Δεν βρέθηκε ο πωλητής.');
+      const D = docsOf(x.uuid), now = (p) => (p in D ? D[p] : S.shared[p] || null), puts = [];
+      if (patch.client) { const c = now('clients/' + cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); puts.push(['clients/' + cid, Object.assign({}, c, patch.client)]); }
+      if (patch.balance) puts.push(['balances/' + cid, Object.assign({}, now('balances/' + cid) || {}, patch.balance)]);
+      const was = puts.map(([p]) => [p, p in D, D[p]]);
+      puts.forEach(([p, d]) => { D[p] = d; }); bump(x.uuid); saveSoon();
+      const { error } = await sb.from('docs').upsert(puts.map(([path, data]) => ({ uid: x.uuid, path, data })));
+      if (error) { was.forEach(([p, had, d]) => { if (had) D[p] = d; else delete D[p]; }); bump(x.uuid); saveSoon(); throw why(error); }
+    },
+    /* ---- ιστορικό («Ιστορικό αλλαγών»): έγγραφα (doc_history) και κοινά (audit), με αναίρεση ---- */
+    history: {
+      async list() {
+        if (!me || lv('his') < 1) return [];
+        const [h, a] = await Promise.all([
+          sb.from('doc_history').select('id,at,uid,by,path,op,undone').order('at', { ascending: false }).limit(400),
+          sb.from('audit').select('id,at,by,kind,ref,op,before,after,undone').order('at', { ascending: false }).limit(200)]);
+        const error = h.error || a.error; if (error) throw why(error);
+        const Pn = (id) => PROFILES.find((z) => z.id === id), by = (r) => { const b = Pn(r.by); return b ? b.name : r.by ? '—' : 'σύστημα'; };
+        const D = (h.data || []).map((r) => { const o = Pn(r.uid);
+          return Object.assign({}, r, { id: 'd' + r.id, kind: 'doc', who: o ? o.name : '—', user: o ? o.demo_id : '', byName: by(r), kindName: KIND.doc, undo: r.op !== 'undo' && !r.undone }); });
+        const A = (a.data || []).map((r) => { const o = r.kind === 'user' ? users().find((z) => z.id === r.ref) : null;
+          return { id: 'a' + r.id, at: r.at, kind: r.kind, ref: r.ref, op: r.op, undone: r.undone, user: o ? o.id : '', who: o ? o.name : '', byName: by(r),
+            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone }; });
+        return D.concat(A).sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+      },
+      async undo(id) {
+        if (!me || lv('his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».');
+        const m = /^([da])(\d+)$/.exec(String(id)); if (!m) throw new Error('Δεν βρέθηκε η αλλαγή.');
+        const { error } = await sb.rpc('history_undo', { src: m[1] === 'd' ? 'doc' : 'audit', hid: +m[2] });
+        if (error) throw why(error);
+        sync(); viewsSoon();   // ό,τι γύρισε πίσω φτάνει και σε αυτή τη συσκευή
+      },
     },
     resetUsers: () => location.reload(),
     quick: () => [],
@@ -203,7 +312,8 @@
       return { ok: true };
     },
     notice: '',   // μήνυμα για την οθόνη εισόδου (π.χ. σύνδεσμος που έληξε)
-    get accounts() { return me && me.admin ? accounts : null; },
+    /* εργαλεία λογαριασμών: κατάσταση με «Χρήστες» ή «Ξεκλειδώνει λογαριασμούς»· τα κουμπιά τα ελέγχει ο server (admin-users) */
+    get accounts() { return lv('lck') >= 1 || lv('usr') >= 1 ? accounts : null; },
     login: () => location.reload(),
     /* Έξοδος. Κανονικά μόνο από αυτή τη συσκευή (οι άλλες μένουν συνδεδεμένες)· everywhere: από ΟΛΕΣ τις συσκευές
        (απόφαση 18/11, θέλει ίντερνετ — χωρίς αυτό επιστρέφει { error } και δεν βγαίνει από πουθενά).
@@ -238,7 +348,7 @@
   /* αλλαγή σε έγγραφό μου που ήρθε από τη βάση → η μνήμη της εφαρμογής (adapter) */
   const early = [];
   const tell = (path) => { const d = eff(path); if (listeners.size) listeners.forEach((f) => f(path, d)); else early.push(path); };
-  const setMine = (path, d) => { docsOf(me.uuid)[path] = d; bump(me.uuid); };
+  const setMine = (path, d) => { if (rpcOf(path)) { if (d === null) delete S.views[path]; else S.views[path] = d; } else docsOf(me.uuid)[path] = d; bump(me.uuid); };
 
   /* μήνυμα στον χρήστη (όταν η εφαρμογή έχει ξεκινήσει) */
   const say = (t) => { if (PL.dlg && PL.dlg.toast) PL.dlg.toast(t); };
@@ -253,21 +363,27 @@
 
   /* για τον adapter: κάθε αλλαγή γράφεται στη συσκευή αμέσως και στη βάση μόλις γίνεται· αλλαγές από άλλη συσκευή έρχονται στο listen.
      Χωρίς ίντερνετ η αλλαγή μένει (OUT) και στέλνεται αργότερα. Λάθος → μόνο αν η βάση την απέρριψε (τότε ο adapter τη γυρνά πίσω).
-     Οι αλλαγές του ίδιου εγγράφου στέλνονται με τη σειρά που έγιναν (lane). */
+     Οι αλλαγές του ίδιου εγγράφου στέλνονται με τη σειρά που έγιναν (lane). Αιτήματα και σεμινάρια: με τη συνάρτησή τους (RPC),
+     και μετά ξαναφέρνουμε τις όψεις (ο server μπορεί να έχει κρατήσει δήλωση άλλου, να έχει βάλει ποιος το έφτιαξε κ.λπ.). */
   const lane = {};
-  const send = (path, data) => sb.from('docs').upsert({ uid: me.uuid, path, data }).then((r) => r.error || null, (e) => e || { message: 'fetch' });
+  const store = (path) => (rpcOf(path) ? S.views : docsOf(me.uuid));
+  const send = (path, data) => {
+    const f = rpcOf(path), id = idOf(path);
+    const q = f ? sb.rpc(f, f === 'treq_put' ? { rid: id, doc: data } : { sem: id, doc: data }) : sb.from('docs').upsert({ uid: me.uuid, path, data });
+    return q.then((r) => r.error || null, (e) => e || { message: 'fetch' });
+  };
   const remote = {
     put(path, data) {
-      const v = data === undefined ? null : data, before = (S.docs[me.uuid] || {})[path], had = path in (S.docs[me.uuid] || {});
+      const v = data === undefined ? null : data, before = store(path)[path], had = path in store(path);
       const job = { data: v, at: new Date().toISOString() };
       OUT[path] = job; saveOut(); setMine(path, v); saveSoon();
       const go = async () => {
         if (OUT[path] !== job) return;   // ήρθε νεότερη αλλαγή του ίδιου εγγράφου: στέλνεται εκείνη
         if (!navigator.onLine) { offNotice(); retry(); return; }
         const error = await send(path, v);
-        if (!error) { if (OUT[path] === job) { delete OUT[path]; saveOut(); } if (Object.keys(OUT).length) sync(); return; }
+        if (!error) { if (OUT[path] === job) { delete OUT[path]; saveOut(); } if (rpcOf(path)) viewsSoon(); if (Object.keys(OUT).length) sync(); return; }
         if (later(error)) { if (offline(error)) offNotice(); retry(); return; }
-        if (OUT[path] === job) { delete OUT[path]; saveOut(); if (had) setMine(path, before); else { delete docsOf(me.uuid)[path]; bump(me.uuid); } saveSoon(); }
+        if (OUT[path] === job) { delete OUT[path]; saveOut(); if (had) setMine(path, before); else { delete store(path)[path]; bump(me.uuid); } saveSoon(); }
         throw error;
       };
       return (lane[path] = (lane[path] || Promise.resolve()).catch(() => {}).then(go));
@@ -327,9 +443,9 @@
      κρατάμε το πιο πρόσφατο (εκείνο) και το λέμε. false = δεν υπάρχει ακόμη ίντερνετ. */
   async function flush() {
     const jobs = Object.entries(OUT); if (!jobs.length) return true;
-    const now = {};
-    for (let i = 0; i < jobs.length; i += 50) {
-      const r = await sb.from('docs').select('path,data,updated_at').eq('uid', me.uuid).in('path', jobs.slice(i, i + 50).map(([p]) => p)).order('path');
+    const now = {}, mine = jobs.filter(([p]) => !rpcOf(p));   // αιτήματα/σεμινάρια: τα κρίνει ο server όταν σταλούν
+    for (let i = 0; i < mine.length; i += 50) {
+      const r = await sb.from('docs').select('path,data,updated_at').eq('uid', me.uuid).in('path', mine.slice(i, i + 50).map(([p]) => p)).order('path');
       if (r.error) { if (later(r.error)) return false; throw r.error; }
       r.data.forEach((x) => { now[x.path] = x; });
     }
@@ -343,9 +459,10 @@
       const error = await send(path, job.data);
       if (error && later(error)) { saveOut(); return false; }
       if (OUT[path] === job) delete OUT[path];
-      if (error) { refused++; if (there) setMine(path, there.data); else { delete docsOf(me.uuid)[path]; bump(me.uuid); } tell(path); } else sent++;
+      if (error) { refused++; if (there) setMine(path, there.data); else { delete store(path)[path]; bump(me.uuid); } tell(path); } else sent++;
     }
     saveOut(); saveSoon(); toldOff = false;
+    if (jobs.some(([p]) => rpcOf(p))) viewsSoon();
     if (sent) say(sent === 1 ? 'Στάλθηκε η αλλαγή που έκανες χωρίς ίντερνετ.' : 'Στάλθηκαν ' + sent + ' αλλαγές που έκανες χωρίς ίντερνετ.');
     if (newer) say(plural(newer, 'Μία αλλαγή σου', 'αλλαγές σου') + ' χωρίς ίντερνετ δεν στάλθηκε: στο μεταξύ το ίδιο άλλαξε πιο πρόσφατα από άλλη συσκευή.');
     if (refused) say('Η βάση δεν δέχτηκε ' + plural(refused, 'μία αλλαγή', 'αλλαγές') + ' που έκανες χωρίς ίντερνετ.');
@@ -358,6 +475,25 @@
   const OVERLAP = 120e3;   // ξαναρωτάμε και τα 2 τελευταία λεπτά: αλλαγή που γράφτηκε τη στιγμή του προηγούμενου ερωτήματος δεν χάνεται
   const after = (t) => (t ? new Date(Date.parse(t) - OVERLAP).toISOString() : '');
   const since = (q, t) => (t ? q.gt('updated_at', after(t)) : q);
+  /* τι ισχύει για μένα σε όλα τα δικαιώματα (για να καταλάβουμε ότι άλλαξε ο πίνακας ρόλων για τον ρόλο μου)· '' πριν φορτωθεί */
+  const mySig = () => (S.rperms && S.rperms.length ? P.ITEMS.map((x) => lv(x.k)).join('') : '');
+  /* οι όψεις των κοινών για μένα (αιτήματα, σεμινάρια, …), από τη βάση */
+  const myViews = async () => { const { data, error } = await sb.rpc('my_views'); if (error) throw error; return data || {}; };
+  /* νέες όψεις → η μνήμη· επιστρέφει όσα έγγραφα άλλαξαν. Όσα περιμένουν να σταλούν (OUT) μένουν όπως τα έχω. */
+  function setViews(v) {
+    const was = S.views || {}, now = {}, ch = [];
+    Object.entries(v || {}).forEach(([p, d]) => { now[p] = d; });
+    Object.keys(OUT).forEach((p) => { if (rpcOf(p)) { if (OUT[p].data === null) delete now[p]; else now[p] = OUT[p].data; } });
+    new Set(Object.keys(was).concat(Object.keys(now))).forEach((p) => { if (JSON.stringify(was[p]) !== JSON.stringify(now[p])) ch.push(p); });
+    S.views = now; if (ch.length) bump(me.uuid);
+    return ch;
+  }
+  /* αίτημα ή σεμινάριο άλλαξε (από εμένα ή ζωντανά από άλλον): ξαναφέρνουμε τις όψεις, μία φορά για πολλές αλλαγές μαζί */
+  let viewsT = 0;
+  function viewsSoon() {
+    clearTimeout(viewsT);
+    viewsT = setTimeout(() => { myViews().then((v) => { const ch = setViews(v); if (ch.length) { saveSoon(); ch.forEach(tell); } }, () => {}); }, 400);
+  }
   /* βλέπω και άλλους πωλητές εκτός από μένα; (αλλιώς δεν υπάρχει τίποτα να φορτωθεί μετά) */
   const others = () => visible().some((x) => x.id !== me.id);
   let teamDone; const teamReady = new Promise((res) => { teamDone = res; });
@@ -367,9 +503,11 @@
   async function pull(withTeam) {
     const first = !S.since && !total();
     const scope = (q) => (S.team ? q : q.eq('uid', me.uuid));   // πριν φορτωθούν οι πωλητές: μόνο τα δικά μου
-    const [prof, teams, shared, nShared, docs, nDocs] = await Promise.all([
+    const [prof, teams, rperms, views, shared, nShared, docs, nDocs] = await Promise.all([
       rows('profiles', '*', (q) => q.order('demo_id')),
       rows('teams', 'id,name', (q) => q.order('id')),
+      rows('role_perms', 'role,perm,lvl', (q) => q.order('role').order('perm')),
+      myViews(),
       rows('shared_docs', 'path,data,updated_at', (q) => since(q, S.sinceShared).order('path')),
       countOf('shared_docs'),
       rows('docs', 'uid,path,data,updated_at', (q) => since(scope(q), S.since).order('updated_at').order('uid').order('path')),
@@ -378,12 +516,14 @@
     /* εγώ: ανενεργός → έξω· άλλαξε ο ρόλος ή η ομάδα μου → ξανανοίγει η εφαρμογή με τα νέα (άλλες οθόνες, άλλοι πωλητές) */
     const mine = prof.find((p) => p.id === me.uuid);
     if (!mine || !mine.active) return out();
-    const was = PROFILES.find((p) => p.id === me.uuid);
-    PROFILES = prof; TEAMS = teams;
+    const was = PROFILES.find((p) => p.id === me.uuid), wasLv = mySig();
+    PROFILES = prof; TEAMS = teams; S.rperms = rperms; RM = toMatrix(rperms);
     Object.assign(me, toUser(mine)); ls.set(NS + ':me', mine);
-    if (was && ['role', 'team', 'admin'].some((k) => (was[k] || null) !== (mine[k] || null))) { await saveNow(); location.reload(); return new Promise(() => {}); }
+    /* άλλαξε ο ρόλος, η ομάδα ή τα δικαιώματα του ρόλου μου → ξανανοίγει η εφαρμογή με τα νέα (άλλες οθόνες, άλλοι πωλητές) */
+    if ((was && ['role', 'team', 'admin'].some((k) => (was[k] || null) !== (mine[k] || null))) || (wasLv && wasLv !== mySig())) { await saveNow(); location.reload(); return new Promise(() => {}); }
     place();
     const mineChanged = new Set();
+    setViews(views).forEach((p) => mineChanged.add(p));
     /* κοινά */
     const keepShared = Object.assign({}, S.shared);
     if (S.sinceShared && Object.keys(S.shared).length + shared.filter((r) => !(r.path in S.shared)).length !== nShared) {
@@ -449,12 +589,20 @@
         saveSoon(); tell(r.path);
       })
       .subscribe();
-    if (me.admin) adminData();
+    /* αιτήματα (όσα βλέπω, με τον κανόνα της βάσης) και σεμινάρια (κάθε δήλωση αλλάζει το σεμινάριο): ξαναφέρνουμε τις όψεις */
+    sb.channel('shared-' + me.uuid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'treqs' }, viewsSoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'seminars' }, viewsSoon)
+      .subscribe();
+    if (useOk() || lv('usr') >= 1 || lv('lck') >= 1) manageData();
   }
-  /* διαχειριστής: χρήση, πελάτες ανά πωλητή, κατάσταση λογαριασμών — μετά το άνοιγμα, όχι πριν. Οι οθόνες τους
-     ενημερώνονται μόλις φτάσουν (usage.onChange). */
+  /* Διαχείριση: χρήση («Βλέπει χρήση»), πελάτες ανά πωλητή και κατάσταση λογαριασμών («Χρήστες», «Ξεκλειδώνει») — μετά το άνοιγμα,
+     όχι πριν. Οι οθόνες τους ενημερώνονται μόλις φτάσουν (usage.onChange). */
   const changed = (x) => usageListeners.forEach((f) => { try { f(x || null); } catch (e) { console.error(e); } });
-  function adminData() {
+  function manageData() {
+    if (lv('usr') >= 1 || useOk()) sb.rpc('client_counts').then(({ data }) => { (data || []).forEach((r) => { COUNTS[r.owner] = +r.n; }); changed(); }, () => {});
+    if (org.accounts) accounts.refresh().then(() => changed(), () => {});   // χωρίς κατάσταση λογαριασμών η εφαρμογή δουλεύει κανονικά
+    if (!useOk()) return;
     rows('usage', 'uid,d,data', (q) => q.order('d').order('uid')).then((L) => { USAGE = L.map(toUse); changed(); }, () => {});
     /* ζωντανά: κάθε αλλαγή στη χρήση ενός χρήστη (κάθε λεπτό όσο έχει την εφαρμογή ανοιχτή) */
     sb.channel('usage-admin')
@@ -465,8 +613,6 @@
         changed(x);
       })
       .subscribe();
-    sb.rpc('client_counts').then(({ data }) => { (data || []).forEach((r) => { COUNTS[r.owner] = +r.n; }); changed(); }, () => {});
-    accounts.refresh().then(() => changed(), () => {});   // χωρίς κατάσταση λογαριασμών η εφαρμογή δουλεύει κανονικά
   }
 
   /* ---------- Σφάλματα (απόφαση 18/11, Β11) ----------
@@ -488,26 +634,13 @@
   addEventListener('unhandledrejection', (e) => { const r = e.reason;
     const at = r && r.stack ? (String(r.stack).split('\n').find((l) => /https?:\/\//.test(l)) || '') : '', m = at.match(/(https?:\/\/[^\s)]+?):(\d+):\d+/);
     report(r && (r.message || String(r)), m ? m[1] : '', m ? m[2] : null); });
-  /* διαχειριστής: τα πιο πρόσφατα (έως 500), με το όνομα του χρήστη */
+  /* «Ιστορικό αλλαγών»: τα πιο πρόσφατα (έως 500), με το όνομα του χρήστη */
   org.errors = {
     async list() {
-      if (!me || !me.admin) return [];
+      if (!me || lv('his') < 1) return [];
       const { data, error } = await sb.from('app_errors').select('id,at,uid,page,msg,src,line,ver,ua').order('at', { ascending: false }).limit(500);
       if (error) throw new Error(netError(error) ? MSG.net : MSG.server);
       return (data || []).map((r) => { const p = PROFILES.find((z) => z.id === r.uid); return Object.assign({}, r, { who: p ? p.name : '—', user: p ? p.demo_id : '' }); });
-    },
-  };
-
-  /* Ιστορικό αλλαγών (απόφαση 18/11, Β9): κάθε αλλαγή εγγράφου τη γράφει η ίδια η βάση (doc_history). Διαχειριστής: οι πιο
-     πρόσφατες (έως 400), με τα ονόματα (ποιανού το έγγραφο, ποιος το άλλαξε)· χωρίς το «πριν», για να έρχονται γρήγορα. */
-  org.history = {
-    async list() {
-      if (!me || !me.admin) return [];
-      const { data, error } = await sb.from('doc_history').select('id,at,uid,by,path,op').order('at', { ascending: false }).limit(400);
-      if (error) throw new Error(netError(error) ? MSG.net : MSG.server);
-      const P = (id) => PROFILES.find((z) => z.id === id);
-      return (data || []).map((r) => { const o = P(r.uid), b = P(r.by);
-        return Object.assign({}, r, { who: o ? o.name : '—', user: o ? o.demo_id : '', byName: b ? b.name : r.by ? '—' : 'σύστημα' }); });
     },
   };
 
@@ -560,7 +693,7 @@
     return session;
   }
   function use(st) {
-    S = st; PROFILES = S.profiles; TEAMS = S.teams;
+    S = st; PROFILES = S.profiles; TEAMS = S.teams; RM = toMatrix(S.rperms); S.views = S.views || {};
     if (S.team === undefined) S.team = true;   // μνήμη από πριν τις 18/11: είχε φορτώσει όλους
     if (S.team || !others()) teamDone();
     Object.entries(OUT).forEach(([p, j]) => { docsOf(me.uuid)[p] = j.data; });   // όσα δεν είχαν σταλεί

@@ -172,10 +172,12 @@
       list.map(({ x, f }) => `<tr data-mem="${esc(x.id)}"><th>${esc(x.name.split(' ')[0])}</th>${[{ a: f.gold.a, b: f.gold.b }].concat(ks.map((k) => f.cats.find((c) => c.k === k) || { a: 0, b: 0 })).map((c) => { const p = c.a >= W ? yo(c.a, c.b) : null, nw = c.a < W && c.b >= W;
         return `<td class="${p == null ? (nw ? 'hu' : '') : p >= 5 ? 'hu' : p <= -5 ? 'hd' : 'hm'}">${p == null ? (nw ? 'νέο' : '—') : (p > 0 ? '+' : '') + p + '%'}</td>`; }).join('')}</tr>`).join('') + '</tbody></table></div>';
   }
-  /* όλες τις ομάδες τις βλέπουν ο διευθυντής και ο διαχειριστής (απόφαση 18/11)· ο υπεύθυνος μόνο τη δική του */
-  const ALL = !!me && (me.role === 'director' || !!me.admin);
+  /* ομάδες: από το «Βλέπει πελάτες» (πίνακας ρόλων, 29/11/2026): «Όλων» = όλες οι ομάδες, «Της ομάδας του» = η δική του */
+  const CL = me ? PL.perm('cl') : 0, ALL = CL >= 3, TEAM = CL >= 2;
   const TECHR = new Set(['tech', 'techlead']);   // χωρίς ομάδα, κωδικό πωλητή, πελάτες
-  const canTeam = (tid) => ALL || (!!me && me.role === 'lead' && me.team === tid);
+  const DEPT = new Set(['accounting', 'office', 'marketing']);   // τμήματα: χωρίς ομάδα· κωδικό πωλητή μόνο αν έχουν πελάτες
+  const canTeam = (tid) => ALL || (TEAM && !!me && me.team === tid);
+  const canUsers = () => !!(O.canUsers && O.canUsers());
 
   /* εικονίδια των επικεφαλίδων (ομάδα, όλες οι ομάδες, χρήστες) */
   const ICON = {
@@ -243,7 +245,7 @@
     title: 'Πωλητής',
     render: (el, params) => afterTeam(el, () => {
       const x = O.sellers().find((z) => z.id === params.id), M = x && modelOf(x.id);
-      if (!x || !M || !(ALL || me.role === 'lead')) return deny(el);
+      if (!x || !M || !TEAM) return deny(el);
       const f = figures(M), t = O.team(x.team), ids = scopeIds(params.scope), k = ids.indexOf(x.id), prev = O.sellers().find((z) => z.id === ids[k - 1]), next = O.sellers().find((z) => z.id === ids[k + 1]);
       const open = new Set(), st = status(f, ctxOf(O.sellers(x.team).map((z) => ({ f: z.id === x.id ? f : figOf(z.id) })).filter((z) => z.f)));
       el.classList.add('tmpage');
@@ -267,7 +269,7 @@
   PL.register('memcat', {
     title: 'Κατηγορία',
     render: (el, params) => afterTeam(el, () => {
-      const x = O.sellers().find((z) => z.id === params.id), M = x && modelOf(x.id); if (!x || !M || !(ALL || me.role === 'lead')) return deny(el);
+      const x = O.sellers().find((z) => z.id === params.id), M = x && modelOf(x.id); if (!x || !M || !TEAM) return deny(el);
       const r = M.turnover(params.k), A = sum(r, (z) => z.a), B = sum(r, (z) => z.b), W = M.WORKED;
       const stop = r.filter((z) => z.a >= W && z.b <= 0).sort((a, b) => b.a - a.a), down = r.filter((z) => z.b > 0 && z.b < z.a).sort((a, b) => (a.b - a.a) - (b.b - b.a));
       const up = r.filter((z) => z.a > 0 && z.b >= z.a).sort((a, b) => (b.b - b.a) - (a.b - a.a)), nw = r.filter((z) => z.a <= 0 && z.b > 0).sort((a, b) => b.b - a.b);
@@ -284,7 +286,7 @@
   PL.register('teams', {
     title: 'Όλες οι ομάδες',
     render: (el) => afterTeam(el, () => {
-      if (!ALL) return deny(el, 'Αυτή η οθόνη είναι για τον διευθυντή και τον διαχειριστή.');
+      if (!ALL) return deny(el, 'Αυτή η οθόνη είναι για όσους βλέπουν όλες τις ομάδες.');
       const all = O.teams().map((t) => { const list = O.sellers(t.id).map((x) => ({ x, f: figOf(x.id) })); return { t, list, med: ctxOf(list) }; });
       const every = [].concat(...all.map((a) => a.list)), med = ctxOf(every);
       let open = false;
@@ -310,7 +312,7 @@
   PL.register('users', {
     title: 'Χρήστες και ρόλοι',
     render(el) {
-      if (!me.admin) return deny(el, 'Μόνο ο διαχειριστής της εφαρμογής βλέπει αυτή την οθόνη.');
+      if (!canUsers()) return deny(el, 'Αυτή την οθόνη τη βλέπει όποιος έχει το δικαίωμα «Χρήστες».');
       const ACC = O.accounts && PL.teamAcc;   // εργαλεία λογαριασμών (μόνο με βάση)
       el.classList.add('tmpage');
       const paint = () => {
@@ -318,10 +320,11 @@
       const grp = (title, L) => (L.length ? `<h3 class="tmsec">${esc(title)}</h3><div class="tmrows">` + L.map((x) => `<button class="tmrow tmu${x.active ? '' : ' off'}" data-uid="${esc(x.id)}"><span class="tmav${x.role === 'lead' ? ' l' : x.role === 'director' ? ' d' : ''}">${esc(initials(x.name))}</span><span class="tmrb"><b>${esc(x.name)}</b>` +
         `<span class="tmmini"><span class="tmrole ${esc(x.role)}">${esc(O.ROLES[x.role])}</span>${x.admin ? '<span>🛠 διαχειριστής</span>' : ''}<span>${esc(x.email)}</span>${x.code ? `<span>κωδ. ${esc(x.code)} · ${n[x.code] || 0} πελάτες</span>` : ''}${x.active ? '' : '<span class="dn">ανενεργός</span>'}${ACC ? PL.teamAcc.badges(x) : ''}${PL.usage && PL.usage.status ? `<span>${PL.usage.status(x.id)}</span>` : ''}</span></span><span class="tmchev">›</span></button>`).join('') + '</div>' : '');
       el.innerHTML = `<div class="tmhead"><h2>${ICON.users}Χρήστες και ρόλοι</h2><p class="mu">${U.filter((x) => x.active).length} ενεργοί χρήστες · ${O.teams().length} ομάδες</p></div>` +
-        `<div class="tmgrid"><section class="tmcard tmwide2"><h3>Ποιος βλέπει τι</h3><div class="tmrl"><b>Πωλητής</b><span>Τους δικούς του πελάτες: όσους έχουν τον κωδικό πωλητή του στο orders.</span></div><div class="tmrl"><b>Υπεύθυνος ομάδας</b><span>Τους δικούς του πελάτες, και τα νούμερα και τις σημειώσεις των πωλητών της ομάδας του, μόνο για ανάγνωση.</span></div><div class="tmrl"><b>Διευθυντής</b><span>Όλες τις ομάδες, μόνο για ανάγνωση.</span></div><div class="tmrl"><b>Διαχειριστής</b><span>Προσθέτει χρήστες και αλλάζει ρόλους και ομάδες. Είναι και πωλητής.</span></div><div class="tmrl"><b>Τεχνικός</b><span>Μόνο τους πελάτες που του έστειλαν οι πωλητές για επίσκεψη: στοιχεία, σημειώματα και κατηγορίες ✓ φέτος/πέρσι. Κανένα ποσό.</span></div></section></div>` +
+        `<div class="tmgrid"><section class="tmcard tmwide2"><h3>Ποιος βλέπει τι</h3><p class="mu">Τι βλέπει και τι κάνει κάθε ρόλος ορίζεται στα «Δικαιώματα ρόλων»${me.admin ? '' : ' (τα αλλάζει ο διαχειριστής)'}. Οι πελάτες ενός πωλητή είναι όσοι έχουν τον κωδικό πωλητή του στο orders.</p>${me.admin && PL.pages.roleperms ? '<p><button id="tmrp">Δικαιώματα ρόλων</button></p>' : ''}</section></div>` +
         `<p><button class="pri" id="tmnew">+ Νέος χρήστης</button></p>` +
         grp('Διεύθυνση', U.filter((x) => x.role === 'director')) + O.teams().map((t) => grp(t.name, U.filter((x) => x.role !== 'director' && !TECHR.has(x.role) && x.team === t.id).sort((a, b) => (a.role === 'lead' ? -1 : b.role === 'lead' ? 1 : 0)))).join('') +
         grp('Τεχνικοί', U.filter((x) => TECHR.has(x.role)).sort((a, b) => (a.role === 'techlead' ? -1 : b.role === 'techlead' ? 1 : 0))) +
+        grp('Λογιστήριο, Γραμματεία, Marketing', U.filter((x) => DEPT.has(x.role))) +
         (orphan ? `<p class="warn">${orphan} πελάτες έχουν κωδικό πωλητή που δεν ανήκει σε ενεργό χρήστη· δεν τους βλέπει κανείς.</p>` : '') +
         (O.db ? '<p class="mu tmfoot">Οι αλλαγές γράφονται στη βάση και ισχύουν σε όλες τις συσκευές.</p>'
           : '<p class="mu tmfoot">Δοκιμαστική έκδοση: οι αλλαγές μένουν σε αυτή τη συσκευή. Στην κανονική μένουν στον server.</p><p><button id="tmrst">Επαναφορά αρχικών χρηστών</button></p>');
@@ -332,6 +335,7 @@
       el.addEventListener('click', async (ev) => {
         const c = ev.target.closest('[data-uid]'); if (c) { PL.nav.push('useredit', { id: c.dataset.uid }); return; }
         if (ev.target.id === 'tmnew') PL.nav.push('useredit', { id: '' });
+        else if (ev.target.id === 'tmrp') PL.nav.push('roleperms');
         else if (ev.target.id === 'tmrst' && await PL.dlg.confirm('Να γυρίσουν οι χρήστες και οι ρόλοι όπως ήταν στην αρχή; Τα δεδομένα των πωλητών μένουν.', 'Ναι, επαναφορά')) O.resetUsers();
       });
       return () => { if (offLive) offLive(); };
@@ -341,10 +345,11 @@
   PL.register('useredit', {
     title: 'Χρήστης',
     render(el, params) {
-      if (!me.admin) return deny(el, 'Μόνο ο διαχειριστής.');
+      if (!canUsers()) return deny(el, 'Αυτή την οθόνη τη βλέπει όποιος έχει το δικαίωμα «Χρήστες».');
       const U = O.users(), n = O.clientCounts(), isNew = !params.id;
       const x = isNew ? { id: 'u' + Date.now().toString(36), name: '', email: '', role: 'sales', team: (O.teams()[0] || {}).id || '', code: '', active: true, admin: false } : U.find((z) => z.id === params.id);
       if (!x) { el.innerHTML = '<p class="mu">Δεν βρέθηκε ο χρήστης.</p>'; return; }
+      if (x.admin && !me.admin) return deny(el, 'Τον διαχειριστή τον αλλάζει μόνο ο διαχειριστής.');
       const ACC = O.accounts && PL.teamAcc, mailFixed = ACC && !isNew;   // με βάση το email είναι ο λογαριασμός εισόδου: δεν αλλάζει από εδώ
       const self = x.id === me.id, opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
       const bare = !!params.bare;   // μέσα σε καρτέλα της Διαχείρισης: χωρίς επικεφαλίδα και χωρίς «Λογαριασμός» (έχουν δική τους θέση)
@@ -355,7 +360,7 @@
         `<label>Ρόλος<select id="ufr">${Object.entries(O.ROLES).map(([k, t]) => opt(k, t, x.role === k)).join('')}</select></label>` +
         `<label class="ufs">Ομάδα<select id="uft">${O.teams().map((t) => opt(t.id, t.name, x.team === t.id)).join('')}</select></label>` +
         `<label>Κωδικός πωλητή στο orders<input id="ufc" value="${esc(x.code || '')}" placeholder="π.χ. 009" inputmode="numeric"><small class="mu" id="ufcn"></small></label>` +
-        `<label class="tmck"><input type="checkbox" id="ufadm"${x.admin ? ' checked' : ''}${self ? ' disabled' : ''}> Διαχειριστής εφαρμογής</label>` +
+        `<label class="tmck"><input type="checkbox" id="ufadm"${x.admin ? ' checked' : ''}${self || !me.admin ? ' disabled' : ''}> Διαχειριστής εφαρμογής</label>` +
         `<label class="tmck"><input type="checkbox" id="ufon"${x.active ? ' checked' : ''}${self || (ACC && isNew) ? ' disabled' : ''}> Ενεργός (μπορεί να μπει)</label>` +
         (ACC ? `<p class="mu">Οι πελάτες έρχονται από τον κωδικό πωλητή, όπως είναι στο orders. ${isNew ? 'Με την αποθήκευση βγαίνει προσωρινός κωδικός εισόδου για να του τον δώσεις· στην πρώτη είσοδο βάζει δικό του.' : ''}</p>`
           : '<p class="mu">Οι πελάτες έρχονται από τον κωδικό πωλητή, όπως είναι στο orders. Κωδικός εισόδου στη δοκιμαστική: <b>demo</b>· στην κανονική ο καθένας βάζει δικό του.</p>') +
@@ -363,8 +368,8 @@
         (ACC && !isNew && !bare ? '<div id="ufacc"></div>' : '');
       if (ACC && !isNew && !bare) PL.teamAcc.panel(el.querySelector('#ufacc'), x);
       const $ = (s) => el.querySelector(s);
-      /* διευθυντής: χωρίς ομάδα· κωδικός πωλητή μόνο αν έχει και δικούς του πελάτες (απόφαση 19/11) */
-      const sync = () => { const dir = $('#ufr').value === 'director'; el.querySelectorAll('.ufs').forEach((z) => { z.style.display = dir ? 'none' : ''; }); const c = $('#ufc').value.trim();
+      /* διευθυντής και τμήματα: χωρίς ομάδα· κωδικός πωλητή μόνο αν έχουν και δικούς τους πελάτες (απόφαση 19/11) */
+      const sync = () => { const r = $('#ufr').value, dir = r === 'director' || DEPT.has(r); el.querySelectorAll('.ufs').forEach((z) => { z.style.display = dir ? 'none' : ''; }); const c = $('#ufc').value.trim();
         $('#ufcn').textContent = c ? (n[c] || 0) + ' πελάτες με αυτόν τον κωδικό' : dir ? 'Μόνο αν έχει και δικούς του πελάτες.' : ''; };
       $('#ufr').addEventListener('change', sync); $('#ufc').addEventListener('input', sync); sync();
       el.addEventListener('click', async (ev) => {
@@ -374,45 +379,46 @@
         if (!v.name) return err('Γράψε όνομα.');
         if (!/^\S+@\S+\.\S+$/.test(v.email)) return err('Το email δεν φαίνεται σωστό.');
         if (U.some((z) => z.id !== x.id && z.email.toLowerCase() === v.email)) return err('Υπάρχει ήδη χρήστης με αυτό το email.');
-        if (v.role === 'director' || TECHR.has(v.role)) v.team = '';
+        if (v.role === 'director' || TECHR.has(v.role) || DEPT.has(v.role)) v.team = '';
         if (TECHR.has(v.role)) { v.code = ''; v.admin = false; }   /* τεχνικός και υπεύθυνος τεχνικών: χωρίς πελάτες με κωδικό, χωρίς διαχείριση */
-        if (v.role !== 'director' && !TECHR.has(v.role) && !v.code) return err('Ο πωλητής χρειάζεται κωδικό πωλητή.');
+        if ((v.role === 'sales' || v.role === 'lead') && !v.code) return err('Ο πωλητής χρειάζεται κωδικό πωλητή.');
         if (v.code && U.some((z) => z.id !== x.id && z.active && z.code === v.code)) return err('Ο κωδικός ' + v.code + ' ανήκει ήδη σε άλλο χρήστη.');
         if (v.role === 'lead' && U.some((z) => z.id !== x.id && z.active && z.role === 'lead' && z.team === v.team)) return err('Η ομάδα έχει ήδη υπεύθυνο. Άλλαξε πρώτα τον άλλον σε πωλητή.');
         /* υπεύθυνος τεχνικών: πάντα ένας (28/11)· ο προηγούμενος γίνεται τεχνικός, αφού το επιβεβαιώσεις */
         const tl = v.role === 'techlead' && v.active && U.find((z) => z.id !== x.id && z.active && z.role === 'techlead');
         if (tl && !(await PL.dlg.confirm('Υπεύθυνος τεχνικών είναι ο/η ' + tl.name + '. Να γίνει ο/η ' + v.name + ' στη θέση του/της; Ο/Η ' + tl.name + ' γίνεται Τεχνικός.', 'Ναι, αλλαγή'))) return;
-        if (tl) O.saveUser(Object.assign({}, tl, { role: 'tech' }));
+        /* με βάση οι αλλαγές πάνε στον server και μπορεί να μην τις δεχτεί (await: στο demo γίνονται αμέσως) */
+        try { if (tl) await O.saveUser(Object.assign({}, tl, { role: 'tech' })); } catch (e) { return err(e.message); }
         if (ACC && isNew) {   // με βάση: λογαριασμός στον server + προσωρινός κωδικός
           const b = ev.target; b.disabled = true; err('');
           let r; try { r = await O.accounts.create(v); } catch (e) { b.disabled = false; return err(e.message); }
           await PL.teamAcc.showTemp(v, r.temp);
           PL.dlg.toast('Ο χρήστης προστέθηκε'); PL.nav.back(); return;
         }
-        O.saveUser(Object.assign({}, x, v));
+        try { await O.saveUser(Object.assign({}, x, v)); } catch (e) { return err(e.message); }
         PL.dlg.toast(isNew ? 'Ο χρήστης προστέθηκε' : 'Αποθηκεύτηκε');
         if (self) setTimeout(() => location.reload(), 900); else PL.nav.back();
       });
     },
   });
 
-  /* ---------- Δικαιώματα (28/11/2026): τα δίνουν ο διευθυντής και ο διαχειριστής ----------
+  /* ---------- Ειδικά δικαιώματα ανά χρήστη (28/11/2026): τα δίνει όποιος έχει «Δίνει δικαιώματα» (29/11) ----------
      Κάθε δικαίωμα με ποιος το έχει. «Ένας» (π.χ. Δημιουργία σεμιναρίων): λίστα επιλογής· αν το έχει ήδη άλλος, ρωτά πριν
      περάσει στον νέο (ο server το βγάζει από τον προηγούμενο). Τα άλλα: σημάδι ανά χρήστη. Ο κανόνας είναι του server (setPerm). */
   PL.register('perms', {
-    title: 'Δικαιώματα',
+    title: 'Ειδικά δικαιώματα',
     render(el) {
-      if (!ALL || !O.PERMS) return deny(el, 'Δικαιώματα δίνουν ο διευθυντής και ο διαχειριστής.');
+      if (PL.perm('prm') < 1 || !O.PERMS) return deny(el, 'Τα δίνει όποιος έχει το δικαίωμα «Δίνει δικαιώματα».');
       el.classList.add('tmpage');
       const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
       const paint = () => {
         const U = O.permUsers().sort((a, b) => a.name.localeCompare(b.name, 'el')), has = (x, k) => (x.perms || []).includes(k);
         const who = (x) => esc(x.name) + ' <small class="mu">' + esc(x.admin ? 'Διαχειριστής' : O.ROLES[x.role]) + (O.team(x.team) ? ' · ' + esc(O.team(x.team).name) : '') + '</small>';
-        el.innerHTML = `<div class="tmhead"><h2>Δικαιώματα</h2><p class="mu">Ποιος κάνει τι, πέρα από τον ρόλο του. Τα δίνουν ο διευθυντής και ο διαχειριστής.</p></div>` +
+        el.innerHTML = `<div class="tmhead"><h2>Ειδικά δικαιώματα</h2><p class="mu">Ποιος κάνει τι, πέρα από τον ρόλο του (ο ρόλος: «Δικαιώματα ρόλων»).</p></div>` +
           O.PERMS.map((P) => { const H = U.filter((x) => has(x, P.k));
             return `<section class="tmcard pmcard"><h3>${esc(P.t)}${P.one ? ' <span class="tmtag">ένας</span>' : ''}</h3><p class="mu">${esc(P.d)}</p>` +
               (P.one ? `<label>Το έχει<select data-one="${esc(P.k)}">${opt('', '— κανείς —', !H.length)}${U.map((x) => opt(x.id, x.name + ' · ' + (x.admin ? 'Διαχειριστής' : O.ROLES[x.role]), has(x, P.k))).join('')}</select></label>` +
-                (P.k === 'sem' ? '<p class="mu">Ο διευθυντής και ο διαχειριστής μπορούν πάντα.</p>' : '')
+                (P.k === 'sem' ? '<p class="mu">Επιπλέον όσων το έχει ο ρόλος τους («Φτιάχνει σεμινάρια» στα Δικαιώματα ρόλων).</p>' : '')
               : `<div class="pmlist">${U.map((x) => `<label class="tmck"><input type="checkbox" data-many="${esc(P.k)}" data-uid="${esc(x.id)}"${has(x, P.k) ? ' checked' : ''}> ${who(x)}</label>`).join('')}</div>`) + '</section>'; }).join('') +
           (O.db ? '' : '<p class="mu tmfoot">Δοκιμαστική έκδοση: οι αλλαγές μένουν σε αυτή τη συσκευή.</p>');
       };
@@ -423,9 +429,9 @@
           if (t.dataset.one) {
             const k = t.dataset.one, P = O.PERMS.find((z) => z.k === k), old = U.find((x) => (x.perms || []).includes(k)), nu = U.find((x) => x.id === t.value);
             if (old && nu && !(await PL.dlg.confirm('«' + P.t + '» το έχει ο/η ' + old.name + '. Να περάσει στον/στην ' + nu.name + '; Ο/Η ' + old.name + ' δεν θα το έχει πια.', 'Ναι, να περάσει'))) { paint(); return; }
-            if (nu) O.setPerm(nu.id, k, true); else if (old) O.setPerm(old.id, k, false);
+            if (nu) await O.setPerm(nu.id, k, true); else if (old) await O.setPerm(old.id, k, false);
             PL.dlg.toast(nu ? P.t + ': ' + nu.name : P.t + ': κανείς');
-          } else if (t.dataset.many) O.setPerm(t.dataset.uid, t.dataset.many, t.checked);
+          } else if (t.dataset.many) await O.setPerm(t.dataset.uid, t.dataset.many, t.checked);
         } catch (e) { PL.dlg.toast(e.message || 'Δεν αποθηκεύτηκε'); }
         paint();
       });
@@ -441,7 +447,7 @@
   PL.register('fixc', {
     title: 'Διόρθωση πελάτη',
     render(el) {
-      if (!me || !me.admin || !O.fixClient) return deny(el, 'Μόνο ο διαχειριστής.');
+      if (!me || PL.perm('cle') < 1 || !O.fixClient) return deny(el, 'Μόνο ο διαχειριστής.');
       el.classList.add('tmpage');
       const S0 = O.sellers().filter((x) => x.code).sort((a, b) => a.name.localeCompare(b.name, 'el'));
       if (!S0.some((x) => x.id === fixSel.uid)) fixSel.uid = (S0[0] || {}).id || '';
@@ -476,13 +482,13 @@
             if (!Object.keys(p).length) { PL.dlg.toast('Δεν άλλαξε τίποτα'); return; }
             if (!p.name && 'name' in p) { PL.dlg.toast('Η επωνυμία δεν μένει κενή'); return; }
             if (!(await PL.dlg.confirm('Να διορθωθούν τα στοιχεία του «' + c.name + '»; Θα τα δει έτσι ο πωλητής.', 'Ναι, διόρθωση'))) return;
-            O.fixClient(fixSel.uid, fixSel.cid, { client: p }); PL.dlg.toast('Διορθώθηκε');
+            await O.fixClient(fixSel.uid, fixSel.cid, { client: p }); PL.dlg.toast('Διορθώθηκε');
           } else {
             const dep = id === 'fxdepb', v = num(el.querySelector(dep ? '#fxdep' : '#fxamt').value);
             if (v == null || (dep && v <= 0)) { PL.dlg.toast('Γράψε ποσό'); return; }
             const amount = dep ? Math.round(((+b.amount || 0) - v) * 100) / 100 : v, over = Math.max(0, Math.round(((+b.over || 0) - (dep ? v : (+b.amount || 0) - v)) * 100) / 100);
             if (!dep && !(await PL.dlg.confirm('Να γίνει το υπόλοιπο του «' + c.name + '» ' + m2(amount) + ' €;', 'Ναι, διόρθωση'))) return;
-            O.fixClient(fixSel.uid, fixSel.cid, { balance: { amount, over, d: u.today() } });
+            await O.fixClient(fixSel.uid, fixSel.cid, { balance: { amount, over, d: u.today() } });
             PL.dlg.toast(dep ? 'Κατάθεση ' + m2(v) + ' € · υπόλοιπο ' + m2(amount) + ' €' : 'Το υπόλοιπο διορθώθηκε');
           }
         } catch (e) { PL.dlg.toast(e.message || 'Δεν αποθηκεύτηκε'); }

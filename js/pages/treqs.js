@@ -70,7 +70,7 @@
         const tech = T().isTech(), lead = T().isLead(), c0 = r.c || {}, c = PL.model.byId(r.cid) || Object.assign({ i: r.cid }, c0), open = T().open(r);
         const who = lead ? `Από <b>${esc(r.sname)}</b> στον τεχνικό <b>${esc(r.tname)}</b> · ${esc(u.fd(r.sent))}`
           : tech ? `Από <b>${esc(r.sname)}</b> · ${esc(u.fd(r.sent))}` : `Στον τεχνικό <b>${esc(r.tname)}</b> · στάλθηκε ${esc(u.fd(r.sent))}`;
-        const log = (r.log || []).slice().reverse().map((x) => `<div class="mu">${esc(u.fd(x.at.slice(0, 10)).slice(0, 5))} ${esc(x.at.slice(11, 16))} · ${esc(x.st === 'new' ? 'Στάλθηκε' : T().ST[x.st] || x.st)}</div>`).join('');
+        const log = (r.log || []).slice().reverse().map((x) => `<div class="mu">${esc(u.fd(x.at.slice(0, 10)).slice(0, 5))} ${esc(x.at.slice(11, 16))} · ${esc(x.st === 'new' ? 'Στάλθηκε' : x.st === 'move' ? 'Στον τεχνικό ' + (x.to || '') : T().ST[x.st] || x.st)}</div>`).join('');
         let acts = '';
         if (tech && open) {
           acts = '<div class="tracts">' + (r.st === 'new' ? '<button class="trb" id="tracc">✓ Το είδα</button>' : '') +
@@ -83,7 +83,8 @@
           if (ui.form === 'rep') acts += '<div class="trform"><label for="trrep">Τι έγινε στην επίσκεψη</label><textarea id="trrep" rows="6" placeholder="Τι είπατε, τι δείξατε, τι χρειάζεται ο πελάτης…"></textarea>' +
             '<p class="mu" style="margin:4px 0 0">Υποχρεωτικό. Το βλέπει ο πωλητής και μένει στο ιστορικό του πελάτη.</p><p><button class="pri" id="trrepok">Αποθήκευση και ολοκλήρωση</button> <button id="trx">Άκυρο</button></p></div>';
         }
-        if (!tech && !lead && open) acts = '<div class="tracts"><button id="trcancel">Ακύρωση αιτήματος</button></div>';
+        const mine = !!PL.adapter.org.me && r.sid === PL.adapter.org.me.id, move = open && T().canMove() && T().techs().length > 1;
+        if ((mine && open) || move) acts += '<div class="tracts">' + (move ? '<button id="trmove">Άλλος τεχνικός</button>' : '') + (mine && open ? '<button id="trcancel">Ακύρωση αιτήματος</button>' : '') + '</div>';
         const keep = el.querySelector('#trrep') && el.querySelector('#trrep').value;
         el.innerHTML = PL.sheet.head(c0, esc(c0.addr) + (c0.addr && c0.city ? ', ' : '') + esc(c0.city), pill(r)) +
           PL.sheet.acts(PL.sheet.call(c), PL.sheet.map(c)) +
@@ -106,6 +107,12 @@
           if (b.id === 'trx') { ui.form = ''; paint(); return; }
           if (b.id === 'trappt') { ui.form = 'appt'; paint(); return; }
           if (b.id === 'trfin') { ui.form = 'rep'; paint(); const t = $('#trrep'); if (t) t.focus(); return; }
+          if (b.id === 'trmove') {
+            const r0 = T().get(id), L = T().techs().filter((x) => x.id !== r0.tid); if (!L.length) return;
+            const i = await D.choice('Σε ποιον τεχνικό να πάει το αίτημα για τον «' + ((r0.c || {}).name || '') + '»;', L.map((x) => x.name).concat(['Άκυρο']));
+            if (i == null || i < 0 || i >= L.length) return;
+            b.disabled = true; await T().move(id, L[i].id); D.toast('Το αίτημα πήγε στον τεχνικό ' + L[i].name); paint(); return;
+          }
           b.disabled = true;
           if (b.id === 'tracc') { await T().accept(id); D.toast('✓ Ο πωλητής βλέπει ότι το είδες'); }
           else if (b.id === 'trpost') { await T().postpone(id); D.toast('Αναβλήθηκε. Ο πωλητής το βλέπει.'); }

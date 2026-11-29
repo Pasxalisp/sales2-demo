@@ -4,7 +4,9 @@
    Ο τεχνικός: Αποδοχή → Ραντεβού (μέρα/ώρα) / Αναβολή → Ολοκληρώθηκε με υποχρεωτική αναφορά. Ο πωλητής βλέπει κάθε βήμα.
    treq/{id} = {sid, sname, tid, tname, cid, st, sent, note, c: στοιχεία πελάτη ΧΩΡΙΣ ποσά (snap), appt 'ΕΕΕΕ-ΜΜ-ΗΗTΩΩ:ΛΛ',
    rep: {t, at}, log: [{st, at, by}], upd, by}. Τι επιτρέπεται σε ποιον το ελέγχει ο server (lab/team/session.js treqOk, βάση).
-   Υπεύθυνος τεχνικών (28/11, ρόλος techlead, πάντα ένας): βλέπει ΟΛΑ τα αιτήματα ανά τεχνικό, μόνο ανάγνωση (isLead).
+   Ποιος τι (29/11, δικαιώματα ρόλων): isTech = κάνει τα βήματα του τεχνικού («Αποδέχεται…»)· isLead = βλέπει αιτήματα και άλλων
+   (ομάδας/όλων, ανά τεχνικό)· techSide = βλέπει από τη μεριά του τεχνικού (δεν στέλνει αιτήματα)· canMove = «Μοιράζει αιτήματα».
+   Υπεύθυνος τεχνικών (28/11, πάντα ένας): με τις αρχικές τιμές βλέπει ΟΛΑ τα αιτήματα ανά τεχνικό, μόνο ανάγνωση.
    Χωρίς λογαριασμούς (Sales 2.0 στο claude.ai) δεν υπάρχει τεχνικός: PL.treq.on() = false και οι σελίδες δείχνουν τη λίστα όπως πριν. */
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, esc = u.esc, db = () => PL.adapter.db;
@@ -30,12 +32,13 @@
 
   PL.treq = {
     ST, CATS, when,
-    /* υπάρχει τεχνικός μόνο όταν ο server τον υποστηρίζει (λογαριασμοί + org.techs: demo· η βάση μόλις αποκτήσει τους κανόνες) */
+    /* υπάρχει τεχνικός μόνο όταν ο server τον υποστηρίζει (λογαριασμοί + org.techs: demo και βάση) */
     on: () => !!me() && typeof org().techs === 'function',
-    isTech: () => !!me() && me().role === 'tech',
-    isLead: () => !!me() && me().role === 'techlead',
-    /* τεχνικός ή υπεύθυνος τεχνικών: βλέπουν τα αιτήματα «από τη μεριά του τεχνικού» (χωρίς λίστα πωλητή, χωρίς ποσά) */
-    techSide: () => PL.treq.isTech() || PL.treq.isLead(),
+    isTech: () => !!me() && PL.perm('tra') >= 1,
+    isLead: () => !!me() && PL.perm('trv') >= 2,
+    /* όποιος δεν στέλνει αιτήματα (τεχνικός, υπεύθυνος τεχνικών): τα βλέπει «από τη μεριά του τεχνικού» (χωρίς λίστα πωλητή) */
+    techSide: () => !!me() && !PL.can('techlist'),
+    canMove: () => !!me() && PL.perm('trx') >= 1,
     /* ο συνεργαζόμενος τεχνικός του πωλητή: {id, name} ή null */
     mate() {
       const o = org(), s = S.get('settings', 'techmate'), L = (o && o.techs) ? o.techs() : [];
@@ -86,6 +89,11 @@
       return id;
     },
     cancel: async (id) => put(id, step(PL.treq.get(id), 'cancel')),
+    /* «Μοιράζει αιτήματα»: άλλος τεχνικός στο ίδιο αίτημα (η κατάσταση μένει) */
+    async move(id, tid) {
+      const r = PL.treq.get(id), t = PL.treq.techs().find((x) => x.id === tid); if (!r || !t) throw new Error('Δεν βρέθηκε ο τεχνικός.');
+      const at = nowIso(); return put(id, Object.assign({}, r, { tid: t.id, tname: t.name, upd: at, by: me().id, log: (r.log || []).concat([{ st: 'move', at, by: me().id, to: t.name }]) }));
+    },
 
     /* ---- τεχνικός ---- */
     accept: async (id) => put(id, step(PL.treq.get(id), 'acc')),

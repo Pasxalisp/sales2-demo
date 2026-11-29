@@ -292,16 +292,33 @@
   /* ---- κάτω μπάρα: ίδια με της παλιάς σελίδας (nav, pm, pmb) ---- */
   const badge = { tasks: 0 };   /* σήματα με αριθμό ανά κουμπί της μπάρας */
   const hideReasons = new Set();
-  /* Ρόλος του συνδεδεμένου (μόνο με λογαριασμούς· στο claude.ai πάντα πωλητής) και τι ΔΕΝ βλέπει κάθε ρόλος.
-     Τεχνικός (27/11/2026): χωρίς ποσά, παραγγελίες, προγράμματα, SOS, καμπάνιες, συμφωνίες, προϊόντα, Υπαγόρευση. Ο server
-     ούτως ή άλλως δεν του δίνει αυτά τα δεδομένα· εδώ κρύβονται τα κουμπιά και οι σελίδες τους.
-     Νέα σεμινάρια (28/11): PL.can('semnew') = ο server το επιτρέπει (δικαίωμα «Δημιουργία σεμιναρίων», διευθυντής, διαχειριστής). */
-  const NO = { tech: new Set(['money', 'orders', 'plans', 'sos', 'campaigns', 'deals', 'products', 'dictate', 'techlist', 'actedit']) };
-  NO.techlead = NO.tech;   /* υπεύθυνος τεχνικών (28/11): ό,τι και ο τεχνικός, με όλα τα αιτήματα όλων των τεχνικών */
+  /* Ρόλος και δικαιώματα του συνδεδεμένου (29/11/2026). PL.perm(k) = η τιμή του στον πίνακα ρόλων (js/perms.js: 0 = Όχι, μετά
+     δικά του / ομάδας / όλων), όπως τη δίνει ο server (PL.adapter.org.lvl). Χωρίς λογαριασμούς (Sales 2.0 στο claude.ai): ένας
+     χρήστης, όλα ανοιχτά. PL.can(κουμπί/σελίδα) = τι δείχνει η εφαρμογή· ο server ούτως ή άλλως δεν δίνει ό,τι δεν δικαιούται. */
   PL.role = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.role) || 'sales'; };
-  PL.can = (k) => { if (NO[PL.role()] && NO[PL.role()].has(k)) return false;
-    if (k === 'semnew') { const o = PL.adapter && PL.adapter.org; return !(o && o.semOk) || o.semOk(); }
-    return true; };
+  PL.perm = (k) => { const o = PL.adapter && PL.adapter.org; return o && o.lvl ? o.lvl(k) : 3; };
+  const p1 = (k) => PL.perm(k) >= 1;
+  const CAN = {
+    money: () => p1('bal') || p1('tz'),            // ποσά (τζίροι, υπόλοιπα, τιμές)· χωρίς αυτά: η εικόνα του τεχνικού
+    products: () => p1('bal') || p1('tz'),
+    orders: () => p1('ord'),
+    plans: () => p1('pl'),
+    sos: () => p1('cl'),
+    campaigns: () => p1('cl'),                     // καμπάνιες στους πελάτες του (ενδιαφέρεται / την πήρε)
+    campnew: () => p1('camp'),                     // νέα καμπάνια
+    deals: () => p1('deal'),
+    dictate: () => p1('cl') && p1('nt'),
+    notes: () => p1('nt'),
+    techlist: () => p1('trs'),                     // «Χρειάζεται τεχνικό» και αιτήματα που στέλνει (αλλιώς: η λίστα του τεχνικού)
+    semreg: () => p1('semr'),                      // δηλώσεις σε σεμινάρια
+    semnew: () => { const o = PL.adapter && PL.adapter.org; return !(o && o.semOk) || o.semOk(); },
+    turnover: () => p1('tz'),
+    flash: () => p1('fl'),
+    flashall: () => PL.perm('fl') >= 2,
+    goal: () => p1('goal'),
+    xl: () => p1('xl'),
+  };
+  PL.can = (k) => (CAN[k] ? !!CAN[k]() : true);
   /* κουμπιά της κάτω μπάρας: [σελίδα, κείμενο, aria-label, εικονίδιο]· ο τεχνικός έχει «Αιτήματα» στη θέση των «Υπόλοιπα» */
   const TREQS = ['treqs', 'Αιτήματα', 'Αιτήματα τεχνικού', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'];
   const tabs = () => TABS.map((t) => (t[0] === 'balances' && !PL.can('money') ? TREQS : t));

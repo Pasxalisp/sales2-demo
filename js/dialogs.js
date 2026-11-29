@@ -6,7 +6,7 @@
   const BOX = 'background:var(--card);color:var(--tx);border-radius:14px;padding:16px;max-width:%Wpx;width:100%';
   const wrap = (id, z, w, inner) => `<div id="${id}" style="${WRAP.replace('%Z', z)}"><div style="${BOX.replace('%W', w)}">${inner}</div></div>`;
   const html =
-    wrap('cfm', 50, 360, '<div id="cfmt" style="margin-bottom:14px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="cfmn">Άκυρο</button><button class="pri" id="cfmy" style="background:#d9382f;border-color:#d9382f">Ναι, διαγραφή</button></div>') +
+    wrap('cfm', 50, 360, '<div id="cfmt" style="margin-bottom:14px;white-space:pre-line"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="cfmn">Άκυρο</button><button class="pri" id="cfmy" style="background:#d9382f;border-color:#d9382f">Ναι, διαγραφή</button></div>') +
     wrap('chm', 55, 380, '<div id="chmt" style="margin-bottom:14px;line-height:1.4"></div><div id="chmb" style="display:flex;flex-direction:column;gap:8px"></div>') +
     wrap('callm', 50, 360, '<div id="callt" style="margin-bottom:14px"></div><div id="calll"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="calln">Άκυρο</button><a class="btn" id="cally" href="#" target="_blank" rel="noopener" style="background:var(--ac);color:#fff;margin:0">📞 Κλήση</a></div>') +
     '<div id="ntoast"></div>';

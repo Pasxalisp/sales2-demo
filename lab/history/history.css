@@ -13,3 +13,5 @@
 .hiso { flex: none; font-size: calc(12.5 * var(--u)); font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--ac2); color: var(--tx); }
 .hiso.up { color: var(--ac); }
 .hiso.dn { color: var(--rd); }
+.hisu { flex: none; margin: 0; padding: 3px 10px; font-size: calc(12.5 * var(--u)); border-radius: 99px; }
+.hisx { flex: none; font-size: calc(12 * var(--u)); color: var(--mu); }

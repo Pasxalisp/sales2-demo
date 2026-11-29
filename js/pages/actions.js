@@ -31,6 +31,7 @@
       ids: (x) => x.cust || [],
       blank: () => ({ cust: [], conf: [], n: {} }),
       /* κοινά (28/11): ποιος φτιάχνει σεμινάρια, άτομα ανά κομμωτήριο, δηλώσεις των άλλων πωλητών */
+      edit: 'semreg',   /* δηλώσεις: «Δηλώνει κομμωτήρια» */
       mayCreate: () => PL.can('semnew'),
       maker: () => { const o = PL.adapter.org, n = o && o.semBy ? o.semBy() : ''; return 'Νέα σεμινάρια φτιάχνει ' + (n ? 'ο/η ' + n : 'ο διευθυντής') + '. Εσύ δηλώνεις τα κομμωτήριά σου και πόσα άτομα έρχονται.'; },
       ppl: true,
@@ -52,7 +53,8 @@
       set: (x, id, s) => { const c = Object.assign({}, x.cust); if (s) c[id] = s; else delete c[id]; x.cust = c; },
       ids: (x) => Object.keys(x.cust || {}),
       blank: () => ({ cust: {} }),
-      mayCreate: () => true,
+      edit: 'campaigns',   /* κατάσταση πελατών: όποιος έχει πελάτες */
+      mayCreate: () => PL.can('campnew'),
       none: 'Καμία ενεργή καμπάνια. Πάτα «+ Νέα καμπάνια».',
     },
   };
@@ -77,8 +79,8 @@
     const fieldsHtml = (pre) => (K.fields.every((f) => f.type !== 'text') ? `<div style="display:flex;gap:6px">${K.fields.map((f) => field(f, pre)).join('')}</div>` : K.fields.map((f) => field(f, pre)).join(''));
     const read = (el, pre) => { const o = {}; K.fields.forEach((f) => { o[f.k] = el.querySelector('#' + pre + f.id).value.trim(); }); return o; };
 
-    /* ο τεχνικός (PL.can('actedit') = false) βλέπει μόνο: χωρίς νέο, αλλαγές, προσθήκη/αφαίρεση πελατών, κατάσταση */
-    const ro = () => !PL.can('actedit');
+    /* χωρίς το δικαίωμα του είδους (K.edit) μόνο βλέπει: χωρίς νέο, αλλαγές, προσθήκη/αφαίρεση πελατών, κατάσταση */
+    const ro = () => !PL.can(K.edit);
     const nova = () => (ro() || !K.mayCreate() ? null : PL.menu(K.title, [{ e: K.mEmoji || K.ic(), label: K.newL, d: '', fn: () => {
       while (PL.nav.current().id !== K.list && PL.nav.depth() > 1) PL.nav.back();
       if (PL.nav.current().id !== K.list) PL.nav.push(K.list);
