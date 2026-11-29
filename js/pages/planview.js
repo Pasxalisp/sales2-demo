@@ -170,7 +170,11 @@
         Promise.all([E.setVisit(s.id, s.done), s.done ? E.clearSos(s.id) : null]).catch(() => D.toast('Δεν αποθηκεύτηκε η επίσκεψη. Δοκίμασε ξανά.'));
         if (s.done) {
           const c = M.byId(s.id);
-          if (c) { try { await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); } }
+          let r = false; if (c) { try { r = await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); } }
+          if (r === null) {   /* ✕: κατά λάθος τικ → βγαίνει */
+            if (!cur) return; const s2 = cur.stops.find((x) => x.id === s.id); if (s2) { s2.done = false; s2.doneDate = ''; } E.PLDONE = null; renderPlan(); savePlan();
+            E.setVisit(s.id, false).catch(() => D.toast('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')); return;
+          }
           if (E.PLDONE) E.finishPlan();
         }
       });

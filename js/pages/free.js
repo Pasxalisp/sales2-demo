@@ -117,7 +117,10 @@
           const id = b.dataset.xvv, c = M.byId(id), on = !E.visitedToday(id); b.disabled = true;
           /* Εγγραφή στο παρασκήνιο· η ερώτηση δεν περιμένει τη βάση. */
           E.visit(id, on, (trips() || {}).base).catch(() => D.toast('Δεν αποθηκεύτηκε η επίσκεψη. Δοκίμασε ξανά.')).then(() => { b.disabled = false; render(); });
-          if (on && c) { try { await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); } }
+          if (on && c) {
+            let r = false; try { r = await PL.notes.ask(c); } catch (x) { D.toast('Δεν αποθηκεύτηκαν τα σχόλια. Δοκίμασε ξανά από την καρτέλα.'); }
+            if (r === null) E.visit(id, false, (trips() || {}).base).catch(() => D.toast('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')).then(render);   /* ✕: κατά λάθος → βγαίνει */
+          }
         }
       });
       return () => offs.forEach((f) => f());
