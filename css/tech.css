@@ -81,24 +81,14 @@
     bottom: 0;
   }
 }
-/* Αιτήματα τεχνικού (27/11/2026, js/treq.js, js/pages/treqs.js, λίστα «Τεχνική υποστήριξη»): κατάσταση σε κάψουλα,
-   πρόοδος 4 βημάτων (Στάλθηκε → Το είδε → Ραντεβού → Ολοκλήρωση), σημείωμα σε κίτρινο κουτί, αναφορά σε πράσινο. */
-.trh {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.trstripe {
-  height: 8px;
-  border-radius: 4px;
-  background: repeating-linear-gradient(-45deg, #f2c94c 0 11px, #2b2b2b 11px 22px);
-  margin: -4px 0 12px;
-}
+/* Αιτήματα τεχνικού (27/11/2026, js/treq.js, js/pages/treqs.js, λίστα «Τεχνική υποστήριξη»· νέα εμφάνιση 29/11/2026, ίδια με τις
+   ανανεωμένες σελίδες): κουτάκια με αριθμούς, κάρτα με κατάσταση ή ημερομηνία ραντεβού, πόλη που κλείνει, σημείωμα σε απαλό κίτρινο,
+   πρόοδος σε 4 σταθμούς, ένα μεγάλο πράσινο κουμπί για το επόμενο βήμα και τα υπόλοιπα μικρά λευκά. Χωρίς emoji. */
 .trp {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 99px;
   font-size: calc(12.5 * var(--u));
   font-weight: 600;
@@ -116,92 +106,368 @@
   color: var(--tech);
 }
 .trp.pp {
-  background: rgba(179,64,46,.10);
+  background: color-mix(in srgb, #e3861a 15%, transparent);
+  color: #c06a12;
+}
+.trp.cx {
+  background: color-mix(in srgb, var(--rd) 11%, transparent);
   color: var(--rd);
 }
+.trp.dn {
+  background: color-mix(in srgb, var(--mu) 14%, transparent);
+  color: var(--mu);
+}
+/* ημερομηνία ραντεβού σε κουτάκι (λίστα και κεφαλίδα αιτήματος) */
+.trap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: calc(12.5 * var(--u));
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--techbg);
+  color: var(--tech);
+}
+.shh .trap {
+  margin-top: 6px;
+  font-size: calc(13.5 * var(--u));
+}
+.trap svg, .trappt svg, .trnote > svg, .trrep > svg, .trcity summary svg, .trdone summary svg, .trlog summary svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.trap svg {
+  width: 15px;
+  height: 15px;
+}
+/* σημείωμα (απαλό κίτρινο) και αναφορά (απαλό πράσινο): εικονίδιο αριστερά, κείμενο δεξιά */
 .trnote, .trrep {
-  margin-top: 8px;
-  padding: 9px 11px;
-  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
   font-size: calc(14.5 * var(--u));
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.trnote > div, .trrep > div {
+  flex: 1;
+  min-width: 0;
+}
 .trnote {
   background: var(--techbg);
-  border-left: 3px solid var(--tech);
+  color: var(--tx);
+}
+.trnote > svg, .trnote b {
+  color: var(--tech);
 }
 .trrep {
   background: var(--ac2);
 }
-.trnote b, .trrep b {
-  display: block;
-  font-size: calc(12 * var(--u));
-  margin-bottom: 2px;
-}
-.trnote b {
-  color: var(--tech);
-}
-.trrep b {
+.trrep > svg, .trrep b {
   color: var(--ac);
 }
+.trnote b, .trrep b {
+  display: block;
+  font-size: calc(13 * var(--u));
+  margin-bottom: 2px;
+}
+/* πρόοδος: σταθμοί πάνω σε γραμμή, ονόματα από κάτω */
 .trst {
   display: flex;
-  gap: 4px;
-  margin-top: 10px;
+  list-style: none;
+  margin: 14px 0 4px;
+  padding: 0;
 }
-.trst i {
+.trst li {
   flex: 1;
-  height: 4px;
-  border-radius: 2px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(12 * var(--u));
+  color: var(--mu);
+  text-align: center;
+}
+.trst li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
   background: var(--bd);
 }
-.trst i.d {
-  background: var(--tech);
+.trst li:first-child::before {
+  display: none;
 }
-.trsl {
+.trst li.d::before, .trst li.c::before {
+  background: #2f6f5e;
+}
+.trst i {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--bd);
+  background: var(--card);
   display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: calc(11 * var(--u));
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.trst li.d i {
+  background: #2f6f5e;
+  border-color: #2f6f5e;
+}
+.trst li.c i {
+  border-color: #2f6f5e;
+}
+.trst li.c i::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2f6f5e;
+}
+.trst i svg {
+  width: 16px;
+  height: 16px;
+}
+.trst li.c span {
+  color: var(--tx);
+  font-weight: 700;
+}
+/* λίστα «Αιτήματα»: κουτάκια με αριθμούς, ομάδες, κάρτες */
+.trcnts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.trcnt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  min-height: 0;
+}
+.trcnt span {
+  font-size: calc(11.5 * var(--u));
   color: var(--mu);
-  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.trcnt b {
+  font-size: calc(19 * var(--u));
+}
+.trcnt.on {
+  background: #2f6f5e;
+  border-color: #2f6f5e;
+  color: #fff;
+}
+.trcnt.on span {
+  color: rgba(255,255,255,.85);
+}
+.trcnt:disabled {
+  opacity: 1;
+}
+.trcnt:disabled b {
+  color: var(--mu);
 }
 .trg {
-  font-size: calc(13 * var(--u));
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  margin: 18px 0 8px;
+  scroll-margin-top: 70px;
+}
+.trcd {
+  border-radius: 16px;
+  padding: 12px 12px 12px 14px;
+}
+.trct {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.trcl {
+  flex: 1;
+  min-width: 0;
+}
+.trcd .nm {
+  font-size: calc(16 * var(--u));
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 2px;
+}
+.trcr {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.trgo {
+  display: inline-flex;
   color: var(--mu);
-  font-weight: 700;
-  margin: 16px 0 6px;
 }
-.trcity {
-  font-size: calc(13 * var(--u));
-  font-weight: 700;
-  margin: 8px 0 4px;
+.trgo svg {
+  width: 18px;
+  height: 18px;
 }
-.trdone summary {
+.trcity, .trdone {
+  margin: 0 0 8px;
+}
+.trcity summary, .trdone summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
   cursor: pointer;
+  list-style: none;
+  font-size: calc(14.5 * var(--u));
+}
+.trcity summary::-webkit-details-marker, .trdone summary::-webkit-details-marker, .trlog summary::-webkit-details-marker {
+  display: none;
+}
+.trcity summary::after, .trdone summary::after, .trlog summary::after {
+  content: '';
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--mu);
+  border-bottom: 2px solid var(--mu);
+  transform: rotate(45deg);
+  transition: transform .15s;
+}
+.trcity[open] summary::after, .trdone[open] summary::after, .trlog[open] summary::after {
+  transform: rotate(-135deg);
+}
+.trcity summary svg, .trdone summary svg {
+  color: var(--ac);
+}
+.trcity[open] > summary, .trdone[open] > summary {
+  margin-bottom: 8px;
+}
+.trdone {
+  margin-top: 18px;
+  scroll-margin-top: 70px;
+}
+/* αίτημα: ποιος, ραντεβού, ενέργειες */
+.trwho {
+  margin-top: 10px;
+  font-size: calc(14 * var(--u));
+}
+.trappt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
+}
+.trappt > span {
+  flex: 1;
+}
+.trappt > svg {
+  color: var(--ac);
+}
+.trpen {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ac);
+}
+.trpen svg {
+  width: 20px;
+  height: 20px;
 }
 .tracts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 14px;
 }
-.tracts .trb {
-  background: var(--tech);
-  border-color: var(--tech);
-  color: #1f2421;
+.trmain {
+  width: 100%;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 14px;
+  background: #2f6f5e;
+  border-color: #2f6f5e;
+  color: #fff;
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+}
+.trmain svg {
+  width: 22px;
+  height: 22px;
+}
+.trsub {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+}
+.trsub button {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ac);
   font-weight: 600;
 }
+.trsub svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
 .trform {
-  margin-top: 8px;
+  margin-top: 10px;
 }
-.trwho {
-  margin-top: 8px;
-  font-size: calc(14 * var(--u));
+.trwide {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 12px;
+  color: var(--ac);
+  font-weight: 600;
 }
-.trappt {
-  margin: 8px 0 0;
+.trwide svg {
+  width: 20px;
+  height: 20px;
 }
 .trcat {
   width: 100%;
@@ -229,12 +495,33 @@
   font-weight: 600;
 }
 .trlog {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .trlog summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
   cursor: pointer;
-  color: var(--mu);
+  list-style: none;
+  font-size: calc(14.5 * var(--u));
+}
+.trlog[open] summary {
+  margin-bottom: 6px;
+}
+.trli0 {
+  display: flex;
+  gap: 10px;
+  padding: 6px 4px;
   font-size: calc(14 * var(--u));
+}
+.trli0 span {
+  flex: none;
+  min-width: 82px;
+  color: var(--mu);
 }
 .trli {
   padding: 8px 0;

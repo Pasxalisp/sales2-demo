@@ -57,8 +57,8 @@
         if (!on) return `<div class="card" data-tro="${esc(id)}">${head}${t.note ? `<div style="margin-top:4px"><b>Χρειάζεται:</b> ${esc(t.note)}</div>` : ''}${btns(`<button data-tdone="${esc(id)}" style="margin:0 0 6px 0">✓ Έγινε</button>`)}</div>`;
         if (!r) return `<div class="card" data-tro="${esc(id)}">${head}<label for="tn${esc(id)}">Σημείωμα για τον τεχνικό</label><textarea id="tn${esc(id)}" rows="3" placeholder="Τι χρειάζεται ο πελάτης…">${esc(t.note || '')}</textarea>` +
           '<p class="mu" style="margin:4px 0 0">Ο τεχνικός δεν το βλέπει ακόμα.</p>' + `<div class="tracts"><button class="pri" data-tsend="${esc(id)}">✓ Ολοκληρώθηκε – Στείλε στον τεχνικό</button></div>` + btns(`<button data-tdone="${esc(id)}" style="margin:0 0 6px 0">Αφαίρεση</button>`) + '</div>';
-        return `<div class="card" data-tro="${esc(id)}">${head}${r.note ? `<div class="trnote"><b>Σημείωμα</b>${esc(r.note)}</div>` : ''}${TR.steps(r)}` +
-          (r.rep ? `<div class="trrep"><b>Αναφορά τεχνικού · ${esc(r.tname || '')}</b>${esc(r.rep.t)}</div>` : '') +
+        return `<div class="card" data-tro="${esc(id)}">${head}${r.note ? `<div class="trnote"><div><b>Σημείωμα</b>${esc(r.note)}</div></div>` : ''}${TR.steps(r)}` +
+          (r.rep ? `<div class="trrep"><div><b>Αναφορά τεχνικού · ${esc(r.tname || '')}</b>${esc(r.rep.t)}</div></div>` : '') +
           btns(`<button data-treq="${esc(t.rid)}" style="margin:0 6px 6px 0">Αίτημα</button>` + (TR.open(r) ? '' : `<button data-tdone="${esc(id)}" style="margin:0 0 6px 0">✓ Έγινε</button>`)) + '</div>';
       };
       const paint = () => {

@@ -11,7 +11,7 @@
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, esc = u.esc, db = () => PL.adapter.db;
   const org = () => PL.adapter.org, me = () => { const o = org(); return (o && o.me) || null; };
-  const ST = { new: 'Νέο', acc: 'Το είδε', appt: 'Ραντεβού', post: 'Αναβολή', done: 'Ολοκληρώθηκε', cancel: 'Ακυρώθηκε' };
+  const ST = { new: 'Νέο', acc: 'Αποδεκτό', appt: 'Ραντεβού', post: 'Αναβολή', done: 'Ολοκληρώθηκε', cancel: 'Ακυρώθηκε' };
   /* κατηγορίες που βλέπει ο τεχνικός: μόνο αν δουλεύει (φέτος) / δούλευε (πέρσι) — ΚΑΝΕΝΑ ποσό */
   const CATS = [['Topchic', 'Topchic'], ['Colorance', 'Colorance'], ['Silklift', 'Silklift'], ['Elumen', 'Elumen'], ['Subbrand', 'Subbrand'], ['DS', 'Dualsenses'], ['SS', 'Styling'], ['Kerasilk', 'Kerasilk']];
   const DAYS = ['Κυρ', 'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ'];
@@ -64,12 +64,16 @@
       return ST[r.st] || r.st;
     },
     cls: (r) => (!r ? '' : r.st === 'appt' || r.st === 'acc' ? 'ap' : r.st === 'post' || r.st === 'cancel' ? 'pp' : r.st === 'done' ? 'ok' : ''),
-    /* πρόοδος: Στάλθηκε → Το είδε → Ραντεβού → Ολοκλήρωση (πόσα έγιναν) */
+    /* πρόοδος: Στάλθηκε → Αποδεκτό → Ραντεβού → Ολοκληρώθηκε (πόσα έγιναν) */
     stage: (r) => (!r ? 0 : { new: 1, acc: 2, post: 2, appt: 3, done: 4, cancel: 1 }[r.st] || 1),
+    /* τέσσερις σταθμοί σε γραμμή: όσα έγιναν πράσινα με ✓, το τρέχον γεμάτο πράσινο, τα επόμενα γκρι· το όνομα κάτω από τον καθένα
+       (εμφάνιση 29/11/2026). Ολοκληρωμένο = όλα ✓. */
     steps(r) {
-      const n = PL.treq.stage(r);
-      return `<div class="trst"><i class="${n > 0 ? 'd' : ''}"></i><i class="${n > 1 ? 'd' : ''}"></i><i class="${n > 2 ? 'd' : ''}"></i><i class="${n > 3 ? 'd' : ''}"></i></div>` +
-        '<div class="trsl"><span>Στάλθηκε</span><span>Το είδε</span><span>Ραντεβού</span><span>Ολοκλήρωση</span></div>';
+      const n = PL.treq.stage(r), all = n >= 4, ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      return '<ol class="trst">' + ['Στάλθηκε', 'Αποδεκτό', 'Ραντεβού', 'Ολοκληρώθηκε'].map((t, i) => {
+        const k = all || i < n - 1 ? 'd' : i === n - 1 ? 'c' : '';
+        return `<li class="${k}"${k === 'c' ? ' aria-current="step"' : ''}><i>${k === 'd' ? ck : ''}</i><span>${t}</span></li>`;
+      }).join('') + '</ol>';
     },
     /* κατηγορίες ✓ φέτος / ✓ πέρσι */
     catsTable(c) {
@@ -114,7 +118,7 @@
     /* ρυθμίσεις ειδοποιήσεων (settings/tnotify· τις χρησιμοποιεί και η αποστολή στο κινητό με βάση) */
     /* ρυθμίσεις ειδοποιήσεων (settings/tnotify· διακόπτες στις Ρυθμίσεις → Ειδοποιήσεις· τις χρησιμοποιεί και η αποστολή στο κινητό με βάση)·
        «πλησιάζει ραντεβού (1 ώρα πριν)» για τον τεχνικό: με τη βάση (απόφαση 28/11) */
-    NOTIFY: { sales: [['acc', 'Το είδε'], ['appt', 'Έκλεισε ραντεβού'], ['post', 'Ανέβαλε'], ['done', 'Ολοκλήρωσε (με την αναφορά)']],
+    NOTIFY: { sales: [['acc', 'Αποδέχτηκε'], ['appt', 'Έκλεισε ραντεβού'], ['post', 'Ανέβαλε'], ['done', 'Ολοκλήρωσε (με την αναφορά)']],
       tech: [['new', 'Νέο αίτημα για μένα'], ['cancel', 'Ο πωλητής ακύρωσε αίτημα']],
       lead: [['new', 'Νέο αίτημα'], ['appt', 'Κλείστηκε ραντεβού'], ['post', 'Αναβολή'], ['done', 'Ολοκλήρωση (με την αναφορά)'], ['cancel', 'Ακύρωση αιτήματος']] },
     notifyKind: () => (PL.treq.isLead() ? 'lead' : PL.treq.isTech() ? 'tech' : 'sales'),
@@ -124,7 +128,7 @@
     say(r) {
       const first0 = (n, d) => (n || d).split(' ')[0];
       const first = PL.treq.isLead() ? first0(r.by === r.sid ? r.sname : r.tname, 'Τεχνικός') : first0(PL.treq.isTech() ? r.sname : r.tname, PL.treq.isTech() ? 'Πωλητής' : 'Τεχνικός');
-      const what = r.st === 'appt' ? 'ραντεβού ' + when(r.appt) : r.st === 'new' ? 'νέο αίτημα' : r.st === 'acc' ? 'το είδε' : r.st === 'done' ? 'ολοκληρώθηκε' : (ST[r.st] || '').toLowerCase();
+      const what = r.st === 'appt' ? 'ραντεβού ' + when(r.appt) : r.st === 'new' ? 'νέο αίτημα' : r.st === 'acc' ? 'αποδέχτηκε' : r.st === 'done' ? 'ολοκληρώθηκε' : (ST[r.st] || '').toLowerCase();
       return '🧰 ' + first + ': ' + what + ' · ' + ((r.c && r.c.name) || '');
     },
   };
