@@ -1,11 +1,31 @@
-/* ΔΟΚΙΜΑΣΤΙΚΟ «Χάρτης» (lab/map/map.js) — μόνο στη δοκιμαστική έκδοση. */
-.lmap{display:flex;flex-direction:column;gap:8px}
-.lmh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.lmh h2{margin:0}.lmh select{width:auto;max-width:55%}
-.lmb{font-size: calc(12 * var(--u));font-weight:600;color:var(--mu);border:1px solid var(--bd);border-radius:999px;padding:2px 8px;vertical-align:middle}
-.lmm,.lmf{margin:0}
+/* ΔΟΚΙΜΑΣΤΙΚΟ «Χάρτης» (lab/map/map.js) — μόνο στη δοκιμαστική έκδοση. Εμφάνιση 29/11/2026 στο ύφος των άλλων σελίδων. */
+.lmap{display:flex;flex-direction:column;gap:10px}
+.lmh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lmh h2{margin:0;min-width:0}
+.lmh select{width:auto;max-width:48%;margin:0;border-radius:12px}
+/* «δοκιμαστικό» διακριτικά, μικρό και γκρι κάτω από τον τίτλο */
+.lmt{display:flex;flex-direction:column;line-height:1.1}
+.lmb{font-size: calc(12 * var(--u));font-weight:500;color:var(--mu);letter-spacing:0}
+/* «Όλοι οι πελάτες | Το πρόγραμμά μου | Κοντά μου»: διακόπτης, σκούρο πράσινο το ενεργό */
+.lmm{display:flex;gap:4px;padding:4px;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
+.lmm button{flex:1 1 auto;margin:0;padding:8px 6px;border:0;border-radius:10px;background:none;color:var(--tx);font-size: calc(14 * var(--u));line-height:1.15;white-space:nowrap}
+@media (max-width:370px){.lmm button{white-space:normal}}
+.lmm button.on{background:#2f6f5e;color:#fff;font-weight:600}
+/* φίλτρα: μικρά κουμπάκια, το ενεργό απαλό πράσινο με πράσινα γράμματα· το SOS κόκκινο */
+.lmf{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.lmf::-webkit-scrollbar{display:none}
+.lmf .chip{flex:none;margin:0;padding:6px 14px;font-size: calc(14 * var(--u))}
+.lmf .chip.on{background:color-mix(in srgb,#2f6f5e 13%,var(--card));border-color:color-mix(in srgb,#2f6f5e 40%,transparent);color:#2f6f5e;font-weight:600}
+.lmf .chip.lmsos{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 35%,var(--bd))}
+.lmf .chip.lmsos.on{background:color-mix(in srgb,var(--rd) 12%,var(--card));border-color:color-mix(in srgb,var(--rd) 45%,transparent);color:var(--rd)}
+:root[data-theme="dark"] .lmf .chip.on{color:#5fb39a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lmf .chip.on{color:#5fb39a}}
 .lmw{display:grid;grid-template-columns:1fr;gap:10px}
-#lmap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:var(--card);z-index:0}
+/* ο χάρτης γεμίζει την οθόνη ως την κάτω μπάρα */
+#lmap{height:max(320px,calc(100dvh - 340px));border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06);z-index:0}
+.lmap .leaflet-bar{border:0;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.lmap .leaflet-bar a{width:38px;height:38px;line-height:38px;font-size:20px;background:var(--card);color:var(--tx);border-bottom-color:var(--bd)}
+.lmap .leaflet-control-attribution{border-radius:8px 0 0 0;font-size:11px}
 .lmside h3{margin:4px 0}
 .lmleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size: calc(13 * var(--u));color:var(--mu)}
 .lmleg i,.lmdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
@@ -17,6 +37,6 @@
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--tx)}
 @media (min-width:900px) and (min-height:600px) and (orientation:landscape){
   .lmw{grid-template-columns:1fr 300px}
-  #lmap{height:calc(100dvh - 190px)}
+  #lmap{height:calc(100dvh - 210px)}
   .lmside{max-height:calc(100dvh - 190px);overflow:auto}
 }

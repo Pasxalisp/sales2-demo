@@ -14,6 +14,225 @@
 .pcard.shift {
   transition: transform .15s;
 }
+/* Πρόγραμμα ημέρας (js/pages/dayplan.js· εμφάνιση 29/11/2026) */
+.dph {
+  margin-bottom: 2px;
+}
+.dpsub {
+  margin-bottom: 12px;
+}
+.dpq {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--card);
+}
+.dpq span {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: #2f6f5e;
+}
+.dpq svg,
+.dpi svg,
+.dpx svg,
+.dpgo svg {
+  width: 100%;
+  height: 100%;
+}
+.dpq input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.dpc {
+  margin-top: 12px;
+  border: 1px solid var(--bd);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.dphd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bd);
+  font-size: calc(17 * var(--u));
+}
+.dpi {
+  display: inline-flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #2f6f5e;
+}
+.dptot {
+  margin-left: auto;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #2f6f5e 12%, transparent);
+  color: #2f6f5e;
+  font-weight: 600;
+  font-size: calc(14 * var(--u));
+  white-space: nowrap;
+}
+/* η λίστα κυλάει μέσα στην κάρτα, για να φαίνεται πάντα το κουμπί από κάτω */
+.dpl {
+  max-height: max(160px, calc(100dvh - 500px));
+  overflow: auto;
+  padding: 4px 6px 6px;
+}
+.dpr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  padding: 8px 8px;
+  border-radius: 12px;
+  color: var(--tx);
+  font-size: calc(16 * var(--u));
+  cursor: pointer;
+}
+.dpr.on {
+  background: color-mix(in srgb, #2f6f5e 15%, transparent);
+}
+.dpr input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: #2f6f5e;
+}
+.dpnm {
+  flex: 1;
+  min-width: 0;
+}
+.dpn1 {
+  min-width: 36px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #2f6f5e 11%, transparent);
+  text-align: center;
+  font-size: calc(14.5 * var(--u));
+  font-weight: 600;
+}
+.dpx,
+.dpx0 {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+.dpx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 5px;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: var(--mu);
+  transition: transform .15s;
+}
+.dpx svg {
+  pointer-events: none;
+}
+.dpx.op {
+  transform: rotate(90deg);
+}
+.dpr.dpp {
+  margin-left: 26px;
+  font-size: calc(15 * var(--u));
+}
+.dpn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+}
+.dpn label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--tx);
+  font-size: calc(15 * var(--u));
+}
+.dpst {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, #2f6f5e 11%, transparent);
+  color: #2f6f5e;
+  font-size: calc(22 * var(--u));
+  line-height: 1;
+}
+.dpn input {
+  width: 50px;
+  margin: 0;
+  text-align: center;
+  font-size: calc(17 * var(--u));
+}
+.dpgo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 14px;
+  border-radius: 14px;
+  background: #2f6f5e;
+  border-color: #2f6f5e;
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+}
+.dpgo svg {
+  width: 24px;
+  height: 24px;
+}
+/* στενή οθόνη: η «Επιλογή» πάει από κάτω δεξιά, μικρότερα − / + και κουμπί */
+.dphd {
+  flex-wrap: wrap;
+}
+@media (max-width: 370px) {
+  .dpst {
+    width: 34px;
+    height: 36px;
+  }
+  .dpn input {
+    width: 42px;
+  }
+  .dpgo {
+    font-size: calc(15.5 * var(--u));
+  }
+}
+:root[data-theme="dark"] .dpq span,
+:root[data-theme="dark"] .dpi,
+:root[data-theme="dark"] .dptot,
+:root[data-theme="dark"] .dpst {
+  color: #5fb39a;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .dpq span,
+  :root:not([data-theme="light"]) .dpi,
+  :root:not([data-theme="light"]) .dptot,
+  :root:not([data-theme="light"]) .dpst {
+    color: #5fb39a;
+  }
+}
 /* Ανοιχτό πρόγραμμα (εμφάνιση 28/11/2026): τικ · όνομα/διεύθυνση · τζίρος σε πράσινο κουτάκι · ✕ πάνω δεξιά,
    Κλήση/Οδηγίες σε πράσινο περίγραμμα, κάτω από γραμμή «Προτάσεις | Ραντεβού». Οι περιοχές σε πράσινη μπάρα που κλείνει. */
 .pvh {

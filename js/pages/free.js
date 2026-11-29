@@ -60,7 +60,7 @@
         const q = u.nn(XV.q), qk = q ? PL.nameKey(XV.q) : '', lim = new Date(); lim.setDate(lim.getDate() - 60); const L60 = lim.toISOString().slice(0, 10), SOS = S.all('sos'), DL = S.get('deals', 'all') || {};
         let L = custs().filter((c) => (!XV.area || E.areaOf(c) === XV.area) && (!XV.zip || c.zip === XV.zip));
         if (q) L = L.filter((c) => { const n = u.nn(c.name + ' ' + (c.alt || []).join(' ')), qd = q.replace(/\D/g, '') || '#'; return n.includes(q) || PL.nameKey(c.name).includes(qk) || u.nn(c.addr || '').includes(q) || String(c.t1 || '').replace(/\D/g, '').includes(qd) || String(c.t2 || '').replace(/\D/g, '').includes(qd); });
-        const F = { all: ['Όλοι', () => true], tz: ['Με τζίρο', (c) => M.tz(c) > 0], owe: ['Χρωστάνε', (c) => owe(c.i).a >= 1 || owe(c.i).o >= 1], old: ['Δεν τους είδα 2+ μήνες', (c) => { const v = M.lastVisit(c.i); return !v || v < L60; }] };
+        const F = { all: ['Όλοι', () => true], tz: ['Με τζίρο', (c) => M.tz(c) > 0], owe: ['Με υπόλοιπο', (c) => owe(c.i).a >= 1 || owe(c.i).o >= 1], old: ['Δεν τους είδα 2+ μήνες', (c) => { const v = M.lastVisit(c.i); return !v || v < L60; }] };
         $('#xvf').innerHTML = Object.entries(F).map(([k, [l]]) => `<button class="chip${XV.f === k ? ' on' : ''}" data-xvf="${k}">${l}</button>`).join('');
         L = L.filter(F[XV.f][1]);
         const pri = (c) => (SOS[c.i] ? 4 : 0) + (owe(c.i).a >= 1 ? 2 : 0) + ((DL[c.i] && DL[c.i].goal > DL[c.i].ty) ? 1 : 0);

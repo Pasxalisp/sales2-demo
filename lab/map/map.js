@@ -45,13 +45,13 @@
   const KINDS = [
     ['no', 'Δεν ενδιαφέρεται', '#3a6fd8', (c) => M.out(c.i) === 'no'],
     ['sos', '⭐ SOS', '#e0a100', (c) => !!S.get('sos', c.i)],
-    ['owe', 'Χρωστάνε', '#c8463c', (c) => owes(c.i)],
+    ['owe', 'Με υπόλοιπο', '#c8463c', (c) => owes(c.i)],
     ['deal', 'Συμφωνία πίσω', '#7a3fb8', (c) => behind(c.i)],
     ['tz', 'Με τζίρο', '#2f8a63', (c) => M.tz(c) > 0],
     ['zero', 'Χωρίς τζίρο', '#8c968f', () => true],
   ];
   const kindOf = (c) => KINDS.find((k) => k[3](c));
-  const FILTERS = { all: ['Όλοι', () => true], tz: ['Με τζίρο', (c) => M.tz(c) > 0], owe: ['Χρωστάνε', (c) => owes(c.i)], sos: ['SOS', (c) => !!S.get('sos', c.i)],
+  const FILTERS = { all: ['Όλοι', () => true], tz: ['Με τζίρο', (c) => M.tz(c) > 0], owe: ['Με υπόλοιπο', (c) => owes(c.i)], sos: ['SOS', (c) => !!S.get('sos', c.i)],
     old: ['60+ μέρες χωρίς επίσκεψη', (c) => { const v = M.lastVisit(c.i); return M.tz(c) > 0 && (!v || v < m60()); }], deal: ['Συμφωνία πίσω', (c) => behind(c.i)] };
   const st = { f: 'all', mode: 'all', city: '' };   // mode: all | plan | near
 
@@ -69,8 +69,10 @@
     render(el, params) {
       st.mode = params && params.pid ? 'plan' : 'all';   /* από το κουμπί «🗺 Χάρτης» ενός προγράμματος: οι στάσεις του· από το πλακίδιο: όλοι */
       el.classList.add('lmap');
-      el.innerHTML = '<div class="lmh"><h2>🗺 Χάρτης <span class="lmb">δοκιμαστικό</span></h2><select id="lmcity" aria-label="Πόλη"></select></div>' +
-        '<div class="chips lmm" id="lmmode"><button class="chip" data-lmm="all">Όλοι οι πελάτες</button><button class="chip" data-lmm="plan">📋 Το πρόγραμμά μου</button><button class="chip" data-lmm="near">📍 Κοντά μου</button></div>' +
+      /* εμφάνιση 29/11/2026: τίτλος με εικονίδιο, «Όλοι | Το πρόγραμμά μου | Κοντά μου» σαν διακόπτης, φίλτρα σε μικρά κουμπάκια,
+         χάρτης ως την κάτω μπάρα. Τελείες, χρώματα, ομάδες και φίλτρα ίδια. */
+      el.innerHTML = '<div class="lmh"><h2 class="pgh"><span class="pghi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="lmt">Χάρτης<span class="lmb">δοκιμαστικό</span></span></h2><select id="lmcity" aria-label="Πόλη"></select></div>' +
+        '<div class="lmm" id="lmmode" role="group" aria-label="Ποιους δείχνει"><button data-lmm="all">Όλοι οι πελάτες</button><button data-lmm="plan">Το πρόγραμμά μου</button><button data-lmm="near">Κοντά μου</button></div>' +
         '<div class="chips lmf" id="lmf"></div><div class="lmw"><div id="lmap"><p class="mu" style="padding:16px">Φορτώνω τον χάρτη…</p></div><div class="lmside" id="lmside"></div></div><div class="lmleg" id="lmleg"></div>';
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
@@ -81,7 +83,7 @@
       const items = () => M.clients().filter((c) => M.out(c.i) !== 'closed').map((c) => ({ c, p: pos(c) })).filter((x) => x.p);
       const popup = (c, p, n) => { const g = M.gold(c), v = M.lastVisit(c.i), b = +((S.get('balances', c.i) || {}).amount || 0), h = PL.call.mapUrl(c);
         return `<div class="lmpop"><b>${n ? n + '. ' : ''}${esc(c.name)}</b><div class="mu">${esc(c.addr || '')}${c.addr ? ', ' : ''}${esc(c.city)}</div>` +
-          `<div>${g ? 'Goldwell φέτος ' + money(g[1]) : 'Χωρίς τζίρο'}${b >= 1 ? ` · <span class="dn">χρωστάει ${money(b)}</span>` : ''}</div><div class="mu">${v ? 'Τελευταία επίσκεψη ' + esc(u.fd(v)) : 'Καμία επίσκεψη'}${p[2] ? '' : ' · θέση κατά προσέγγιση'}</div>` +
+          `<div>${g ? 'Goldwell φέτος ' + money(g[1]) : 'Χωρίς τζίρο'}${b >= 1 ? ` · <span class="dn">υπόλοιπο ${money(b)}</span>` : ''}</div><div class="mu">${v ? 'Τελευταία επίσκεψη ' + esc(u.fd(v)) : 'Καμία επίσκεψη'}${p[2] ? '' : ' · θέση κατά προσέγγιση'}</div>` +
           `<div class="lmpb"><button data-lmo="${esc(c.i)}">Καρτέλα</button>${h ? `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener">Οδηγίες</a>` : ''}</div></div>`; };
       const dot = (L, x, n) => { const k = kindOf(x.c);
         if (n) return L.marker([x.p[0], x.p[1]], { icon: L.divIcon({ className: 'lmn', html: `<span style="background:${k[2]}">${n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) });
@@ -90,9 +92,9 @@
       function paint() {
         if (!alive) return;
         /* επιλογές: φαίνονται και πριν φορτώσει ο χάρτης */
-        el.querySelectorAll('[data-lmm]').forEach((b) => b.classList.toggle('on', b.dataset.lmm === st.mode));
+        el.querySelectorAll('[data-lmm]').forEach((b) => { b.classList.toggle('on', b.dataset.lmm === st.mode); b.setAttribute('aria-pressed', b.dataset.lmm === st.mode); });
         $('#lmf').style.display = st.mode === 'all' ? '' : 'none';
-        $('#lmf').innerHTML = Object.entries(FILTERS).map(([k, [l]]) => `<button class="chip${st.f === k ? ' on' : ''}" data-lmf="${k}">${l}</button>`).join('');
+        $('#lmf').innerHTML = Object.entries(FILTERS).map(([k, [l]]) => `<button class="chip${st.f === k ? ' on' : ''}${k === 'sos' ? ' lmsos' : ''}" data-lmf="${k}">${l}</button>`).join('');
         const all = items(), cities = [...new Set(all.map((x) => x.c.city))].sort((a, b) => a.localeCompare(b, 'el'));
         $('#lmcity').innerHTML = '<option value="">Όλες οι περιοχές</option>' + cities.map((c) => `<option${c === st.city ? ' selected' : ''}>${esc(c)}</option>`).join('');
         if (!map) return;
