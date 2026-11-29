@@ -81,6 +81,8 @@
 
     /* χωρίς το δικαίωμα του είδους (K.edit) μόνο βλέπει: χωρίς νέο, αλλαγές, προσθήκη/αφαίρεση πελατών, κατάσταση */
     const ro = () => !PL.can(K.edit);
+    /* καμπάνια χωρίς δικαίωμα (τεχνικός): μόνο τα στοιχεία της, χωρίς μετρητή και λίστα πελατών (29/11) */
+    const noCust = () => !K.ppl && ro();
     const nova = () => (ro() || !K.mayCreate() ? null : PL.menu(K.title, [{ e: K.mEmoji || K.ic(), label: K.newL, d: '', fn: () => {
       while (PL.nav.current().id !== K.list && PL.nav.depth() > 1) PL.nav.back();
       if (PL.nav.current().id !== K.list) PL.nav.push(K.list);
@@ -101,7 +103,7 @@
         if (ro() || !K.mayCreate()) $('#' + p + 'open').outerHTML = ro() || !K.maker ? '' : `<p class="mu acmk">${esc(K.maker())}</p>`;
         COLS.forEach((c) => S.use(c));
         const row = ([id, x]) => { const n = members(x).length, sb = K.sub(x), tl = tally(x), sm = sumTxt(x);
-          return `<div class="card" data-${K.row}="${esc(id)}"><div class="row"><span class="nm">${K.ic()} ${esc(x.title || '')}</span><span class="tz">${K.ppl ? (n ? 'δικοί σου ' + n : '') : pel(n)}</span></div><div class="mu">📅 ${esc(K.when(x))}${sb ? ' · ' + esc(sb) : ''}</div>${tl ? `<div class="mu">${tl}</div>` : ''}${sm ? `<div class="mu">${sm}</div>` : ''}</div>`; };
+          return `<div class="card" data-${K.row}="${esc(id)}"><div class="row"><span class="nm">${K.ic()} ${esc(x.title || '')}</span><span class="tz">${K.ppl ? (n ? 'δικοί σου ' + n : '') : noCust() ? '' : pel(n)}</span></div><div class="mu">📅 ${esc(K.when(x))}${sb ? ' · ' + esc(sb) : ''}</div>${tl ? `<div class="mu">${tl}</div>` : ''}${sm ? `<div class="mu">${sm}</div>` : ''}</div>`; };
         const paint = () => {
           const L = Object.entries(all()).sort((a, b) => String(K.key(a[1])).localeCompare(String(K.key(b[1]))) || String(a[1].title).localeCompare(String(b[1].title), 'el'));
           const on = L.filter(([, x]) => K.on(x)), off = L.filter(([, x]) => !K.on(x)).reverse();
@@ -144,14 +146,14 @@
           const x = all()[id]; if (!x) { if (!gone) { gone = true; PL.nav.back(); } return; }
           const n = members(x).length, tl = tally(x);
           $('#' + p + 'h').innerHTML = K.ic() + ' ' + esc(x.title || '');
-          $('#' + p + 'i').innerHTML = `<div>📅 ${esc(K.when(x))}${K.on(x) ? '' : ' · <b>ολοκληρώθηκε</b>'}</div>${K.info(x).map((l) => `<div style="margin-top:4px">${esc(l)}</div>`).join('')}${x.notes ? `<div style="margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>` : ''}<div style="margin-top:4px;font-weight:600">${K.ppl ? 'Δικοί σου: ' : ''}${pel(n)}${tl ? ' · ' + tl : ''}</div>${sumTxt(x) ? `<div style="margin-top:4px">${sumTxt(x)}</div>` : ''}`;
+          $('#' + p + 'i').innerHTML = `<div>📅 ${esc(K.when(x))}${K.on(x) ? '' : ' · <b>ολοκληρώθηκε</b>'}</div>${K.info(x).map((l) => `<div style="margin-top:4px">${esc(l)}</div>`).join('')}${x.notes ? `<div style="margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>` : ''}${noCust() ? '' : `<div style="margin-top:4px;font-weight:600">${K.ppl ? 'Δικοί σου: ' : ''}${pel(n)}${tl ? ' · ' + tl : ''}</div>`}${sumTxt(x) ? `<div style="margin-top:4px">${sumTxt(x)}</div>` : ''}`;
           if (MK && !$('#' + p + 'edit').open) { $('#' + pe + 't').value = x.title || ''; K.fields.forEach((f) => { $('#' + pe + f.id).value = x[f.k] || ''; }); $('#' + pe + 'n').value = x.notes || ''; }
           const L = members(x).map(([i, s]) => [M.byId(i), s]).sort((a, b) => String(a[0].city).localeCompare(String(b[0].city), 'el') || String(a[0].name).localeCompare(String(b[0].name), 'el'));
           /* κατάσταση: μικρά κουμπιά σε μία σειρά· το τρέχον χρωματισμένο */
           const seg = (c, s) => '<div class="acseg">' + K.ST.map(([k, e, l]) => `<button data-${p}st="${esc(c.i)}" data-v="${k}" class="${s === k ? 'on' : ''}" aria-pressed="${s === k}"><span>${e}</span>${l}</button>`).join('') + '</div>';
           const card = ([c, s]) => { const tel = PL.call.first(c); return `<div class="card" style="cursor:default"><div class="row"><span class="nm acnm" data-open="${esc(c.i)}">${PL.prospects.tag(c)}${esc(c.name)} <span class="mu">›</span></span>${RO ? '' : `<button data-${p}rm="${esc(c.i)}" aria-label="Αφαίρεση" style="padding:2px 10px">✕</button>`}</div><div class="mu">${esc(c.addr || '')}${tel ? ` · ${PL.call.btn(tel, c.name, true)}` : ''}</div>${RO ? '' : seg(c, s)}${K.ppl && !RO ? pplBox(x, c.i) : K.ppl ? `<div class="mu">👥 ${ppl(x, c.i)}</div>` : ''}</div>`; };
           const sec = ([k]) => { const arr = L.filter(([, s]) => s === k); let cc = ''; return arr.length ? `<h3 style="margin-top:16px">${stTxt(k)} (${arr.length})</h3>` + arr.map((r) => { const hd = r[0].city !== cc ? (cc = r[0].city, `<div class="mu" style="font-weight:600;margin:8px 0 2px">${esc(cc)}</div>`) : ''; return hd + card(r); }).join('') : ''; };
-          $('#' + p + 'dl').innerHTML = L.length ? K.ST.map(sec).join('') : '<p class="mu">Κανένας πελάτης ακόμα.</p>';
+          $('#' + p + 'dl').innerHTML = noCust() ? '' : L.length ? K.ST.map(sec).join('') : '<p class="mu">Κανένας πελάτης ακόμα.</p>';
           /* δηλώσεις των άλλων πωλητών: όνομα, άτομα, πωλητής (πλήρη: + πόλη, τηλέφωνο, κατάσταση) */
           const O = x.others || [];
           $('#' + p + 'ot').innerHTML = !O.length ? '' : `<h3 style="margin-top:18px">Από άλλους πωλητές (${O.length})</h3>` + O.map((o) => `<div class="acoth"><div class="row"><b>${esc(o.name)}</b><span class="tz">👥 ${+o.n || 1}</span></div>` +

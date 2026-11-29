@@ -3,7 +3,7 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, nn = u.nn;
   const st = (PL.clientsState = PL.clientsState || { q: '', city: '', onlyT: false, yf: '', open: false, out: false });
-  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'brands', 'cats', 'xout'];
+  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'brands', 'cats', 'xout', 'treq'];   // treq: οι κατηγορίες του τεχνικού έρχονται από τα αιτήματα
 
   const HEAD = `<header>
 <div class="row hmr"><h1 id="hm">Πελατολόγιο</h1>
@@ -59,10 +59,12 @@
         const CAT = M.catAll(), IC = (n) => `<span class="cci-i">${PL.icon[n]}</span>`;
         const trend = (id) => { const d = CAT[id] || {}, o = {}; M.CATN.forEach((k) => { if (!Array.isArray(d[k])) return; const [a, b, f] = d[k].map((x) => +x || 0), l = M.CATL[k] || k;
           o[l] = a > 0 && f >= M.WORKED && b <= 0 ? 'lost' : a < M.WORKED ? (b >= M.WORKED ? 'new' : '') : b > a * 1.05 ? 'up' : b < a * 0.95 ? 'dn' : ''; }); return o; };
+        /* τεχνικός (χωρίς ποσά): «σταμάτησε» = δούλευε πέρσι, όχι φέτος, κατά το αίτημα */
+        const TS = PL.treq.on() && PL.treq.techSide(), lost = (id) => { const o = {}; Object.entries(PL.treq.cats(id)).forEach(([k, v]) => { if (v && !+v[0] && +v[1]) o[k] = 'lost'; }); return o; };
         const chip = (l, k) => `<span class="lch${k ? ' ' + k : ''}">${k === 'lost' ? '✕ ' : ''}${esc(l)}${k === 'lost' ? ' · σταμάτησε' : k === 'new' ? ' · νέο' : ''}</span>`;
         $('#list').innerHTML = L.map((c) => {
           const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = tz.get(c.i);
-          const g = MON ? trend(c.i) : {}, chips = [...new Set(w.concat(Object.keys(g).filter((l) => g[l] === 'lost')))].map((l) => chip(l, g[l])).join('');
+          const g = MON ? trend(c.i) : TS ? lost(c.i) : {}, chips = [...new Set(w.concat(Object.keys(g).filter((l) => g[l] === 'lost')))].map((l) => chip(l, g[l])).join('');
           return `<div class="card ccd" data-id="${esc(c.i)}"><div class="ccr"><div class="ccl"><div class="nm">${TECH[c.i] ? `<span class="ti">${PL.icon.tech16}</span> ` : ''}${PL.prospects.tag(c)}${esc(c.name)}</div>` +
             `<div class="cci">${IC('pin')}${esc(c.city)}</div></div>` +
             `<div class="ccv">${z > 0 ? `<span class="tz">${money(z)}</span>` : ''}${y ? `<span class="ypill ${y.cls}">${esc(y.txt)}</span>` : ''}</div>` +

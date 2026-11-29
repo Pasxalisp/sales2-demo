@@ -1,7 +1,7 @@
 /* «Ενέργειες»: αρχική με τρεις κάρτες (Επίσκεψη τεχνικού, Σεμινάρια, Καμπάνιες), και η λίστα «Τεχνική υποστήριξη» (πελάτες που χρειάζονται τεχνικό).
    Με λογαριασμούς (27/11/2026, js/treq.js): πάνω-πάνω ο συνεργαζόμενος τεχνικός (χωρίς αυτόν δεν μπαίνει πελάτης)· ο πωλητής γράφει
    σημείωμα και πατά «Ολοκληρώθηκε – Στείλε στον τεχνικό» → αίτημα στον τεχνικό· στη λίστα φαίνονται τα βήματα και η αναφορά.
-   Ο τεχνικός έχει εδώ μόνο «Αιτήματα» και «Σεμινάρια».
+   Ο τεχνικός έχει εδώ «Σεμινάρια» και «Καμπάνιες» (μόνο να τις βλέπει)· τα «Αιτήματα» του είναι στην κάτω μπάρα (29/11).
    Τάμπλετ: στη λίστα, δεξιά το φύλλο τεχνικού (techreq.js) ή, χωρίς πάτημα, οι πελάτες ανά πόλη. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, db = () => PL.adapter.db;
@@ -20,19 +20,18 @@
 <button class="hubk" id="hubc"><span class="hubi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span class="hubx"><b>Καμπάνιες</b><span class="mu">Προσφορές της εταιρείας και ποιοι πελάτες ενδιαφέρονται</span></span><span class="hubn" id="hubcc"></span>${chev}</button>`;
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
-      const TR = PL.treq, tech = !PL.can('techlist');
-      /* τεχνικός: «Αιτήματα» στη θέση της λίστας, χωρίς καμπάνιες */
-      if (tech) { $('#hubt b').textContent = 'Αιτήματα'; $('#hubt .mu').textContent = 'Οι επισκέψεις που σου έστειλαν οι πωλητές'; $('#hubc').remove(); }
+      const tech = !PL.can('techlist');
+      /* τεχνικός: χωρίς «Επίσκεψη τεχνικού» (τα αιτήματά του είναι στην κάτω μπάρα)· οι καμπάνιες μόνο για να τις ξέρει */
+      if (tech) { $('#hubt').remove(); $('#hubc .mu').textContent = 'Προσφορές της εταιρείας που τρέχουν τώρα'; }
       const paint = () => {
-        if (tech) { $('#hubtc').textContent = TR.list().filter(([, r]) => TR.open(r)).length; $('#hubsc').textContent = PL.actions.seminar.active(); return; }
-        $('#hubtc').textContent = Object.keys(S.all('tech')).filter((id) => M.byId(id)).length;
+        if (!tech) $('#hubtc').textContent = Object.keys(S.all('tech')).filter((id) => M.byId(id)).length;
         $('#hubsc').textContent = PL.actions.seminar.active();
         $('#hubcc').textContent = PL.actions.campaign.active();
       };
       paint();
-      $('#hubt').onclick = () => PL.nav.push(tech ? 'treqs' : 'techlist');
+      if (!tech) $('#hubt').onclick = () => PL.nav.push('techlist');
       $('#hubs').onclick = () => PL.nav.push('semlist');
-      if (!tech) $('#hubc').onclick = () => PL.nav.push('camplist');
+      $('#hubc').onclick = () => PL.nav.push('camplist');
       const offs = COLS.map((c) => S.on(c, paint));
       return () => offs.forEach((f) => f());
     },

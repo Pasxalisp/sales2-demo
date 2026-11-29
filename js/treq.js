@@ -55,6 +55,10 @@
     /* το τελευταίο αίτημα ενός πελάτη (για τη λίστα του πωλητή και την καρτέλα) */
     ofClient: (cid) => PL.treq.list().filter(([, r]) => r.cid === cid),
     open: (r) => !!r && r.st !== 'done' && r.st !== 'cancel',
+    /* κατηγορίες πελάτη από το πιο πρόσφατο αίτημα ({όνομα: [φέτος, πέρσι]}, 1 = δουλεύει)· ο τεχνικός δεν έχει άλλα στοιχεία (29/11) */
+    cats(cid) { const L = PL.treq.ofClient(cid).map(([, r]) => r).sort((a, b) => ((b.sent || '') > (a.sent || '') ? 1 : -1)); return (L[0] && L[0].c && L[0].c.cats) || {}; },
+    /* όσες δουλεύει φέτος (ανάβουν στο «Δουλεύει ήδη» και στο Πελατολόγιο του τεχνικού) */
+    worked: (cid) => Object.entries(PL.treq.cats(cid)).filter(([, v]) => v && +v[0]).map(([k]) => k),
     /* μία φράση για την κατάσταση: «📅 Τρι 2/12, 11:00», «Αναβολή», «✓ 24/11» */
     label(r) {
       if (!r) return '';
@@ -115,11 +119,11 @@
     fresh() { const my = me(); if (!my) return []; const s = PL.treq.seen(); return PL.treq.list().filter(([, r]) => r.by && r.by !== my.id && (r.upd || '') > s); },
     /* σήμα στη μπάρα: τεχνικός και υπεύθυνος τεχνικών στα «Αιτήματα», πωλητής στις «Ενέργειες» */
     badge() { if (!PL.treq.on()) return; PL.bar.setBadge(PL.treq.fresh().length, PL.treq.techSide() ? 'treqs' : 'tech'); },
-    /* ρυθμίσεις ειδοποιήσεων (settings/tnotify· τις χρησιμοποιεί και η αποστολή στο κινητό με βάση) */
-    /* ρυθμίσεις ειδοποιήσεων (settings/tnotify· διακόπτες στις Ρυθμίσεις → Ειδοποιήσεις· τις χρησιμοποιεί και η αποστολή στο κινητό με βάση)·
-       «πλησιάζει ραντεβού (1 ώρα πριν)» για τον τεχνικό: με τη βάση (απόφαση 28/11) */
+    /* ρυθμίσεις ειδοποιήσεων (settings/tnotify· διακόπτες στις Ρυθμίσεις → Ειδοποιήσεις). Με τη βάση έρχονται και με κλειστή εφαρμογή
+       (σκανδάλη treqs_notify, 29/11): τεχνικός new και soon (1 ώρα πριν από το ραντεβού), πωλητής appt και done. Κανόνας Πασχάλη:
+       κάθε ειδοποίηση που ζητά μπαίνει εδώ με δικό της διακόπτη. */
     NOTIFY: { sales: [['acc', 'Αποδέχτηκε'], ['appt', 'Έκλεισε ραντεβού'], ['post', 'Ανέβαλε'], ['done', 'Ολοκλήρωσε (με την αναφορά)']],
-      tech: [['new', 'Νέο αίτημα για μένα'], ['cancel', 'Ο πωλητής ακύρωσε αίτημα']],
+      tech: [['new', 'Νέο αίτημα για μένα'], ['soon', '1 ώρα πριν από το ραντεβού'], ['cancel', 'Ο πωλητής ακύρωσε αίτημα']],
       lead: [['new', 'Νέο αίτημα'], ['appt', 'Κλείστηκε ραντεβού'], ['post', 'Αναβολή'], ['done', 'Ολοκλήρωση (με την αναφορά)'], ['cancel', 'Ακύρωση αιτήματος']] },
     notifyKind: () => (PL.treq.isLead() ? 'lead' : PL.treq.isTech() ? 'tech' : 'sales'),
     notifyOn: (k) => { const s = S.get('settings', 'tnotify') || {}; return s[k] !== false; },
@@ -145,6 +149,10 @@
         told = top[1].upd || ''; PL.dlg.toast(PL.treq.say(top[1]) + (L.length > 1 ? ' (+' + (L.length - 1) + ')' : ''));
       };
       tell(); S.on('treq', tell);
+      /* πάτημα σε ειδοποίηση (db.html?treq=…): ανοίγει το αίτημα· με ανοιχτή εφαρμογή το λέει το sw.js με μήνυμα */
+      const open = (href) => { const id = new URL(href, location.href).searchParams.get('treq'); if (id && PL.treq.get(id)) PL.nav.push('treq', { id }); };
+      if (/[?&]treq=/.test(location.search)) { open(location.href); history.replaceState(null, '', location.pathname + location.hash); }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (ev) => { if (ev.data && ev.data.pl === 'open') open(ev.data.url); });
     });
   }
   PL.bus.on('started', watch);

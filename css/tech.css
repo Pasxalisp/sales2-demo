@@ -102,8 +102,8 @@
   color: var(--mu);
 }
 .trp.ap {
-  background: var(--techbg);
-  color: var(--tech);
+  background: color-mix(in srgb, #b08412 16%, transparent);
+  color: #8a6508;
 }
 .trp.pp {
   background: color-mix(in srgb, #e3861a 15%, transparent);
@@ -134,7 +134,7 @@
   margin-top: 6px;
   font-size: calc(13.5 * var(--u));
 }
-.trap svg, .trappt svg, .trnote > svg, .trrep > svg, .trcity summary svg, .trdone summary svg, .trlog summary svg {
+.trap svg, .trappt svg, .trnote > svg, .trrep > svg, .trcity summary svg, .trlog summary svg {
   flex: none;
   width: 18px;
   height: 18px;
@@ -245,14 +245,16 @@
   color: var(--tx);
   font-weight: 700;
 }
-/* λίστα «Αιτήματα»: κουτάκια με αριθμούς, ομάδες, κάρτες */
+/* λίστα «Αιτήματα»: καρτέλες ανά στάδιο, η καθεμιά με το χρώμα της (Νέα πράσινο · Ραντεβού χρυσό · Σε αναμονή πορτοκαλί ·
+   Ολοκληρωμένα γκρι). Η επιλεγμένη γεμάτη, οι άλλες απαλές. */
 .trcnts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
 }
 .trcnt {
+  --sc: #2f6f5e;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -260,10 +262,15 @@
   padding: 8px 4px;
   border-radius: 12px;
   min-height: 0;
+  background: color-mix(in srgb, var(--sc) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--sc) 30%, transparent);
+  color: var(--sc);
 }
+.trcnt.t-appt { --sc: #b08412; }
+.trcnt.t-wait { --sc: #c06a12; }
+.trcnt.t-done { --sc: #6b7280; }
 .trcnt span {
   font-size: calc(11.5 * var(--u));
-  color: var(--mu);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -273,24 +280,17 @@
   font-size: calc(19 * var(--u));
 }
 .trcnt.on {
-  background: #2f6f5e;
-  border-color: #2f6f5e;
+  background: var(--sc);
+  border-color: var(--sc);
   color: #fff;
 }
-.trcnt.on span {
-  color: rgba(255,255,255,.85);
+.trempty {
+  text-align: center;
+  padding: 18px 0;
 }
-.trcnt:disabled {
-  opacity: 1;
-}
-.trcnt:disabled b {
-  color: var(--mu);
-}
-.trg {
-  font-size: calc(15 * var(--u));
-  font-weight: 700;
-  margin: 18px 0 8px;
-  scroll-margin-top: 70px;
+.trnote30 {
+  margin: 0 0 8px;
+  font-size: calc(12.5 * var(--u));
 }
 .trcd {
   border-radius: 16px;
@@ -326,10 +326,10 @@
   width: 18px;
   height: 18px;
 }
-.trcity, .trdone {
+.trcity {
   margin: 0 0 8px;
 }
-.trcity summary, .trdone summary {
+.trcity summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -341,10 +341,10 @@
   list-style: none;
   font-size: calc(14.5 * var(--u));
 }
-.trcity summary::-webkit-details-marker, .trdone summary::-webkit-details-marker, .trlog summary::-webkit-details-marker {
+.trcity summary::-webkit-details-marker, .trlog summary::-webkit-details-marker {
   display: none;
 }
-.trcity summary::after, .trdone summary::after, .trlog summary::after {
+.trcity summary::after, .trlog summary::after {
   content: '';
   margin-left: auto;
   width: 8px;
@@ -354,18 +354,14 @@
   transform: rotate(45deg);
   transition: transform .15s;
 }
-.trcity[open] summary::after, .trdone[open] summary::after, .trlog[open] summary::after {
+.trcity[open] summary::after, .trlog[open] summary::after {
   transform: rotate(-135deg);
 }
-.trcity summary svg, .trdone summary svg {
+.trcity summary svg {
   color: var(--ac);
 }
-.trcity[open] > summary, .trdone[open] > summary {
+.trcity[open] > summary {
   margin-bottom: 8px;
-}
-.trdone {
-  margin-top: 18px;
-  scroll-margin-top: 70px;
 }
 /* αίτημα: ποιος, ραντεβού, ενέργειες */
 .trwho {

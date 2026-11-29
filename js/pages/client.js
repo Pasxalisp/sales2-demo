@@ -214,6 +214,7 @@
             try { await db().remove('notes/' + id); } catch (e) { /* δεν υπήρχε */ }
             await db().remove('prospects/' + id); closeAfter();
           }
+          else if (t.dataset.w && PL.treq.on() && PL.treq.techSide() && PL.treq.worked(id).includes(t.dataset.w)) D.toast('Το δουλεύει κατά τα στοιχεία της εταιρείας');
           else if (t.dataset.w) { const w = t.dataset.w; await PL.notes.update(id, (d) => { const k = d.works.indexOf(w); k >= 0 ? d.works.splice(k, 1) : d.works.push(w); }); }
           else if (t.dataset.p) {
             const f = $('#fp'), a = f.value.split(',').map((s) => s.trim()).filter(Boolean);

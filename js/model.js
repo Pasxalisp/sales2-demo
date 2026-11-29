@@ -58,7 +58,9 @@
     M.dd = (y) => { const d = y.ty - y.ly; return (d >= 0 ? '+' : '−') + u.money(Math.abs(d)); };
 
     M.entries = (id) => (S().get('notes', id) || {}).entries || [];
-    M.works = (id) => [...new Set(((S().get('notes', id) || {}).works || []).map((w) => (w === 'Bond pro' ? 'Subbrand' : w)))];
+    /* «Δουλεύει ήδη»: ό,τι σημείωσε ο ίδιος· στον τεχνικό και όσες δουλεύει φέτος κατά το αίτημα (στοιχεία εταιρείας, 29/11) */
+    M.works = (id) => { const own = ((S().get('notes', id) || {}).works || []).map((w) => (w === 'Bond pro' ? 'Subbrand' : w)), T = PL.treq;
+      return [...new Set(T && T.on() && T.techSide() ? own.concat(T.worked(id)) : own)]; };
     M.nextOf = (id) => { const e = M.entries(id).find((x) => x.next); return e ? e.next : ''; };
 
     /* Συμφωνία: πρόοδος και ρυθμός. */

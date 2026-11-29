@@ -167,6 +167,8 @@
     treqMine(u.id).sort((a, b) => ((a[1].sent || '') < (b[1].sent || '') ? -1 : 1)).forEach(([rid, r]) => { out['treq/' + rid] = r; cids.set(r.cid, r); });
     cids.forEach((r, cid) => { out['clients/' + cid] = techClient(cid, r); const n = SEED['tnseed/' + u.id + '_' + cid]; if (n) out['notes/' + cid] = n; });
     Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(u.id, x, semMine(u.id)); });
+    /* καμπάνιες της εταιρείας: ο τεχνικός τις βλέπει (τίτλος, λήξη, προϊόντα, όροι) χωρίς τους πελάτες των πωλητών (29/11) */
+    Object.entries(SEED).forEach(([p, d]) => { if (col(p) === 'campaigns') out[p] = Object.assign({}, d, { cust: {} }); });
     if (SEED['settings/card']) out['settings/card'] = Object.assign({}, SEED['settings/card'], { name: u.name, email: u.email, title: ROLES[u.role] });
     return out;
   }

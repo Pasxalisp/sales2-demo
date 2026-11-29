@@ -6,7 +6,7 @@
   const NAV = { hc2: 'clients', hp: 'plan', hbal: 'balances', htech: 'tech', hwb: 'products', hdl: 'deals', htr: 'treqs' };
   /* πλακίδια ανά ρόλο (PL.can): ο τεχνικός δεν έχει Πρόγραμμα, Προϊόντα, Συμφωνίες· στη θέση των Υπολοίπων «Αιτήματα» */
   const OFF = { hp: 'plans', hwb: 'products', hdl: 'deals' };
-  const TREQ = '<button id="htr" class="tl"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--ac)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Αιτήματα</span><span class="ts" id="htrs"></span></button>';
+  const TREQ = '<button id="htr" class="tl"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--ac)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 13.5h4l2.5 3h4l2.5-3h4"/></svg><span>Αιτήματα</span><span class="ts" id="htrs"></span></button>';
 
   PL.register('home', {
     title: 'Αρχική',
@@ -49,9 +49,9 @@
       };
       const setBits = () => {
         /* Ενέργειες: 🔧 τεχνικός · 🎓 ενεργά σεμινάρια · % ενεργές καμπάνιες (μία γραμμή, χωράει και στο μικρό πλακίδιο) */
-        if (!PL.can('money')) {   /* τεχνικός: ανοιχτά αιτήματα και σεμινάρια */
+        if (!PL.can('money')) {   /* τεχνικός: ανοιχτά αιτήματα· στις Ενέργειες σεμινάρια και καμπάνιες */
           if (S.loaded('treq')) { const n = PL.treq.list().filter(([, r]) => PL.treq.open(r)).length; $('#htrs').textContent = n ? n + (n === 1 ? ' ανοιχτό' : ' ανοιχτά') : 'Κανένα ανοιχτό'; }
-          if (S.loaded('seminars')) $('#htc').textContent = '🎓 ' + PL.actions.seminar.active() + ' σεμινάρια';
+          if (S.loaded('seminars') && S.loaded('campaigns')) $('#htc').innerHTML = '🎓 ' + PL.actions.seminar.active() + ' · ' + PL.pct + ' ' + PL.actions.campaign.active();
           return;
         }
         if (S.loaded('tech') && S.loaded('seminars') && S.loaded('campaigns')) $('#htc').innerHTML = '🔧 ' + Object.keys(S.all('tech')).filter((id) => M.byId(id)).length + ' · 🎓 ' + PL.actions.seminar.active() + ' · ' + PL.pct + ' ' + PL.actions.campaign.active();
