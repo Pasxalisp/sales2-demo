@@ -84,7 +84,7 @@
   const MAPS = new Set(['deals/all', 'cats/all', 'brands/all']);
   const PERSONAL = new Set(['month', 'extra', 'route', 'wish', 'pdrafts']);   // του αρχικού χρήστη των ψεύτικων δεδομένων
   const SERVER = new Set(['users', 'teams', 'usage']);                          // μόνο μέσω της «org» παρακάτω
-  const FIRST = (table('users').find((x) => x.admin) || {}).id;                 // σε αυτόν ανήκουν τα προσωπικά έγγραφα του σπόρου
+  const FIRST = (table('users').find((x) => x.main) || table('users').find((x) => x.admin) || {}).id;   // σε αυτόν ανήκουν τα προσωπικά έγγραφα του σπόρου (main, 30/11)
   const SHARED = new Set(['treq', 'seminars']);                                 // κοινά (στο '<key>:shared')
   const TECH_FIELDS = ['st', 'appt', 'rep'], META = ['log', 'upd', 'by'];     // ό,τι αλλάζει ο τεχνικός σε ένα αίτημα· και πάντα το ίχνος της αλλαγής
   const shared = () => ls.get(NS + ':shared') || {};
@@ -350,7 +350,7 @@
     },
     resetUsers: () => { const o = orgDoc(); delete o.users; ls.set(NS + ':org', o); location.reload(); },
     /* ---- είσοδος (όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό «demo») ---- */
-    quick: () => ['u3', 'u2', 'u1', FIRST, 'u14', 'u16'].map(user).filter((x) => x && x.active),
+    quick: () => ['u3', 'u2', 'u1', (users().find((x) => x.admin) || {}).id, 'u14', 'u16'].map(user).filter((x) => x && x.active),   // 4ος: ο λογαριασμός Διαχειριστή (χωριστός από 30/11)
     hint: 'Όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό <b>demo</b>.',
     check: (email, pass) => { const x = users().find((z) => z.email.toLowerCase() === String(email).trim().toLowerCase()); return x && x.active && pass === PASS ? x : null; },
     login: (uid) => { ls.set(NS + ':session', uid); location.reload(); },

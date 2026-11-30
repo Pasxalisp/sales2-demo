@@ -26,6 +26,8 @@
   const DB = /(^|\/)db(\.html|-)/.test(location.pathname);
   const LINK = { admin: DB ? 'db-diaxeirisi.html' : 'diaxeirisi.html', app: DB ? 'db.html' : './' };
   PL.adminLink = LINK;
+  /* μόλις μπήκε από την εφαρμογή λογαριασμός μόνο για Διαχείριση (lab/team/team.js): κατευθείαν στη Διαχείριση */
+  if (!APP && me.admin) { let g = null; try { g = sessionStorage.getItem('pl.goadm'); sessionStorage.removeItem('pl.goadm'); } catch (e) { /* τίποτα */ } if (g) { location.replace(LINK.admin); return; } }
   const u = PL.u, esc = u.esc, TF = PL.teamFigures;
   const ROOM = matchMedia('(min-width: 760px)');   // τάμπλετ (όρθιο ή πλάγιο) και υπολογιστής
   /* τι δείχνει η Διαχείριση: από τα δικαιώματα του συνδεδεμένου (πίνακας ρόλων, js/perms.js· 29/11/2026) */

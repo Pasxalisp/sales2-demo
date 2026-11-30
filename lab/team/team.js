@@ -535,8 +535,13 @@
   const kv = (st, k, v) => { try { if (v === undefined) return st.getItem(k); st.setItem(k, v); } catch (e) { /* ιδιωτική περιήγηση */ } return null; };
   if (me && !O.busy && kv(localStorage, STAY) === '0' && !kv(sessionStorage, ALIVE)) { O.logout(); return; }
   /* στη Διαχείριση (window.PL_ADMINAPP) η είσοδος δεν αλλάζει το «Πάντα συνδεδεμένος» της εφαρμογής και ξεκλειδώνει αμέσως (lab/admin/lock.js) */
-  const enter = (id, stay) => {
-    if (window.PL_ADMINAPP) kv(sessionStorage, 'pl.admok', String(Date.now())); else kv(localStorage, STAY, stay ? '1' : '0');
+  /* λογαριασμός μόνο για Διαχείριση (διαχειριστής χωρίς δουλειά στην εφαρμογή, π.χ. «Διαχειριστής», 30/11): από την εφαρμογή
+     πηγαίνει κατευθείαν στη Διαχείριση, ξεκλείδωτη αφού μόλις έβαλε κωδικό (lab/admin/admin.js, pl.goadm) */
+  const mx = () => { try { return (O.rolePerms && O.rolePerms.matrix()) || {}; } catch (e) { return {}; } };
+  const adminOnly = (x) => !!(x && x.admin && window.PL_PERMS && ['cl', 'nt', 'trv', 'bal'].every((k) => PL_PERMS.lvl(mx(), Object.assign({}, x, { admin: false }), k) === 0));
+  const enter = (id, stay, x) => {
+    if (window.PL_ADMINAPP || adminOnly(x)) kv(sessionStorage, 'pl.admok', String(Date.now())); else kv(localStorage, STAY, stay ? '1' : '0');
+    if (!window.PL_ADMINAPP && adminOnly(x)) kv(sessionStorage, 'pl.goadm', '1');
     kv(sessionStorage, ALIVE, '1'); O.login(id);
   };
 
@@ -565,10 +570,10 @@
       const go = o.querySelector('#tmgo'), err = o.querySelector('#tmerr'); go.disabled = true; err.textContent = '';
       let x = null; try { x = await O.check(o.querySelector('#tme').value, o.querySelector('#tmpw').value); } catch (e) { x = null; }
       go.disabled = false;
-      if (x && x.id) enter(x.id, o.querySelector('#tmstay').checked); else err.textContent = (x && x.error) || 'Λάθος email ή κωδικός.';   // με βάση: το μήνυμα του server (π.χ. κλειδωμένος)
+      if (x && x.id) enter(x.id, o.querySelector('#tmstay').checked, x); else err.textContent = (x && x.error) || 'Λάθος email ή κωδικός.';   // με βάση: το μήνυμα του server (π.χ. κλειδωμένος)
     });
     o.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-quick]'); if (b) { enter(b.dataset.quick, o.querySelector('#tmstay').checked); return; }
+      const b = ev.target.closest('[data-quick]'); if (b) { enter(b.dataset.quick, o.querySelector('#tmstay').checked, O.quick().find((z) => z.id === b.dataset.quick)); return; }
       const e = ev.target.closest('#tmeye'); if (!e) return;
       const pw = o.querySelector('#tmpw'), show = pw.type === 'password';
       pw.type = show ? 'text' : 'password'; e.innerHTML = EYE[show ? 1 : 0]; e.setAttribute('aria-pressed', String(show)); e.setAttribute('aria-label', show ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού');
