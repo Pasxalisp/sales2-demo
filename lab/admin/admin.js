@@ -11,10 +11,21 @@
    - Κινητό (απόφαση 19/11: η Αρχική ίδια για όλους, πωλήσεις· η Διαχείριση ξεχωριστή): η σελίδα «Διαχείριση» είναι το μενού
      (ίδιες επιλογές, menu()), κάθε επιλογή ανοίγει τη σελίδα της σε όλη την οθόνη με «‹ Διαχείριση» πάνω. Όσο είσαι μέσα,
      η κάτω μπάρα των πωλήσεων κρύβεται· «Πίσω στις πωλήσεις» γυρνά στην Αρχική.
-   - Είσοδος: κουμπί «Διαχείριση» στην Αρχική, για υπεύθυνο, διευθυντή και διαχειριστή (σε κάθε οθόνη).
+   - ΔΥΟ ΠΟΡΤΕΣ (πρόταση Πασχάλη 30/11): η εφαρμογή είναι για τη δουλειά, η Διαχείριση ανοίγει χωριστά.
+     · Εφαρμογή (index.html / db.html): ο καθένας βλέπει ΜΟΝΟ τον ρόλο του (και ο διαχειριστής). Εδώ μένει ό,τι είναι δουλειά
+       του ρόλου: «Ομάδα» (Επισκόπηση, Ομάδες, Πωλητές) για υπεύθυνο/διευθυντή, κουμπί στην Αρχική. Όποιος έχει διαχειριστικά
+       δικαιώματα βλέπει μόνο έναν σύνδεσμο «Διαχείριση ↗» (Ρυθμίσεις και μενού «Ομάδα»).
+     · Διαχείριση (diaxeirisi.html / db-diaxeirisi.html, window.PL_ADMINAPP): ανοίγει κατευθείαν εδώ, χωρίς κάτω μπάρα, με
+       όλα: Παρακολούθηση + Χρήστες και ρόλοι, Δικαιώματα ρόλων, Ειδικά δικαιώματα, Διόρθωση πελάτη, Χρήση, Ιστορικό, Σφάλματα.
+       Κλείδωμα με κωδικό στο άνοιγμα και μετά από 15′ χωρίς χρήση: lab/admin/lock.js. Οι κανόνες της βάσης δεν αλλάζουν.
    Εμφάνιση: lab/admin/admin.css. */
 (function () {
   const PL = window.PL, O = PL && PL.adapter && PL.adapter.org, me = O && O.me; if (!me) return;
+  const APP = !!window.PL_ADMINAPP;   // η σελίδα της Διαχείρισης (όχι η εφαρμογή)
+  /* οι δύο πόρτες: η Διαχείριση και η εφαρμογή της ίδιας έκδοσης (demo ↔ με βάση) */
+  const DB = /(^|\/)db(\.html|-)/.test(location.pathname);
+  const LINK = { admin: DB ? 'db-diaxeirisi.html' : 'diaxeirisi.html', app: DB ? 'db.html' : './' };
+  PL.adminLink = LINK;
   const u = PL.u, esc = u.esc, TF = PL.teamFigures;
   const ROOM = matchMedia('(min-width: 760px)');   // τάμπλετ (όρθιο ή πλάγιο) και υπολογιστής
   /* τι δείχνει η Διαχείριση: από τα δικαιώματα του συνδεδεμένου (πίνακας ρόλων, js/perms.js· 29/11/2026) */
@@ -22,7 +33,14 @@
   const USE = PL.perm('use') >= 1 || !!(O.has && O.has('usage'));   // «Χρήση εφαρμογής»: από τον ρόλο ή ειδικό δικαίωμα (28/11)
   const USERS = !!(O.canUsers && O.canUsers()), PERM = PL.perm('prm') >= 1 && !!O.PERMS, FIX = PL.perm('cle') >= 1 && !!O.fixClient, HIS = PL.perm('his') >= 1;
   const RPERM = ADMIN && !!O.rolePerms;   // «Δικαιώματα ρόλων»: ΜΟΝΟ ο διαχειριστής
-  if (!LEADS && !USE && !USERS && !PERM && !FIX && !HIS && !RPERM) return;
+  /* διαχειριστικά: στην εφαρμογή φαίνονται μόνο ως σύνδεσμος (ο ρόλος εκεί μετρά χωρίς τη σημαία «διαχειριστής») */
+  const SET = USE || USERS || PERM || FIX || HIS || RPERM, GOADM = ADMIN || SET;
+  if (APP && !SET && !LEADS) {   // στη Διαχείριση χωρίς δικαίωμα: μόνο μήνυμα και δρόμος για την εφαρμογή
+    PL.register('admin', { title: 'Διαχείριση', noTop: true, render(el) { PL.bar.hide('admin');
+      el.innerHTML = `<div class="admdeny"><h2>Χωρίς πρόσβαση</h2><p class="mu">Η Διαχείριση είναι για όσους έχουν διαχειριστικά δικαιώματα. Η δουλειά σου είναι στην εφαρμογή.</p><p><a class="admgo" href="${LINK.app}">Άνοιγμα εφαρμογής</a></p></div>`; return null; } });
+    return;
+  }
+  if (!LEADS && !GOADM) return;
   const m0 = (n) => Math.round(+n || 0).toLocaleString('el-GR') + ' €';
   const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
   const sum = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
@@ -48,6 +66,7 @@
     chev: SV('<path d="M9 6l6 6-6 6"/>'),
     key: SV('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M14.5 8.5l2 2"/>'),
     fix: SV('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    lock: SV('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   };
 
   /* ---------- νούμερα: πωλητές που βλέπει ο συνδεδεμένος, με τα στοιχεία τους (μία φορά σε κάθε άνοιγμα) ---------- */
@@ -148,7 +167,8 @@
         g.L.forEach((r) => sub.push({ k: 'member', p: { id: r.x.id, scope: ALL ? '*' : g.t.id }, t: short(r.x.name), full: r.x.name, r: r.f.fl ? r.p + '%' : '—', c: r.st.lvl, dot: r.st.lvl })); });
       S.push({ k: 'sellers', t: 'Πωλητές', i: IC.seller, sub, search: true });
     }
-    if (USERS || PERM || USE || FIX || HIS || RPERM) S.push({ h: 'Ρυθμίσεις' });
+    if (!APP) { if (GOADM) S.push({ h: 'Ρυθμίσεις' }, { k: 'goadmin', t: 'Διαχείριση ↗', i: IC.key }); return S; }   // εφαρμογή: μόνο σύνδεσμος
+    if (SET) S.push({ h: 'Ρυθμίσεις' });
     if (USERS) {
       const U = O.users().slice().sort((a, b) => a.name.localeCompare(b.name, 'el'));
       S.push({ k: 'users', t: 'Χρήστες και ρόλοι', i: IC.users, search: true,
@@ -233,7 +253,7 @@
   let swap = null;   // ανοιχτή Διαχείριση: άλλη σελίδα στη θέση της τωρινής, χωρίς να γεμίσει το «Πίσω» (προηγούμενος / επόμενος πωλητής)
 
   PL.register('admin', {
-    title: 'Διαχείριση',
+    title: APP ? 'Διαχείριση' : 'Ομάδα',
     noTop: true,
     render(el) {
       return TF.after(el, () => (ROOM.matches ? openAdmin(el) : phoneAdmin(el)));   // με βάση: μόλις φτάσουν τα δεδομένα των πωλητών
@@ -244,11 +264,12 @@
     const D = load(), S = menu(D), open = new Set(), q = { s: '' };
     let cur = null, hist = [];
     PL.bar.hide('admin'); document.body.classList.add('admmode');
-    el.innerHTML = `<div class="adm"><aside class="admside"><div class="admbrand">${PL.about.logo()}<span><b>Sales <sup>2.0</sup></b><small>Διαχείριση</small></span></div>` +
+    el.innerHTML = `<div class="adm"><aside class="admside"><div class="admbrand">${PL.about.logo()}<span><b>Sales <sup>2.0</sup></b><small>${APP ? 'Διαχείριση' : 'Ομάδα'}</small></span></div>` +
       `<div class="admclock" aria-hidden="true"><b id="admhm"></b><span id="admdate"></span></div><nav class="admnav" id="admnav" aria-label="Διαχείριση"></nav>` +
-      `<button class="admexit" id="admexit">${IC.exit}<span>Πίσω στις πωλήσεις</span></button></aside>` +
+      (APP ? `<a class="admexit" href="${LINK.app}">${IC.exit}<span>Άνοιγμα εφαρμογής</span></a><button class="admexit admlockb" id="admlock">${IC.lock}<span>Κλείδωμα</span></button></aside>`
+        : `<button class="admexit" id="admexit">${IC.exit}<span>Πίσω στις πωλήσεις</span></button></aside>`) +
       `<section class="admmain"><header class="admtop"><div class="admtl"><p class="admcrumb" id="admcrumb"></p><h1 id="admh1"></h1></div>` +
-      `<div class="admtools">${PL.fontPick ? PL.fontPick.control() : ''}<span class="admrole">${esc(ADMIN ? 'Διαχειριστής' : O.ROLES[me.role])}</span><span class="admav" title="${esc(me.name)}">${esc(initials(me.name))}</span></div></header>` +
+      `<div class="admtools">${PL.fontPick ? PL.fontPick.control() : ''}<span class="admrole">${esc(APP && ADMIN ? 'Διαχειριστής' : O.ROLES[me.role])}</span><span class="admav" title="${esc(me.name)}">${esc(initials(me.name))}</span></div></header>` +
       `<div class="admbody" id="admbody"></div></section></div>`;
     const $ = (s) => el.querySelector(s), body = $('#admbody');
     const tick = () => { const d = new Date(); $('#admhm').textContent = u.pad(d.getHours()) + ':' + u.pad(d.getMinutes()); $('#admdate').textContent = d.toLocaleDateString('el-GR', { weekday: 'short', day: 'numeric', month: 'short' }); };
@@ -270,7 +291,7 @@
     const crumbs = () => {
       const top = S.find((it) => it.k && (same(it, cur) || subOn(it))), sub = top && top.sub && top.sub.find((z) => z.k && same(z, cur));
       const own = !top || (!sub && !same(top, cur)) ? (PL.pages[cur.id] || {}).title : '';
-      return ['Διαχείριση'].concat(top ? [top.t] : []).concat(sub ? [sub.t] : []).concat(own ? [own] : []);
+      return [APP ? 'Διαχείριση' : 'Ομάδα'].concat(top ? [top.t] : []).concat(sub ? [sub.t] : []).concat(own ? [own] : []);
     };
     const paintTop = () => {
       const c = crumbs(); $('#admcrumb').textContent = c.join(' › ');
@@ -295,8 +316,10 @@
 
     el.addEventListener('click', (ev) => {
       if (ev.target.closest('#admexit')) { PL.nav.host(null); PL.nav.back(); return; }
+      if (ev.target.closest('#admlock')) { if (PL.adminLock) PL.adminLock.now(); return; }
       if (ev.target.closest('[data-sort], input')) return;
       const b = ev.target.closest('[data-k]'); if (!b || !el.contains(b)) return;
+      if (b.dataset.k === 'goadmin') { location.href = LINK.admin; return; }
       const k = b.dataset.k, p = b.dataset.p ? JSON.parse(b.dataset.p) : { id: b.dataset.id, team: b.dataset.team };
       if (k === 'member' && !p.scope) p.scope = ALL ? '*' : me.team;
       const it = S.find((z) => z.k === k && z.sub);
@@ -328,16 +351,19 @@
       inp.closest('.admmsub').querySelectorAll('.admmsi').forEach((b) => { b.hidden = !!s0 && !b.dataset.n.includes(s0); }); };
     const paint = () => {
       const groups = []; S.forEach((it) => { if (it.h) groups.push({ h: it.h, L: [] }); else (groups[groups.length - 1] || (groups[0] = { h: '', L: [] })).L.push(it); });
-      el.innerHTML = `<header class="admmh">${PL.about.logo()}<span><b>Διαχείριση</b><small>${esc(me.name)} · ${esc(ADMIN ? 'Διαχειριστής' : O.ROLES[me.role])}</small></span></header>` +
+      el.innerHTML = `<header class="admmh">${PL.about.logo()}<span><b>${APP ? 'Διαχείριση' : 'Ομάδα'}</b><small>${esc(me.name)} · ${esc(APP && ADMIN ? 'Διαχειριστής' : O.ROLES[me.role])}</small></span></header>` +
         groups.map((g) => (g.h ? `<h4 class="admmsec">${esc(g.h)}</h4>` : '') + `<div class="admmbox">${g.L.map(row).join('')}</div>`).join('') +
-        `<button class="admmx" id="admexit">${IC.exit}<span>Πίσω στις πωλήσεις</span></button>`;
+        (APP ? `<a class="admmx" href="${LINK.app}">${IC.exit}<span>Άνοιγμα εφαρμογής</span></a><button class="admmx" id="admlock">${IC.lock}<span>Κλείδωμα</span></button>`
+          : `<button class="admmx" id="admexit">${IC.exit}<span>Πίσω στις πωλήσεις</span></button>`);
       Object.keys(phoneQ).forEach(filter);
     };
     paint();
     el.addEventListener('click', (ev) => {
       if (ev.target.closest('#admexit')) { PL.nav.home(); return; }
+      if (ev.target.closest('#admlock')) { if (PL.adminLock) PL.adminLock.now(); return; }
       if (ev.target.closest('input')) return;
       const b = ev.target.closest('[data-k]'); if (!b) return;
+      if (b.dataset.k === 'goadmin') { location.href = LINK.admin; return; }
       const k = b.dataset.k, it = b.classList.contains('admmi') && S.find((z) => z.k === k && z.sub);
       if (it) { if (phoneOpen.has(k)) phoneOpen.delete(k); else phoneOpen.add(k); paint(); return; }
       phoneGo(k, b.dataset.p ? JSON.parse(b.dataset.p) : {});
@@ -360,17 +386,26 @@
     }),
   });
   /* όσο είσαι μέσα στη Διαχείριση από το κινητό, η κάτω μπάρα των πωλήσεων κρύβεται (στο τάμπλετ το κάνει το openAdmin) */
-  PL.bus.on('page', () => { if (!ROOM.matches && PL.nav.trail().includes('admin')) PL.bar.hide('admphone'); else PL.bar.unhide('admphone'); });
+  PL.bus.on('page', () => { if (APP || (!ROOM.matches && PL.nav.trail().includes('admin'))) PL.bar.hide('admphone'); else PL.bar.unhide('admphone'); });
+  if (APP) document.documentElement.classList.add('admapp');
 
-  /* ---------- Είσοδος από την Αρχική: κουμπί «Διαχείριση» κάτω από την πάνω γραμμή (υπεύθυνος, διευθυντής, διαχειριστής) ---------- */
-  (PL.labActs = PL.labActs || []).push({ page: 'home', mount(root) {
+  /* ---------- Εφαρμογή: σύνδεσμος «Διαχείριση ↗» στις Ρυθμίσεις, για όποιον έχει διαχειριστικά (30/11) ---------- */
+  if (!APP && GOADM) (PL.labActs = PL.labActs || []).push({ page: 'data', mount(box) {
+    const sec = document.createElement('section'); sec.className = 'dsec admset';
+    sec.innerHTML = `<h3>Διαχείριση</h3><a class="card admsetl" href="${LINK.admin}"><span class="admei">${IC.key}</span><span><b>Άνοιγμα Διαχείρισης ↗</b><small class="mu">Χρήστες, δικαιώματα, ιστορικό αλλαγών, χρήση. Ανοίγει χωριστά και ζητά τον κωδικό σου.</small></span></a>`;
+    const at = box.closest('.dsec'); at.parentNode.insertBefore(sec, at);
+    return () => sec.remove();
+  } });
+
+  /* ---------- Είσοδος από την Αρχική: κουμπί «Ομάδα» κάτω από την πάνω γραμμή (υπεύθυνος, διευθυντής· όχι στη Διαχείριση) ---------- */
+  if (!APP && LEADS) (PL.labActs = PL.labActs || []).push({ page: 'home', mount(root) {
     const host = root.querySelector('.hh'); if (!host) return null;
     /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν */
     const sub = () => { const D = LEADS && TF.ok() ? load() : { L: [], teams: [] };
       const who = ALL ? (D.teams.length > 1 ? D.teams.length + ' ομάδες · ' : '') : 'Η ομάδα μου · ';
-      return [LEADS ? (TF.ok() ? (D.L.length ? `${who}${D.L.length} πωλητές · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…') : '', USERS ? O.users().filter((x) => x.active).length + ' χρήστες' : '', !LEADS && USE ? 'Χρήση εφαρμογής' : ''].filter(Boolean).join(' · '); };
+      return TF.ok() ? (D.L.length ? `${who}${D.L.length} πωλητές · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…'; };
     const b = document.createElement('button'); b.className = 'admentry'; b.type = 'button';
-    b.innerHTML = `<span class="admei">${IC.overview}</span><span class="admet"><b>Διαχείριση</b><small>${esc(sub())}</small></span><span class="admec">${IC.chev}</span>`;
+    b.innerHTML = `<span class="admei">${IC.overview}</span><span class="admet"><b>Ομάδα</b><small>${esc(sub())}</small></span><span class="admec">${IC.chev}</span>`;
     if (!TF.ok()) O.teamReady.then(() => { const sm = b.querySelector('small'); if (b.isConnected && sm) sm.textContent = sub(); });
     b.addEventListener('click', (ev) => { ev.stopPropagation(); PL.nav.push('admin'); });
     host.parentNode.insertBefore(b, host.nextSibling);

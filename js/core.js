@@ -133,6 +133,7 @@
   /* Σελίδα που ανοίγει δικές της σελίδες μέσα της (π.χ. η Διαχείριση στο τάμπλετ): όσο είναι ανοιχτή, κάθε push και «Πίσω»
      πάει πρώτα σε αυτήν (host.go / host.back: true = το χειρίστηκε). Τη δηλώνει η ίδια με PL.nav.host(h) και τη σβήνει με PL.nav.host(null). */
   let host = null;
+  const ROOT = () => (window.PL_ADMINAPP && pages.admin ? 'admin' : 'home');
   PL.nav = {
     host(h) { host = h || null; },
     push(id, params) {
@@ -159,7 +160,8 @@
     },
     /* «Πίσω» του χρήστη (κουμπί ή σύρσιμο): ρωτάει πρώτα τον φύλακα της σελίδας, μετά γυρνά */
     up(o) { if (!(PL.nav.guard && PL.nav.guard('back'))) PL.nav.back(o); },
-    home() { stack.length = 0; stack.push({ id: 'home', params: {} }); show('tab'); },
+    /* η «αρχή» της εφαρμογής: Αρχική· στη σελίδα της Διαχείρισης (diaxeirisi.html, window.PL_ADMINAPP, 30/11) η Διαχείριση */
+    home() { stack.length = 0; stack.push({ id: ROOT(), params: {} }); show('tab'); },
     /* ενότητα της κάτω μπάρας: Αρχική → ενότητα */
     tab(id) { stack.length = 0; stack.push({ id: 'home', params: {} }, { id, params: {} }); show('tab'); },
     current: () => stack[stack.length - 1],

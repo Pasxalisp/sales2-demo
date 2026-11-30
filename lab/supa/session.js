@@ -191,7 +191,8 @@
     me,
     db: true,   // συνδεδεμένο με βάση (για την οθόνη εισόδου)
     /* τι ισχύει για τον συνδεδεμένο σε ένα δικαίωμα του πίνακα ρόλων (θέση επιλογής, 0 = Όχι) */
-    lvl: (k) => lv(k),
+    /* στην εφαρμογή ΜΟΝΟ ο ρόλος· τα παραπάνω του διαχειριστή μόνο στη Διαχείριση (30/11)· η βάση κρατά τους δικούς της κανόνες */
+    lvl: (k) => (me ? P.lvl(RM, window.PL_ADMINAPP ? me : Object.assign({}, me, { admin: false }), k) : 0),
     teams: () => TEAMS.slice(),
     team: (id) => TEAMS.find((t) => t.id === id) || null,
     sellers: (tid) => visible().filter((x) => !tid || x.team === tid)

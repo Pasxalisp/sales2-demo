@@ -1045,7 +1045,7 @@ body.admmode {
 .admm .admsrch input::placeholder {
   color: var(--mu);
 }
-.admm button.admmx {
+.admm .admmx {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1064,3 +1064,35 @@ body.admmode {
 .admm.admv-overview [data-table] {
   overflow-x: auto;
 }
+
+/* ---------- Δύο πόρτες (30/11): σελίδα Διαχείρισης, κλείδωμα, σύνδεσμος στις Ρυθμίσεις ---------- */
+a.admexit { text-decoration: none; }
+.admside .admexit + .admexit { margin-top: 8px; }
+.admlockb { border-style: solid; }
+a.admmx { text-decoration: none; }
+html.admapp #nav { display: none; }
+.admdeny { max-width: 460px; margin: 12vh auto 0; padding: 0 20px; text-align: center; }
+.admgo { display: inline-block; margin-top: 8px; padding: 12px 18px; border-radius: 14px; background: #2f6f5e; color: #fff; text-decoration: none; font-weight: 600; }
+/* κλείδωμα: σε όλη την οθόνη, πάνω από τη Διαχείριση */
+.admlock { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center;
+  padding: max(10vh, calc(env(safe-area-inset-top) + 24px)) 16px 16px; background: var(--bg); }
+.admlkb { width: 100%; max-width: 380px; background: var(--card); border-radius: 22px; padding: 26px 22px 20px; text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .06); }
+.admlki { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px; background: color-mix(in srgb, #2f6f5e 12%, transparent); color: #2f6f5e;
+  display: flex; align-items: center; justify-content: center; }
+.admlki svg { width: 28px; height: 28px; }
+.admlkb h2 { margin: 0 0 4px; }
+.admlkb > p.mu { margin: 0 0 16px; }
+.admlkl { display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 600; font-size: calc(14 * var(--u)); }
+.admlkl input { font-size: calc(17 * var(--u)); padding: 12px; }
+.admlkerr { color: var(--rd); min-height: 1.3em; margin: 8px 0 4px; font-size: calc(13.5 * var(--u)); text-align: left; }
+.admlkerr:empty { min-height: 0; margin: 4px 0; }
+.admlkgo { width: 100%; padding: 14px; border-radius: 14px; font-weight: 600; margin: 4px 0 12px; }
+.admlkapp { color: var(--mu); font-size: calc(14 * var(--u)); }
+/* εφαρμογή → Ρυθμίσεις: «Άνοιγμα Διαχείρισης ↗» */
+.admsetl { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.admsetl .admei { background: color-mix(in srgb, #2f6f5e 12%, transparent); color: #2f6f5e; }
+.admsetl small { display: block; margin-top: 2px; }
+.tmadm { margin: 0; }
+.admm a.admmx { border: 1px solid var(--bd); background: var(--card); color: var(--tx); }
+.admm .admmx + .admmx { margin-top: 0; }

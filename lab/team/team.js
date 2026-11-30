@@ -534,7 +534,11 @@
   const STAY = 'pl.stay', ALIVE = 'pl.alive';
   const kv = (st, k, v) => { try { if (v === undefined) return st.getItem(k); st.setItem(k, v); } catch (e) { /* ιδιωτική περιήγηση */ } return null; };
   if (me && !O.busy && kv(localStorage, STAY) === '0' && !kv(sessionStorage, ALIVE)) { O.logout(); return; }
-  const enter = (id, stay) => { kv(localStorage, STAY, stay ? '1' : '0'); kv(sessionStorage, ALIVE, '1'); O.login(id); };
+  /* στη Διαχείριση (window.PL_ADMINAPP) η είσοδος δεν αλλάζει το «Πάντα συνδεδεμένος» της εφαρμογής και ξεκλειδώνει αμέσως (lab/admin/lock.js) */
+  const enter = (id, stay) => {
+    if (window.PL_ADMINAPP) kv(sessionStorage, 'pl.admok', String(Date.now())); else kv(localStorage, STAY, stay ? '1' : '0');
+    kv(sessionStorage, ALIVE, '1'); O.login(id);
+  };
 
   /* ---------- Οθόνη εισόδου ---------- */
   if (!me && !O.busy) {
@@ -548,7 +552,7 @@
       `<label>Email<input id="tme" type="email" autocomplete="username" placeholder="onoma@sales2.demo" required></label>` +
       `<label>Κωδικός<span class="tmpwr"><input id="tmpw" type="password" autocomplete="current-password" required>` +
         `<button type="button" id="tmeye" class="tmeye" aria-label="Εμφάνιση κωδικού" aria-pressed="false">${EYE[0]}</button></span></label>` +
-      `<label class="tmstay"><input type="checkbox" id="tmstay"> Πάντα συνδεδεμένος</label>` +
+      (window.PL_ADMINAPP ? '<p class="mu tmadm">Διαχείριση · μπαίνεις με τον λογαριασμό σου.</p><input type="checkbox" id="tmstay" hidden>' : `<label class="tmstay"><input type="checkbox" id="tmstay"> Πάντα συνδεδεμένος</label>`) +
       `<button class="pri" id="tmgo" type="submit">Είσοδος</button><p id="tmerr" class="dn" aria-live="polite">${esc(O.notice || '')}</p>` +
       (O.resetPassword ? '<button type="button" class="shlink" id="tmfg">Ξέχασα τον κωδικό</button>' : '') +
       (O.quick().length ? `<div class="tmq"><h3>Γρήγορη είσοδος</h3>${O.quick().map((x) => { const [i, r] = x.admin ? ['🛠', 'Διαχειριστής'] : LBL[x.role]; const t = O.team(x.team);
