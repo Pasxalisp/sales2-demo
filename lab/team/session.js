@@ -20,9 +20,9 @@
      αλλάζει ό,τι θέλει (όχι πελάτη/πωλητή)· με «Αποδέχεται…» αλλάζει κατάσταση, ραντεβού, αναφορά όποιος το βλέπει (ο τεχνικός του,
      ο διαχειριστής)· με «Μοιράζει αιτήματα» αλλάζει τον τεχνικό όποιος το βλέπει. Κανείς δεν το σβήνει (ακύρωση = «cancel»).
    - Σεμινάρια είναι ΚΟΙΝΑ (seminars/{id} = {title, date, time, notes, created, by, reg: {πελάτης: {sid, sname, name, city, t, n, st}}}):
-     στοιχεία/νέο/διαγραφή με «Φτιάχνει σεμινάρια» (ή το ειδικό δικαίωμα «Δημιουργία σεμιναρίων» ενός χρήστη)· δηλώσεις με «Δηλώνει
+     στοιχεία/νέο/διαγραφή με «Φτιάχνει σεμινάρια» του ρόλου· δηλώσεις με «Δηλώνει
      κομμωτήρια», ο καθένας μόνο τις δικές του· των άλλων με «Βλέπει δηλώσεις άλλων» (μόνο ονόματα / πλήρη της ομάδας / πλήρη όλων).
-   - Διαχείριση: χρήστες «Χρήστες» (τη σημαία «διαχειριστής» μόνο ο διαχειριστής), ειδικά δικαιώματα «Δίνει δικαιώματα», χρήση
+   - Διαχείριση: χρήστες «Χρήστες» (τη σημαία «διαχειριστής» μόνο ο διαχειριστής), χρήση
      «Βλέπει χρήση», πίνακας ρόλων ΜΟΝΟ ο διαχειριστής.
    - Ιστορικό (29/11): κάθε αλλαγή (έγγραφα, σεμινάρια, αιτήματα, χρήστες, δικαιώματα) με ποιος/πότε/πώς ήταν πριν, και αναίρεση από
      όποιον έχει «Ιστορικό αλλαγών» (org.history). Εδώ στο '<key>:audit', τα τελευταία 300.
@@ -39,11 +39,6 @@
   const col = (p) => p.slice(0, p.lastIndexOf('/')), idOf = (p) => p.slice(p.lastIndexOf('/') + 1);
   const ROLES = Object.fromEntries(P.ROLES);
   const TECHS = new Set(P.TECHS);                                               // χωρίς πελάτες, ποσά, παραγγελίες
-  /* ειδικά δικαιώματα ανά χρήστη (σελίδα «Δικαιώματα»)· one: το έχει μόνο ένας κάθε φορά */
-  const PERMS = [
-    { k: 'sem', t: 'Δημιουργία σεμιναρίων', d: 'Φτιάχνει, αλλάζει και σβήνει τα σεμινάρια που βλέπουν όλοι, επιπλέον όσων το έχει ο ρόλος τους.', one: true },
-    { k: 'usage', t: 'Χρήση εφαρμογής', d: 'Βλέπει στη Διαχείριση ποιος μπαίνει, πότε και τι χρησιμοποιεί.' },
-  ];
 
   /* ---- πίνακες χρηστών και ομάδων (σπόρος + αλλαγές στο org) ---- */
   const table = (c) => Object.entries(SEED).filter(([p]) => col(p) === c).map(([p, d]) => Object.assign({ id: idOf(p) }, d));
@@ -66,8 +61,8 @@
   }
   /* βλέπει ο viewer το έγγραφο path του owner; (τα δικά του πάντα) */
   const sees = (viewer, owner, path) => { if (viewer === owner) return true; const k = P.collPerm(path); return !!k && ids(viewer, k).has(owner); };
-  const semOk = (uid) => { const x = user(uid); return !!x && x.active !== false && (lv(uid, 'semc') >= 1 || (x.perms || []).includes('sem')); };
-  const useOk = (uid) => { const x = user(uid); return !!x && (lv(uid, 'use') >= 1 || (x.perms || []).includes('usage')); };
+  const semOk = (uid) => { const x = user(uid); return !!x && x.active !== false && lv(uid, 'semc') >= 1; };
+  const useOk = (uid) => { const x = user(uid); return !!x && lv(uid, 'use') >= 1; };
   const NOPE = 'Ο ρόλος σου δεν επιτρέπει αυτή την αλλαγή.';
 
   /* ---- ιστορικό: ποιος άλλαξε τι, πότε και πώς ήταν πριν (για αναίρεση) ---- */
@@ -141,12 +136,11 @@
     return v;
   }
   const semMine = (uid) => { const x = user(uid) || {}; if (!TECHS.has(x.role)) return (cid, r) => r.sid === uid; const cids = new Set(treqMine(uid).map(([, d]) => d.cid)); return (cid) => cids.has(cid); };
-  const semBy = () => { const x = users().find((z) => z.active && (z.perms || []).includes('sem')); return x ? x.name : ''; };
   /* εγγραφή σεμιναρίου από τον uid (d = η όψη του, null = διαγραφή): στοιχεία/νέο/διαγραφή μόνο με δικαίωμα· δηλώσεις μόνο οι δικές
      του (με «Δηλώνει κομμωτήρια»)· δήλωση άλλου για τον ίδιο πελάτη μένει όπως είναι */
   function semPut(uid, id, d) {
     const sh = shared(), prev = semAll()[id] || null;
-    const no = 'Σεμινάρια φτιάχνει και αλλάζει ' + (semBy() ? semBy() + ' και όποιος το έχει από τον ρόλο του' : 'όποιος έχει το δικαίωμα') + '.';
+    const no = 'Σεμινάρια φτιάχνει και αλλάζει όποιος το έχει από τον ρόλο του.';
     if (d === null) { if (!prev) return; if (!semOk(uid)) throw new Error(no); sh['semgone/' + id] = prev; sh['seminars/' + id] = null; ls.set(NS + ':shared', sh); audit({ kind: 'seminar', ref: id, op: 'del', before: prev, after: null }); return; }
     const base = prev || sh['semgone/' + id] || null;   // επαναφορά από τον κάδο: γυρνούν και οι δηλώσεις των άλλων
     const F = ['title', 'date', 'time', 'notes'];
@@ -285,21 +279,7 @@
     data: (uid) => (visible().some((x) => x.id === uid) ? source(uid, me.id) : null),
     /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή και το «Μοιράζει αιτήματα») */
     techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
-    /* ---- ειδικά δικαιώματα ανά χρήστη («Δίνει δικαιώματα») ---- */
-    PERMS,
-    has: (k) => !!me && (me.perms || []).includes(k),
-    semOk: () => !!me && semOk(me.id),
-    semBy,
-    /* ποιοι μπορούν να πάρουν δικαιώματα (όχι τεχνικοί) και ποιοι τα έχουν */
-    permUsers: () => (me && lv(me.id, 'prm') >= 1 ? users().filter((x) => x.active && !TECHS.has(x.role)) : []),
-    setPerm(uid, k, on) {
-      if (!me || lv(me.id, 'prm') < 1) throw new Error('Δικαιώματα δίνει όποιος έχει «Δίνει δικαιώματα».');
-      const Pk = PERMS.find((z) => z.k === k), x = user(uid); if (!Pk || !x || TECHS.has(x.role)) throw new Error('Δεν γίνεται.');
-      const o = orgDoc(), put = (y, perms) => { if (same(y.perms || [], perms)) return; audit({ kind: 'user', ref: y.id, op: 'edit', before: Object.assign({}, y, { id: undefined }), after: Object.assign({}, y, { perms, id: undefined }) }); putUser(o, Object.assign({}, y, { perms })); };
-      if (on && Pk.one) users().forEach((y) => { if (y.id !== uid && (y.perms || []).includes(k)) put(y, y.perms.filter((z) => z !== k)); });
-      const cur = (x.perms || []).filter((z) => z !== k); put(x, on ? cur.concat([k]) : cur);
-      ls.set(NS + ':org', o);
-    },
+    semOk: () => !!me && semOk(me.id),   // φτιάχνει σεμινάρια: από τον ρόλο («Δικαιώματα ρόλων»· ειδικά ανά χρήστη: καταργήθηκαν 1/12)
     /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής ---- */
     rolePerms: {
       matrix() { const M = RM(), out = {}; P.ROLES.concat([P.ADMIN]).forEach(([r]) => { out[r] = {}; P.ITEMS.forEach((x) => { out[r][x.k] = P.cell(M, r, x.k); }); }); return out; },

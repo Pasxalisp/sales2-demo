@@ -16,7 +16,7 @@
        του ρόλου: «Ομάδα» (Επισκόπηση, Ομάδες, Πωλητές) για υπεύθυνο/διευθυντή, κουμπί στην Αρχική. Όποιος έχει διαχειριστικά
        δικαιώματα βλέπει μόνο έναν σύνδεσμο «Διαχείριση ↗» (Ρυθμίσεις και μενού «Ομάδα»).
      · Διαχείριση (diaxeirisi.html / db-diaxeirisi.html, window.PL_ADMINAPP): ανοίγει κατευθείαν εδώ, χωρίς κάτω μπάρα, με
-       όλα: Παρακολούθηση + Χρήστες και ρόλοι, Δικαιώματα ρόλων, Ειδικά δικαιώματα, Διόρθωση πελάτη, Χρήση, Ιστορικό, Σφάλματα.
+       όλα: Παρακολούθηση + Χρήστες και ρόλοι, Δικαιώματα ρόλων, Διόρθωση πελάτη, Χρήση, Ιστορικό, Σφάλματα.
        Κλείδωμα με κωδικό στο άνοιγμα και μετά από 15′ χωρίς χρήση: lab/admin/lock.js. Οι κανόνες της βάσης δεν αλλάζουν.
    Εμφάνιση: lab/admin/admin.css. */
 (function () {
@@ -32,11 +32,11 @@
   const ROOM = matchMedia('(min-width: 760px)');   // τάμπλετ (όρθιο ή πλάγιο) και υπολογιστής
   /* τι δείχνει η Διαχείριση: από τα δικαιώματα του συνδεδεμένου (πίνακας ρόλων, js/perms.js· 29/11/2026) */
   const ADMIN = !!me.admin, CL = PL.perm('cl'), ALL = CL >= 3, LEADS = CL >= 2;   // ALL: όλες οι ομάδες· LEADS: ομάδα ή όλες
-  const USE = PL.perm('use') >= 1 || !!(O.has && O.has('usage'));   // «Χρήση εφαρμογής»: από τον ρόλο ή ειδικό δικαίωμα (28/11)
-  const USERS = !!(O.canUsers && O.canUsers()), PERM = PL.perm('prm') >= 1 && !!O.PERMS, FIX = PL.perm('cle') >= 1 && !!O.fixClient, HIS = PL.perm('his') >= 1;
+  const USE = PL.perm('use') >= 1;   // «Χρήση εφαρμογής»: από τον ρόλο (ειδικά δικαιώματα ανά χρήστη: καταργήθηκαν 1/12)
+  const USERS = !!(O.canUsers && O.canUsers()), FIX = PL.perm('cle') >= 1 && !!O.fixClient, HIS = PL.perm('his') >= 1;
   const RPERM = ADMIN && !!O.rolePerms;   // «Δικαιώματα ρόλων»: ΜΟΝΟ ο διαχειριστής
   /* διαχειριστικά: στην εφαρμογή φαίνονται μόνο ως σύνδεσμος (ο ρόλος εκεί μετρά χωρίς τη σημαία «διαχειριστής») */
-  const SET = USE || USERS || PERM || FIX || HIS || RPERM, GOADM = ADMIN || SET;
+  const SET = USE || USERS || FIX || HIS || RPERM, GOADM = ADMIN || SET;
   if (APP && !SET && !LEADS) {   // στη Διαχείριση χωρίς δικαίωμα: μόνο μήνυμα και δρόμος για την εφαρμογή
     PL.register('admin', { title: 'Διαχείριση', noTop: true, render(el) { PL.bar.hide('admin');
       el.innerHTML = `<div class="admdeny"><h2>Χωρίς πρόσβαση</h2><p class="mu">Η Διαχείριση είναι για όσους έχουν διαχειριστικά δικαιώματα. Η δουλειά σου είναι στην εφαρμογή.</p><p><a class="admgo" href="${LINK.app}">Άνοιγμα εφαρμογής</a></p></div>`; return null; } });
@@ -177,7 +177,6 @@
         sub: [{ k: 'useredit', p: { id: '' }, t: '+ Νέος χρήστης', cls: 'admnew' }].concat(U.map((x) => ({ k: 'useredit', p: { id: x.id }, t: x.name, r: x.admin ? 'διαχ.' : { director: 'διευθ.', lead: 'υπεύθ.', sales: '', tech: 'τεχν.', techlead: 'υπ. τεχν.', accounting: 'λογιστ.', office: 'γραμμ.', marketing: 'mkt' }[x.role] || '', off: !x.active }))) });
     }
     if (RPERM && PL.pages.roleperms) S.push({ k: 'roleperms', t: 'Δικαιώματα ρόλων', i: IC.key });
-    if (PERM && PL.pages.perms) S.push({ k: 'perms', t: 'Ειδικά δικαιώματα', i: IC.key });
     if (FIX && PL.pages.fixc) S.push({ k: 'fixc', t: 'Διόρθωση πελάτη', i: IC.fix });
     if (USE) S.push({ k: 'usage', t: 'Χρήση εφαρμογής', i: IC.usage });
     if (HIS) {
@@ -251,7 +250,7 @@
 
   /* ---------- Το πρόγραμμα ---------- */
   const VIEWS = { overview, sellers: sellersView, teams: teamsView, member: sellerView, useredit: userView };
-  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'perms', 'roleperms', 'fixc']);
+  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'roleperms', 'fixc']);
   let swap = null;   // ανοιχτή Διαχείριση: άλλη σελίδα στη θέση της τωρινής, χωρίς να γεμίσει το «Πίσω» (προηγούμενος / επόμενος πωλητής)
 
   PL.register('admin', {

@@ -478,6 +478,18 @@ main>.page>h2:first-of-type {
 .ctab th {
   font-weight: 600;
   color: var(--mu);
+  white-space: normal;
+  vertical-align: bottom;
+}
+/* 1/12: η πρώτη στήλη (μάρκα, κατηγορία, είδος) αναδιπλώνεται, τα νούμερα μένουν στενά — χωράει στο κινητό χωρίς σύρσιμο */
+.ctab td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .ctab { font-size: calc(12 * var(--u)); }
+  .ctab th, .ctab td { padding: 4px 3px; }
+  .ctab th:first-child, .ctab td:first-child { padding-left: 0; }
 }
 .mb {
   padding: 10px 12px;

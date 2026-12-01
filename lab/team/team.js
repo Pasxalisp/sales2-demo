@@ -402,42 +402,6 @@
     },
   });
 
-  /* ---------- Ειδικά δικαιώματα ανά χρήστη (28/11/2026): τα δίνει όποιος έχει «Δίνει δικαιώματα» (29/11) ----------
-     Κάθε δικαίωμα με ποιος το έχει. «Ένας» (π.χ. Δημιουργία σεμιναρίων): λίστα επιλογής· αν το έχει ήδη άλλος, ρωτά πριν
-     περάσει στον νέο (ο server το βγάζει από τον προηγούμενο). Τα άλλα: σημάδι ανά χρήστη. Ο κανόνας είναι του server (setPerm). */
-  PL.register('perms', {
-    title: 'Ειδικά δικαιώματα',
-    render(el) {
-      if (PL.perm('prm') < 1 || !O.PERMS) return deny(el, 'Τα δίνει όποιος έχει το δικαίωμα «Δίνει δικαιώματα».');
-      el.classList.add('tmpage');
-      const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
-      const paint = () => {
-        const U = O.permUsers().sort((a, b) => a.name.localeCompare(b.name, 'el')), has = (x, k) => (x.perms || []).includes(k);
-        const who = (x) => esc(x.name) + ' <small class="mu">' + esc(x.admin ? 'Διαχειριστής' : O.ROLES[x.role]) + (O.team(x.team) ? ' · ' + esc(O.team(x.team).name) : '') + '</small>';
-        el.innerHTML = `<div class="tmhead"><h2>Ειδικά δικαιώματα</h2><p class="mu">Ποιος κάνει τι, πέρα από τον ρόλο του (ο ρόλος: «Δικαιώματα ρόλων»).</p></div>` +
-          O.PERMS.map((P) => { const H = U.filter((x) => has(x, P.k));
-            return `<section class="tmcard pmcard"><h3>${esc(P.t)}${P.one ? ' <span class="tmtag">ένας</span>' : ''}</h3><p class="mu">${esc(P.d)}</p>` +
-              (P.one ? `<label>Το έχει<select data-one="${esc(P.k)}">${opt('', '— κανείς —', !H.length)}${U.map((x) => opt(x.id, x.name + ' · ' + (x.admin ? 'Διαχειριστής' : O.ROLES[x.role]), has(x, P.k))).join('')}</select></label>` +
-                (P.k === 'sem' ? '<p class="mu">Επιπλέον όσων το έχει ο ρόλος τους («Φτιάχνει σεμινάρια» στα Δικαιώματα ρόλων).</p>' : '')
-              : `<div class="pmlist">${U.map((x) => `<label class="tmck"><input type="checkbox" data-many="${esc(P.k)}" data-uid="${esc(x.id)}"${has(x, P.k) ? ' checked' : ''}> ${who(x)}</label>`).join('')}</div>`) + '</section>'; }).join('') +
-          (O.db ? '' : '<p class="mu tmfoot">Δοκιμαστική έκδοση: οι αλλαγές μένουν σε αυτή τη συσκευή.</p>');
-      };
-      paint();
-      el.addEventListener('change', async (ev) => {
-        const t = ev.target, U = O.permUsers();
-        try {
-          if (t.dataset.one) {
-            const k = t.dataset.one, P = O.PERMS.find((z) => z.k === k), old = U.find((x) => (x.perms || []).includes(k)), nu = U.find((x) => x.id === t.value);
-            if (old && nu && !(await PL.dlg.confirm('«' + P.t + '» το έχει ο/η ' + old.name + '. Να περάσει στον/στην ' + nu.name + '; Ο/Η ' + old.name + ' δεν θα το έχει πια.', 'Ναι, να περάσει'))) { paint(); return; }
-            if (nu) await O.setPerm(nu.id, k, true); else if (old) await O.setPerm(old.id, k, false);
-            PL.dlg.toast(nu ? P.t + ': ' + nu.name : P.t + ': κανείς');
-          } else if (t.dataset.many) await O.setPerm(t.dataset.uid, t.dataset.many, t.checked);
-        } catch (e) { PL.dlg.toast(e.message || 'Δεν αποθηκεύτηκε'); }
-        paint();
-      });
-    },
-  });
-
   /* ---------- Διόρθωση πελάτη (28/11/2026, μόνο διαχειριστής) ----------
      Κανόνας Πασχάλη: τα στοιχεία πελάτη δεν τα αλλάζει κανείς· μόνο ο διαχειριστής για λάθος, και αυτόματα το λογιστήριο.
      Πωλητής → πελάτης → στοιχεία (όνομα, διεύθυνση, πόλη, περιοχή, Τ.Κ., τηλέφωνα) και υπόλοιπο. Στη δοκιμαστική και

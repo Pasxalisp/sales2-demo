@@ -21,15 +21,15 @@
     const r = Object.keys(d).filter((k) => Array.isArray(d[k]) && d[k].some((x) => Math.abs(+x || 0) >= 1)); if (!r.length) return '';
     r.sort((a, b) => (M.EXB.includes(a) - M.EXB.includes(b)) || (d[b][1] - d[a][1]));
     let A = 0, Bt = 0; r.forEach((k) => { if (!M.EXB.includes(k)) { A += +d[k][0] || 0; Bt += +d[k][1] || 0; } });
-    return `<div class="cbox"><div class="cbh"><b>Ανά μάρκα</b><span class="mu" style="${SM}">${esc(u.fd(B._d || ''))}</span></div><div style="overflow-x:auto"><table class="ctab"><tr><th></th><th>Πέρσι ίδια περ.</th><th>Φέτος</th></tr>` +
+    return `<div class="cbox"><div class="cbh"><b>Ανά μάρκα</b><span class="mu" style="${SM}">${esc(u.fd(B._d || ''))}</span></div><div style="overflow-x:auto"><table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th></tr>` +
       r.map((k) => { const [a, b] = d[k].map((x) => +x || 0); return `<tr><td>${esc(M.BRL[k] || k)}${M.EXB.includes(k) ? ' <span class="mu">✕</span>' : ''}${a >= M.WORKED && b < 1 ? ' <span class="dn">σταμάτησε</span>' : a < 1 && b >= 1 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td></tr>`; }).join('') +
-      `<tr><td><b>Γενικός τζίρος</b></td><td><b>${money(A)}</b></td><td class="${Bt >= A ? 'up' : 'dn'}"><b>${money(Bt)}</b></td></tr></table></div><div class="mu" style="font-size:calc(12*var(--u))">✕ = δεν μετράει στον γενικό τζίρο</div></div>`;
+      `<tr><td><b>Γενικός τζίρος</b></td><td><b>${money(A)}</b></td><td class="${Bt >= A ? 'up' : 'dn'}"><b>${money(Bt)}</b></td></tr></table></div><div class="mu" style="font-size:calc(12*var(--u))">«Πέρσι» = ίδια περίοδος με φέτος · ✕ = δεν μετράει στον γενικό τζίρο</div></div>`;
   }
   function catDetail(id) {
     const all = S.get('cats', 'all') || {}, d = all[id]; if (!d) return '';
     const r = M.CATN.filter((k) => Array.isArray(d[k]) && d[k].some((x) => x)); if (!r.length) return '';
-    return `<div class="cbox"><div class="cbh"><b>Ανά κατηγορία</b><span class="mu" style="${SM}">${esc(u.fd(d.d || all._d || ''))}</span></div><div style="overflow-x:auto"><table class="ctab"><tr><th></th><th>Πέρσι ίδια περ.</th><th>Φέτος</th><th>Όλο πέρσι</th></tr>` +
-      r.map((k) => { const [a, b, f] = d[k].map((x) => +x || 0), lost = a > 0 && f >= M.WORKED && b <= 0, nw = a <= 0 && b > 0; return `<tr><td>${esc(M.CATL[k] || k)}${lost ? ' <span class="dn">σταμάτησε</span>' : nw ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td><td>${money(f)}</td></tr>`; }).join('') + '</table></div></div>';
+    return `<div class="cbox"><div class="cbh"><b>Ανά κατηγορία</b><span class="mu" style="${SM}">${esc(u.fd(d.d || all._d || ''))}</span></div><div style="overflow-x:auto"><table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th><th>Όλο πέρσι</th></tr>` +
+      r.map((k) => { const [a, b, f] = d[k].map((x) => +x || 0), lost = a > 0 && f >= M.WORKED && b <= 0, nw = a <= 0 && b > 0; return `<tr><td>${esc(M.CATL[k] || k)}${lost ? ' <span class="dn">σταμάτησε</span>' : nw ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td><td>${money(f)}</td></tr>`; }).join('') + '</table></div><div class="mu" style="font-size:calc(12*var(--u))">«Πέρσι» = ίδια περίοδος με φέτος</div></div>';
   }
   function itemsDetail(id) {
     const d = S.get('items', id); if (!d || !Array.isArray(d.it) || !d.it.length) return '';
@@ -42,8 +42,8 @@
     const rows = G.map((g) => `<tr style="background:var(--ac2)"><td style="white-space:normal"><b>${esc(g.g)}</b></td><td style="text-align:right"><b>${g.qp}</b></td>${hasF ? `<td style="text-align:right"><b>${g.qf}</b></td>` : ''}<td style="text-align:right"><b>${g.qc}</b></td></tr>` +
       g.it.sort((a, b) => ((+b.qc || 0) - (+a.qc || 0)) || ((+b.qp || 0) - (+a.qp || 0))).map((x) => `<tr><td style="white-space:normal;padding-left:14px">${esc(x.n)}</td>${cell(+x.qc || 0, +x.qp || 0, +x.qf || 0)}</tr>`).join('')).join('');
     return `<details class="cbox"><summary style="cursor:pointer;font-weight:600">🧴 Τι παίρνει: πέρσι / φέτος (${nNow} είδη φέτος σε ${G.filter((g) => g.qc > 0).length} κατηγορίες)<span class="mu" style="${SM}"> · σύστημα ${esc(d.d || '')}</span></summary>` +
-      `<div style="overflow-x:auto"><table class="ctab"><thead><tr><th style="text-align:left">Κατηγορία / είδος</th><th style="text-align:right">Πέρσι<br><span style="font-weight:400">ίδια περίοδος</span></th>${hasF ? '<th style="text-align:right">Πέρσι<br><span style="font-weight:400">όλο το έτος</span></th>' : ''}<th style="text-align:right">Φέτος<br><span style="font-weight:400">τεμ.</span></th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<p class="mu" style="font-size:calc(12*var(--u));margin:6px 0 0"><span style="color:var(--rd);font-weight:600">Κόκκινο</span>: το έπαιρνε πέρσι, φέτος όχι · <span style="color:var(--ac);font-weight:600">Πράσινο</span>: νέο φέτος${hasF ? ' · Τεμάχια' : ''}</p></details>`;
+      `<div style="overflow-x:auto"><table class="ctab"><thead><tr><th style="text-align:left">Είδος</th><th>Πέρσι</th>${hasF ? '<th>Όλο πέρσι</th>' : ''}<th>Φέτος</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p class="mu" style="font-size:calc(12*var(--u));margin:6px 0 0"><span style="color:var(--rd);font-weight:600">Κόκκινο</span>: το έπαιρνε πέρσι, φέτος όχι · <span style="color:var(--ac);font-weight:600">Πράσινο</span>: νέο φέτος · σε τεμάχια · «Πέρσι» = ίδια περίοδος με φέτος</p></details>`;
   }
 
   /* ---- με μια ματιά: Τζίρος, Goldwell φέτος, Υπόλοιπο σε κουτάκια δίπλα-δίπλα (απόφαση Πασχάλη 21/11) ---- */

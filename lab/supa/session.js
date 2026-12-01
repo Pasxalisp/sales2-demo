@@ -47,17 +47,12 @@
   /* λάθος κωδικός: πόσες προσπάθειες μένουν (ο server μετρά ανά email, ίδιο μήνυμα για όλους) */
   const invalid = (left) => MSG.invalid + (left > 0 ? (left === 1 ? ' Μένει 1 προσπάθεια' : ' Μένουν ' + left + ' προσπάθειες') + ' πριν κλειδώσει ο λογαριασμός.' : '');
   const ROLES = Object.fromEntries(P.ROLES), TECHS = new Set(P.TECHS);
-  /* ειδικά δικαιώματα ανά χρήστη (profiles.perms)· one: το έχει μόνο ένας κάθε φορά — ίδια με το demo */
-  const PERMS = [
-    { k: 'sem', t: 'Δημιουργία σεμιναρίων', d: 'Φτιάχνει, αλλάζει και σβήνει τα σεμινάρια που βλέπουν όλοι, επιπλέον όσων το έχει ο ρόλος τους.', one: true },
-    { k: 'usage', t: 'Χρήση εφαρμογής', d: 'Βλέπει στη Διαχείριση ποιος μπαίνει, πότε και τι χρησιμοποιεί.' },
-  ];
   /* έγγραφα που δεν είναι του χρήστη αλλά όψεις των κοινών (my_views): γράφονται με τη δική τους συνάρτηση */
   const RPC = { treq: 'treq_put', seminars: 'seminar_put' };
   const rpcOf = (path) => RPC[path.slice(0, path.indexOf('/'))] || null;
   const col = (p) => p.slice(0, p.lastIndexOf('/')), idOf = (p) => p.slice(p.lastIndexOf('/') + 1);
   /* γραμμή profiles → χρήστης της εφαρμογής (id = το id του demo, π.χ. u7· uuid = ο λογαριασμός στη βάση) */
-  const toUser = (p) => ({ id: p.demo_id, uuid: p.id, name: p.name, email: p.email, role: p.role, team: p.team || '', code: p.code || '', admin: !!p.admin, active: p.active !== false, perms: p.perms || [] });
+  const toUser = (p) => ({ id: p.demo_id, uuid: p.id, name: p.name, email: p.email, role: p.role, team: p.team || '', code: p.code || '', admin: !!p.admin, active: p.active !== false});
   /* Όλες οι γραμμές ενός ερωτήματος. Η βάση δίνει έως 1000 τη φορά: η πρώτη σελίδα λέει και πόσες είναι συνολικά,
      οι υπόλοιπες ζητιούνται μαζί (όχι η μία μετά την άλλη). more(q) = φίλτρα και σειρά. */
   const PAGE = 1000;
@@ -92,7 +87,7 @@
   /* ποιων χρηστών τα δεδομένα αφορά η έκταση ενός δικαιώματος (της ομάδας μου / όλων), όπως το private.see_ids της βάσης */
   const ids = (k) => { const s = me ? P.scope(RM, me, k) : 'none';
     return new Set(users().filter((x) => x.active && (s === 'all' || (s === 'team' && !!me.team && x.team === me.team))).map((x) => x.id)); };
-  const useOk = () => lv('use') >= 1 || (!!me && (me.perms || []).includes('usage'));
+  const useOk = () => lv('use') >= 1;
   /* ποιους πωλητές δείχνουμε (οθόνες ομάδας): όσων βλέπω τους πελάτες και εμένα (ίδιο με το demo· η βάση ούτως ή άλλως δεν δίνει δεδομένα άλλων) */
   const visible = () => { if (!me) return []; const S0 = ids('cl');
     return users().filter((x) => x.active && x.role !== 'director' && !TECHS.has(x.role) && x.code && (x.id === me.id || S0.has(x.id))); };
@@ -220,22 +215,7 @@
     },
     /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή και το «Μοιράζει αιτήματα») */
     techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
-    /* ---- ειδικά δικαιώματα ανά χρήστη («Δίνει δικαιώματα») ---- */
-    PERMS,
-    has: (k) => !!me && (me.perms || []).includes(k),
-    semOk: () => !!me && (lv('semc') >= 1 || (me.perms || []).includes('sem')),
-    semBy: () => { const x = users().find((z) => z.active && (z.perms || []).includes('sem')); return x ? x.name : ''; },
-    permUsers: () => (lv('prm') >= 1 ? users().filter((x) => x.active && !TECHS.has(x.role)) : []),
-    async setPerm(uid, k, on) {
-      if (!me || lv('prm') < 1) throw new Error('Δικαιώματα δίνει όποιος έχει «Δίνει δικαιώματα».');
-      const Pk = PERMS.find((z) => z.k === k), p = PROFILES.find((z) => z.demo_id === uid);
-      if (!Pk || !p || TECHS.has(p.role)) throw new Error('Δεν γίνεται.');
-      /* «ένας»: φεύγει πρώτα από όποιον το έχει */
-      if (on && Pk.one) for (const y of PROFILES.filter((z) => z.id !== p.id && (z.perms || []).includes(k))) await updUser(y, { perms: y.perms.filter((z) => z !== k) });
-      const cur = (p.perms || []).filter((z) => z !== k), perms = on ? cur.concat([k]) : cur;
-      if (JSON.stringify(perms) !== JSON.stringify(p.perms || [])) await updUser(p, { perms });
-      if (p.id === me.uuid) me.perms = perms;
-    },
+    semOk: () => !!me && lv('semc') >= 1,   // φτιάχνει σεμινάρια: από τον ρόλο (ειδικά ανά χρήστη: καταργήθηκαν 1/12)
     /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής (το ελέγχει η βάση, set_role_perms) ---- */
     rolePerms: {
       matrix() { const out = {}; P.ROLES.concat([P.ADMIN]).forEach(([r]) => { out[r] = {}; P.ITEMS.forEach((x) => { out[r][x.k] = P.cell(RM, r, x.k); }); }); return out; },
