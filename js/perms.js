@@ -108,5 +108,9 @@
   /* κλειδωμένα έγγραφα: τα γράφει μόνο όποιος έχει το δικαίωμα (σε όποιον χρήστη κι αν ανήκουν) */
   const LOCKED = { clients: 'cle', balances: 'bale' };
   const lockPerm = (path) => LOCKED[String(path).split('/')[0]] || null;
-  window.PL_PERMS = { ROLES, ADMIN, TECHS, GROUPS, ITEMS, BY, DEFAULTS, SCOPE, locked, works, cell, lvl, scope, collPerm, writePerm, lockPerm };
+  /* νούμερα από το orders (είδη, κατηγορίες, μάρκες, συμφωνίες, FLASH): τα γράφει ΜΟΝΟ ο server (γέφυρα orders), κανένας χρήστης,
+     ούτε στα δικά του (έλεγχος 04/12/2026, Σ2) — ίδιο με το private.server_only της βάσης */
+  const FROM_ORDERS = new Set(['items', 'cats', 'brands', 'deals', 'flash']);
+  const serverOnly = (path) => FROM_ORDERS.has(String(path).split('/')[0]);
+  window.PL_PERMS = { ROLES, ADMIN, TECHS, GROUPS, ITEMS, BY, DEFAULTS, SCOPE, locked, works, cell, lvl, scope, collPerm, writePerm, lockPerm, serverOnly };
 })();
