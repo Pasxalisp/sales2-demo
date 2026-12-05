@@ -321,7 +321,8 @@
   const saveNow = () => { clearTimeout(saveT); saveT = 0; if (!keeping) return Promise.resolve(false); S.profiles = PROFILES; S.teams = TEAMS; return STORE.set(KEY.state, S); };
   const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 800); };
   addEventListener('pagehide', () => { if (saveT) saveNow(); });
-  /* OUT: αλλαγές μου που δεν έφτασαν ακόμη στη βάση (χωρίς ίντερνετ). path → { data, at: ώρα της αλλαγής }.
+  /* OUT: αλλαγές μου που δεν έφτασαν ακόμη στη βάση (χωρίς ίντερνετ). path → { data, at: ώρα της αλλαγής, base: πώς ήταν το
+     έγγραφο στη βάση πριν από την πρώτη από αυτές τις αλλαγές (για την ένωση με ό,τι έγραψε στο μεταξύ άλλη συσκευή, flush)}.
      Φυλάγεται αμέσως σε κάθε αλλαγή (όχι αργότερα): αν κλείσει η εφαρμογή, δεν χάνεται τίποτα. */
   let OUT = {};
   const saveOut = () => STORE.set(KEY.out, OUT);
@@ -355,8 +356,8 @@
   };
   const remote = {
     put(path, data) {
-      const v = data === undefined ? null : data, before = store(path)[path], had = path in store(path);
-      const job = { data: v, at: new Date().toISOString() };
+      const v = data === undefined ? null : data, before = store(path)[path], had = path in store(path), prev = OUT[path];
+      const job = { data: v, at: new Date().toISOString(), base: prev ? prev.base : had ? copy(before) : null };
       OUT[path] = job; saveOut(); setMine(path, v); saveSoon();
       const go = async () => {
         if (OUT[path] !== job) return;   // ήρθε νεότερη αλλαγή του ίδιου εγγράφου: στέλνεται εκείνη
@@ -420,8 +421,37 @@
   }
 
   /* ---------- Συγχρονισμός με τη βάση ---------- */
-  /* Στέλνει όσα έμειναν χωρίς ίντερνετ. Αν στο μεταξύ το ίδιο έγγραφο άλλαξε από άλλη συσκευή πιο πρόσφατα,
-     κρατάμε το πιο πρόσφατο (εκείνο) και το λέμε. false = δεν υπάρχει ακόμη ίντερνετ. */
+  /* Ένωση τριών εκδοχών ενός εγγράφου (Σ1, έλεγχος 04/12/2026): base = όπως ήταν στη βάση όταν το άλλαξα χωρίς ίντερνετ,
+     mine = η δική μου εκδοχή, there = όπως είναι τώρα στη βάση (το άλλαξε στο μεταξύ άλλη συσκευή). Κρατά τις αλλαγές ΚΑΙ των δύο:
+     - πεδίο που άλλαξε μόνο ο ένας → η αλλαγή του· αντικείμενα → πεδίο προς πεδίο·
+     - λίστες (καταγραφές σημειώσεων, μέρες επισκέψεων…) → ό,τι έχει τώρα η βάση, χωρίς όσα έσβησα εγώ, μαζί με όσα πρόσθεσα εγώ (πρώτα,
+       όπως μπαίνουν οι νέες καταγραφές)· ίδια στοιχεία δεν διπλασιάζονται·
+     - το ίδιο πεδίο και στους δύο, ή σβήσιμο από τον ένα και αλλαγή από τον άλλο → μένει της άλλης συσκευής (ήδη στη βάση, την έχουν
+       δει όλοι), εκτός αν εκείνη το έσβησε και εγώ το άλλαξα (τότε μένει το δικό μου: τίποτα δεν χάνεται). c.kept = πόσες φορές έμεινε
+       της άλλης συσκευής. Ίσα = ίδιο περιεχόμενο (JSON). */
+  const J = (x) => JSON.stringify(x === undefined ? null : x);
+  const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  function merge3(base, mine, there, c) {
+    if (J(mine) === J(base) || J(mine) === J(there)) return there;
+    if (J(there) === J(base)) return mine;
+    if (Array.isArray(mine) && Array.isArray(there)) {
+      const B = new Set((Array.isArray(base) ? base : []).map(J)), M = new Set(mine.map(J));
+      const kept = there.filter((x) => !(B.has(J(x)) && !M.has(J(x)))), T = new Set(kept.map(J));
+      return mine.filter((x) => !B.has(J(x)) && !T.has(J(x))).concat(kept);
+    }
+    if (plain(mine) && plain(there)) {
+      const b = plain(base) ? base : {}, out = {};
+      new Set(Object.keys(there).concat(Object.keys(mine))).forEach((k) => { const v = merge3(b[k], mine[k], there[k], c); if (v !== undefined) out[k] = v; });
+      return out;
+    }
+    if (there === null || there === undefined) return mine;   // η άλλη συσκευή το έσβησε, εγώ το άλλαξα: δεν χάνεται η δική μου αλλαγή
+    c.kept++; return there;
+  }
+  const copy = (x) => (x === undefined ? undefined : JSON.parse(J(x)));
+  /* Στέλνει όσα έμειναν χωρίς ίντερνετ. Αν στο μεταξύ το ίδιο έγγραφο άλλαξε από άλλη συσκευή, ενώνει τις δύο εκδοχές (merge3)
+     και στέλνει την ένωση· το λέει στον χρήστη. Ποιο είναι «πιο πρόσφατο» δεν κρίνεται με ρολόγια (της συσκευής ≠ της βάσης):
+     κρίνεται από το αν η βάση άλλαξε από τότε (base). Αλλαγές από παλιότερη έκδοση της εφαρμογής (χωρίς base) ενώνονται με base = κενό
+     (κρατιούνται όλα). false = δεν υπάρχει ακόμη ίντερνετ. */
   async function flush() {
     const jobs = Object.entries(OUT); if (!jobs.length) return true;
     const now = {}, mine = jobs.filter(([p]) => !rpcOf(p));   // αιτήματα/σεμινάρια: τα κρίνει ο server όταν σταλούν
@@ -430,22 +460,26 @@
       if (r.error) { if (later(r.error)) return false; throw r.error; }
       r.data.forEach((x) => { now[x.path] = x; });
     }
-    let sent = 0, newer = 0, refused = 0;
+    let sent = 0, joined = 0, refused = 0; const c = { kept: 0 };
     for (const [path, job] of jobs) {
       if (OUT[path] !== job) continue;   // άλλαξε ξανά όσο στέλναμε: θα σταλεί η νεότερη
-      const there = now[path];
-      if (there && Date.parse(there.updated_at) > Date.parse(job.at)) {
-        newer++; delete OUT[path]; setMine(path, there.data); tell(path); continue;
-      }
-      const error = await send(path, job.data);
+      const there = rpcOf(path) ? undefined : now[path] ? now[path].data : null;   // αιτήματα/σεμινάρια: χωρίς ένωση (τα κρίνει ο server)
+      const base = job.base === undefined ? null : job.base;
+      let data = job.data;
+      if (there !== undefined && J(there) !== J(base) && J(there) !== J(data)) { data = merge3(base, data, there, c); joined++; }
+      if (there !== undefined && J(data) === J(there)) { delete OUT[path]; setMine(path, there); tell(path); continue; }   // η βάση έχει ήδη αυτό
+      const error = await send(path, data);
       if (error && later(error)) { saveOut(); return false; }
       if (OUT[path] === job) delete OUT[path];
-      if (error) { refused++; if (there) setMine(path, there.data); else { delete store(path)[path]; bump(me.uuid); } tell(path); } else sent++;
+      if (error) { refused++; if (there) setMine(path, there); else { delete store(path)[path]; bump(me.uuid); } }
+      else { sent++; if (OUT[path] === undefined) setMine(path, data); }
+      tell(path);
     }
     saveOut(); saveSoon(); toldOff = false;
     if (jobs.some(([p]) => rpcOf(p))) viewsSoon();
     if (sent) say(sent === 1 ? 'Στάλθηκε η αλλαγή που έκανες χωρίς ίντερνετ.' : 'Στάλθηκαν ' + sent + ' αλλαγές που έκανες χωρίς ίντερνετ.');
-    if (newer) say(plural(newer, 'Μία αλλαγή σου', 'αλλαγές σου') + ' χωρίς ίντερνετ δεν στάλθηκε: στο μεταξύ το ίδιο άλλαξε πιο πρόσφατα από άλλη συσκευή.');
+    if (joined) say((joined === 1 ? 'Μία αλλαγή σου χωρίς ίντερνετ ενώθηκε' : joined + ' αλλαγές σου χωρίς ίντερνετ ενώθηκαν') + ' με όσα έγραψε στο μεταξύ άλλη συσκευή (κρατήθηκαν και τα δύο).'
+      + (c.kept ? ' ' + (c.kept === 1 ? 'Σε ένα σημείο' : 'Σε ' + c.kept + ' σημεία') + ' που άλλαξε και στις δύο, έμεινε η αλλαγή της άλλης συσκευής.' : ''));
     if (refused) say('Η βάση δεν δέχτηκε ' + plural(refused, 'μία αλλαγή', 'αλλαγές') + ' που έκανες χωρίς ίντερνετ.');
     return true;
   }
