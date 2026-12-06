@@ -55,7 +55,12 @@
         const r = L && L.find((z) => String(z.id) === b.dataset.undo); if (!r) return;
         if (!(await PL.dlg.confirm('Να γυρίσει πίσω αυτή η αλλαγή;\n' + r.what + (r.byName ? ' · από ' + r.byName : '') + '\nΘα γραφτεί κι αυτό στο ιστορικό.', 'Ναι, αναίρεση'))) return;
         b.disabled = true;
-        try { await O.history.undo(r.id); PL.dlg.toast('Έγινε αναίρεση'); } catch (e) { PL.dlg.toast(e.message || 'Δεν έγινε η αναίρεση'); }
+        try { await O.history.undo(r.id); PL.dlg.toast('Έγινε αναίρεση'); }
+        catch (e) {
+          if (e.later && await PL.dlg.confirm(e.message + '\nΝα συνεχίσω;', 'Ναι, αναίρεση και των νεότερων')) {
+            try { await O.history.undo(r.id, true); PL.dlg.toast('Έγινε αναίρεση'); } catch (e2) { PL.dlg.toast(e2.message || 'Δεν έγινε η αναίρεση'); }
+          } else if (!e.later) PL.dlg.toast(e.message || 'Δεν έγινε η αναίρεση');
+        }
         load();
       });
       load();

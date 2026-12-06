@@ -250,11 +250,11 @@
             label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone }; });
         return D.concat(A).sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
       },
-      async undo(id) {
+      async undo(id, force) {
         if (!me || lv('his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».');
         const m = /^([da])(\d+)$/.exec(String(id)); if (!m) throw new Error('Δεν βρέθηκε η αλλαγή.');
-        const { error } = await sb.rpc('history_undo', { src: m[1] === 'd' ? 'doc' : 'audit', hid: +m[2] });
-        if (error) throw why(error);
+        const { error } = await sb.rpc('history_undo', { src: m[1] === 'd' ? 'doc' : 'audit', hid: +m[2], force: !!force });
+        if (error) throw error.code === 'P0010' ? Object.assign(new Error(error.message), { later: true }) : why(error);
         sync(); viewsSoon();   // ό,τι γύρισε πίσω φτάνει και σε αυτή τη συσκευή
       },
     },
@@ -304,9 +304,13 @@
     async logout(everywhere) {
       leaving = true;
       if (everywhere) {
+        /* πρώτα (ενώ η σύνδεση ισχύει) σβήνονται οι συσκευές ειδοποιήσεων ΟΛΩΝ των συσκευών μου — αλλιώς ένα χαμένο κινητό θα έπαιρνε
+           ειδοποιήσεις ακόμα· ο κανόνας της βάσης αφήνει να σβήσουν μόνο δικές μου γραμμές (ποτέ endpoint κενό, άρα όλες) */
+        let d; try { d = await sb.from('push_subs').delete().neq('endpoint', ''); } catch (e) { d = { error: e }; }
+        if (d && d.error) { leaving = false; return { error: MSG.net }; }
         let r; try { r = await sb.auth.signOut({ scope: 'global' }); } catch (e) { r = { error: e }; }
         if (r && r.error) { leaving = false; return { error: MSG.net }; }
-        await org.push.forget();   // η συνδρομή καταργείται· τη γραμμή της τη σβήνει η βάση στην επόμενη αποστολή
+        await org.push.forget();   // η συνδρομή αυτής της συσκευής καταργείται και στον browser
       } else {
         await org.push.forget();   // πριν βγει: με τη σύνδεση σβήνει και τη γραμμή της συσκευής από τη βάση
         try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* τίποτα */ }
@@ -341,7 +345,12 @@
   const stale = (e) => !!e && (/^PGRST30/.test(String(e.code || '')) || /jwt/i.test(String(e.message || '')));
   const later = (e) => offline(e) || stale(e);
   let toldOff = false;
-  const offNotice = () => { if (toldOff) return; toldOff = true; say('Χωρίς ίντερνετ: οι αλλαγές φυλάγονται στη συσκευή και στέλνονται μόλις έρθει σύνδεση.'); };
+  const offNotice = () => {
+    if (toldOff) return; toldOff = true;
+    STORE.usable().then((ok) => say(ok
+      ? 'Χωρίς ίντερνετ: οι αλλαγές φυλάγονται στη συσκευή και στέλνονται μόλις έρθει σύνδεση.'
+      : 'Χωρίς ίντερνετ και ο browser δεν επιτρέπει φύλαξη στη συσκευή (ιδιωτική περιήγηση;). Άφησε αυτή τη σελίδα ανοιχτή μέχρι να έρθει σύνδεση, αλλιώς οι αλλαγές χάνονται.'));
+  };
 
   /* για τον adapter: κάθε αλλαγή γράφεται στη συσκευή αμέσως και στη βάση μόλις γίνεται· αλλαγές από άλλη συσκευή έρχονται στο listen.
      Χωρίς ίντερνετ η αλλαγή μένει (OUT) και στέλνεται αργότερα. Λάθος → μόνο αν η βάση την απέρριψε (τότε ο adapter τη γυρνά πίσω).
@@ -591,24 +600,39 @@
   function retry() { if (retryT) return; retryT = setTimeout(() => { retryT = 0; sync(); }, 30000); }
   addEventListener('online', () => { clearTimeout(retryT); retryT = 0; sync(); });
   /* η εφαρμογή ξαναφαίνεται (π.χ. ξεκλείδωσε το κινητό): ό,τι άλλαξε στο μεταξύ, αν πέρασε μισό λεπτό */
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 30000) sync(); });
+  /* Μ5 (μπαταρία): τα ζωντανά κανάλια μένουν ανοιχτά μόνο όσο η εφαρμογή φαίνεται. Αν κρυφτεί πάνω από HIDE_MS, κλείνουν· όταν ξαναφανεί
+     ανοίγουν και ό,τι άλλαξε στο μεταξύ έρχεται με έναν συγχρονισμό. */
+  const HIDE_MS = 60000; let hideT = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { clearTimeout(hideT); hideT = setTimeout(closeChannels, HIDE_MS); return; }
+    clearTimeout(hideT);
+    if (live && !CH.length) { openChannels(); sync(); viewsSoon(); }
+    else if (Date.now() - lastSync > 30000) sync();
+  });
 
   /* ---------- Ζωντανά, όσο είναι ανοιχτή ---------- */
-  function startLive() {
-    live = true;
+  const CH = []; let manage = false;
+  function openChannels() {
+    if (CH.length) return;
     /* οι δικές μου αλλαγές από άλλη συσκευή (π.χ. το τάμπλετ), αμέσως */
-    sb.channel('docs-' + me.uuid)
+    CH.push(sb.channel('docs-' + me.uuid)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'uid=eq.' + me.uuid }, (ev) => {
         const r = ev.eventType === 'DELETE' ? ev.old : ev.new; if (!r || !r.path || OUT[r.path]) return;
         if (ev.eventType === 'DELETE') { delete docsOf(me.uuid)[r.path]; bump(me.uuid); } else setMine(r.path, r.data === undefined ? null : r.data);
         saveSoon(); tell(r.path);
       })
-      .subscribe();
+      .subscribe());
     /* αιτήματα (όσα βλέπω, με τον κανόνα της βάσης) και σεμινάρια (κάθε δήλωση αλλάζει το σεμινάριο): ξαναφέρνουμε τις όψεις */
-    sb.channel('shared-' + me.uuid)
+    CH.push(sb.channel('shared-' + me.uuid)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'treqs' }, viewsSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'seminars' }, viewsSoon)
-      .subscribe();
+      .subscribe());
+    if (manage) CH.push(usageChannel());
+  }
+  function closeChannels() { CH.splice(0).forEach((c) => { try { sb.removeChannel(c); } catch (e) { /* τίποτα */ } }); }
+  function startLive() {
+    live = true;
+    openChannels();
     if (useOk() || lv('usr') >= 1 || lv('lck') >= 1) manageData();
   }
   /* Διαχείριση: χρήση («Βλέπει χρήση»), πελάτες ανά πωλητή και κατάσταση λογαριασμών («Χρήστες», «Ξεκλειδώνει») — μετά το άνοιγμα,
@@ -619,8 +643,11 @@
     if (org.accounts) accounts.refresh().then(() => changed(), () => {});   // χωρίς κατάσταση λογαριασμών η εφαρμογή δουλεύει κανονικά
     if (!useOk()) return;
     rows('usage', 'uid,d,data', (q) => q.order('d').order('uid')).then((L) => { USAGE = L.map(toUse); changed(); }, () => {});
-    /* ζωντανά: κάθε αλλαγή στη χρήση ενός χρήστη (κάθε λεπτό όσο έχει την εφαρμογή ανοιχτή) */
-    sb.channel('usage-admin')
+    manage = true; CH.push(usageChannel());
+  }
+  /* ζωντανά: κάθε αλλαγή στη χρήση ενός χρήστη (κάθε λεπτό όσο έχει την εφαρμογή ανοιχτή) */
+  function usageChannel() {
+    return sb.channel('usage-admin')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'usage' }, (ev) => {
         const r = ev.new; if (!r || !r.uid) return;
         const x = toUse(r), i = USAGE.findIndex((z) => z.u === x.u && z.d === x.d);

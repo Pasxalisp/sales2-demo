@@ -82,15 +82,23 @@
   /* ---- ένας κοινός χρονομετρητής (όχι πολλά setInterval) ---- */
   const jobs = new Map();
   let timer = null, n = 0;
+  /* Μ5 (μπαταρία): όσο η εφαρμογή είναι κρυμμένη το ρολόι σταματά· όταν ξαναφανεί, κάθε εργασία τρέχει μέσα σε 1″ (ό,τι έμεινε πίσω). */
   PL.tick = {
-    add(fn, everySec) { const id = ++n; jobs.set(id, { fn, every: everySec, left: everySec }); if (!timer) timer = setInterval(run, 1000); return id; },
-    remove(id) { jobs.delete(id); if (!jobs.size && timer) { clearInterval(timer); timer = null; } },
+    add(fn, everySec) { const id = ++n; jobs.set(id, { fn, every: everySec, left: everySec }); startTick(); return id; },
+    remove(id) { jobs.delete(id); if (!jobs.size) stopTick(); },
     count: () => jobs.size,
     timers: () => (timer ? 1 : 0),
   };
+  const startTick = () => { if (!timer && jobs.size && !document.hidden) timer = setInterval(run, 1000); };
+  const stopTick = () => { if (timer) { clearInterval(timer); timer = null; } };
   function run() {
     jobs.forEach((j) => { if (--j.left <= 0) { j.left = j.every; try { j.fn(); } catch (e) { console.error(e); } } });
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { stopTick(); return; }
+    jobs.forEach((j) => { j.left = Math.min(j.left, 1); });
+    startTick();
+  });
 
   /* ---- σελίδες & στοίβα πλοήγησης ---- */
   /* σήμα των καμπανιών (προσφορές): «%» σε πορτοκαλί κυκλάκι, μέσα σε κείμενο (.pct, base.css) */
@@ -242,8 +250,27 @@
   }
   /* Κλείσιμο ή παρασκήνιο της εφαρμογής: φυλάγονται τα μισογραμμένα κείμενα των ανοιχτών σελίδων. */
   const keepDrafts = () => ['L', 'R'].forEach((k) => { if (slot[k].dr) slot[k].dr.keep(); });
-  addEventListener('pagehide', keepDrafts);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) keepDrafts(); });
+  /* Θέση στην εφαρμογή (Μ4): όταν η εφαρμογή κρύβεται φυλάγεται η στοίβα πλοήγησης· αν το iOS την κλείσει και ξανανοίξει μέσα σε
+     RESUME_MS, επιστρέφει στην ίδια σελίδα και όχι στην Αρχική. Αν η εφαρμογή ξαναφανεί χωρίς να έχει κλείσει, το φυλαγμένο σβήνει.
+     Σε οθόνη χωρίς στοίβα (π.χ. σελίδα εισόδου) σβήνει κι αυτό, ώστε μια νέα είσοδος να μη βρει παλιά θέση. */
+  const TRAIL = 'PL:trail', RESUME_MS = 15 * 60000;
+  const trailUser = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.id) || ''; };
+  const dropTrail = () => { try { localStorage.removeItem(TRAIL); } catch (e) { /* τίποτα */ } };
+  const keepTrail = () => {
+    if (stack.length < 2) { dropTrail(); return; }
+    try { localStorage.setItem(TRAIL, JSON.stringify({ at: Date.now(), who: trailUser(), app: ROOT(), trail: stack.map((e) => ({ id: e.id, params: e.params })) })); }
+    catch (e) { dropTrail(); }   // θέση που δεν φυλάγεται: μένει η Αρχική, όχι παλιά θέση
+  };
+  async function resumeTrail() {
+    let s; try { s = JSON.parse(localStorage.getItem(TRAIL) || 'null'); } catch (e) { s = null; }
+    dropTrail();
+    if (!s || Date.now() - s.at > RESUME_MS || s.who !== trailUser() || s.app !== ROOT() || !Array.isArray(s.trail) || s.trail.length < 2 || s.trail[0].id !== ROOT()) return;
+    try { await Promise.all([...new Set(s.trail.map((e) => e.id))].filter((id) => !pages[id]).map((id) => PL.need(id))); } catch (e) { return; }
+    if (stack.length !== 1 || stack[0].id !== ROOT() || s.trail.some((e) => !pages[e.id])) return;   // στο μεταξύ πήγε αλλού ο χρήστης ή λείπει σελίδα: μένει η Αρχική
+    stack.length = 0; s.trail.forEach((e) => stack.push({ id: e.id, params: e.params || {} })); show('');
+  }
+  addEventListener('pagehide', () => { keepDrafts(); keepTrail(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { keepDrafts(); keepTrail(); } else dropTrail(); });
   /* how: 'push' (πιο μέσα), 'back' («Πίσω»), 'tab' (ενότητα της κάτω μπάρας, Αρχική), '' (σύρσιμο, στροφή οθόνης).
      Για τις κινήσεις: η σελίδα από δεξιά στο κινητό (js/slide.js) και η εμφάνιση της νέας σελίδας (js/enter.js). */
   const enter = (el, how) => { if (PL.enter) PL.enter.play(el, how); };
@@ -421,6 +448,7 @@
   PL.start = function () {
     wire();
     PL.nav.home();
+    resumeTrail();
     PL.bus.emit('started');
   };
 })();

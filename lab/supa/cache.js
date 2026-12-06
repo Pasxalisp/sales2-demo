@@ -35,5 +35,7 @@ window.PL_SUPA_STORE = (function () {
     get: (k) => run('readonly', (s) => s.get(k), null),
     set: (k, v) => run('readwrite', (s) => { s.put(v, k); }, false),
     del: (k) => run('readwrite', (s) => { s.delete(k); }, false),
+    /* δίνει ο browser αποθήκη; (όχι σε ιδιωτική περιήγηση ή όταν τη σβήνει το σύστημα) */
+    usable: () => open().then((db) => !!db),
   };
 })();

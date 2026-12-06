@@ -246,10 +246,13 @@
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
       : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
-  function undo(id) {
+  /* Αν το ίδιο έγγραφο/σεμινάριο/αίτημα/χρήστης άλλαξε ξανά μετά (και η νεότερη αλλαγή δεν έχει αναιρεθεί), η αναίρεση σταματά με `later`· με force προχωρά. */
+  function undo(id, force) {
     const L = ls.get(NS + ':audit') || [], e = L.find((z) => z.id === id);
     if (!e) throw new Error('Δεν βρέθηκε η αλλαγή.');
     if (e.undone) throw new Error('Έχει ήδη αναιρεθεί.');
+    const later = force ? 0 : L.filter((z) => z.at > e.at && z.kind === e.kind && (e.kind === 'doc' ? z.uid === e.uid && z.path === e.path : z.ref === e.ref) && z.op !== 'undo' && !z.undone).length;
+    if (later) throw Object.assign(new Error('Από τότε έχει αλλάξει ξανά (' + later + (later === 1 ? ' φορά' : ' φορές') + '). Αν αναιρέσεις αυτή την αλλαγή, θα χαθούν και οι νεότερες.'), { later: true });
     let now = null;
     if (e.kind === 'doc') { const o = ls.get(NS + ':' + e.uid) || {}; now = docNow(e.uid, e.path); o[e.path] = e.before === undefined ? null : e.before; ls.set(NS + ':' + e.uid, o); if (me && e.uid === me.id) tellMine(e.path, o[e.path]); }
     else if (e.kind === 'seminar' || e.kind === 'treq') {
@@ -312,7 +315,7 @@
         return (ls.get(NS + ':audit') || []).map((e) => { const o = user(e.uid), b = user(e.by);
           return Object.assign({}, e, { kind: e.kind || 'doc', user: e.uid || '', who: o ? o.name : '', byName: b ? b.name : 'σύστημα', label: label(e), kindName: KIND[e.kind] || '', undo: e.op !== 'undo' && !e.undone }); });
       },
-      async undo(id) { if (!me || lv(me.id, 'his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».'); undo(id); },
+      async undo(id, force) { if (!me || lv(me.id, 'his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».'); undo(id, force); },
     },
     /* ---- διαχείριση ---- */
     usage,

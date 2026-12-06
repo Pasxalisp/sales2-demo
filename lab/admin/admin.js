@@ -274,7 +274,7 @@
       `<div class="admbody" id="admbody"></div></section></div>`;
     const $ = (s) => el.querySelector(s), body = $('#admbody');
     const tick = () => { const d = new Date(); $('#admhm').textContent = u.pad(d.getHours()) + ':' + u.pad(d.getMinutes()); $('#admdate').textContent = d.toLocaleDateString('el-GR', { weekday: 'short', day: 'numeric', month: 'short' }); };
-    tick(); const clk = setInterval(tick, 20000);
+    tick(); const clk = PL.tick.add(tick, 20);
 
     /* πλευρικό μενού: ενότητες, επιλογές, υποκατηγορίες (ανοίγουν όταν πατηθούν ή όταν μέσα τους είναι η σελίδα που βλέπεις) */
     const subOn = (it) => it.sub && it.sub.some((z) => z.k && cur && same(z, cur));
@@ -330,7 +330,7 @@
     el.addEventListener('input', (ev) => { const k = ev.target.dataset && ev.target.dataset.q; if (k) { q[k] = ev.target.value; filter(k); } });
 
     show(S.some((it) => it.k === 'overview') ? 'overview' : (S.find((it) => it.k) || { k: 'users' }).k, {});
-    return () => { PL.nav.host(null); swap = null; clearInterval(clk); if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } } PL.bar.unhide('admin'); document.body.classList.remove('admmode'); };
+    return () => { PL.nav.host(null); swap = null; PL.tick.remove(clk); if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } } PL.bar.unhide('admin'); document.body.classList.remove('admmode'); };
   }
 
   /* ---------- Κινητό: η Διαχείριση ως μενού, οι σελίδες σε όλη την οθόνη ---------- */

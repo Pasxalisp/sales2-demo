@@ -50,7 +50,7 @@
   const touch = () => { if (box) return; const n = Date.now(); if (n - last > 5000) { last = n; ss.set(n); } };
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => window.addEventListener(t, touch, { passive: true, capture: true }));
   const idle = () => { const t = ss.get(); return !t || Date.now() - t > IDLE; };
-  setInterval(() => { if (!box && idle()) lock(); }, 30e3);
+  PL.tick.add(() => { if (!box && idle()) lock(); }, 30);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !box && idle()) lock(); });
   PL.adminLock = { now: lock, unlock };
   if (idle()) lock(); else ss.set(Date.now());
