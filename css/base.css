@@ -1133,7 +1133,20 @@ main {
 #nav .nb:active {
   transform: scale(.92);
 }
-#nav .bdg {
+#nav /* κόκκινη τελεία «κάτι περιμένει» (Ρυθμίσεις → Λήψη αντιγράφου, μόνο Sales 2.0) */
+.rdot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rd);
+  vertical-align: 2px;
+  margin-left: 4px;
+}
+.rdot[hidden] {
+  display: none;
+}
+.bdg {
   position: absolute;
   top: 0;
   left: 50%;

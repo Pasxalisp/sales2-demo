@@ -1,6 +1,8 @@
-/* ΕΞΑΓΩΓΗ / ΕΙΣΑΓΩΓΗ δεδομένων — ένα αρχείο JSON όπως το dedomena.json.
-   Δεν έχουν κουμπί (τα αντίγραφα ασφαλείας τα κρατά η βάση δεδομένων· η «Μέτρηση» των Ρυθμίσεων αφαιρέθηκε 28/11/2026):
-   μένουν για τα τεστ και για μεταφορά δεδομένων από το Claude. Μιλάει μόνο με PL.adapter (δεν ξέρει πού ζει η βάση). */
+/* ΜΕΤΡΗΣΗ / ΕΞΑΓΩΓΗ (λήψη αντιγράφου) / ΕΙΣΑΓΩΓΗ δεδομένων — ένα αρχείο JSON όπως το dedomena.json.
+   Μέτρηση, λήψη αντιγράφου και ενημέρωση από το orders (readUpdate / applyUpdate) έχουν κουμπί ΜΟΝΟ όταν ο χρήστης είναι
+   μόνος του, χωρίς server (PL.adapter.solo(): Sales 2.0 στο claude.ai — απόφαση 10/12/2026)· με λογαριασμούς τα κάνει η βάση.
+   Η πλήρης εισαγωγή (importData) δεν έχει κουμπί: μένει για τα τεστ και για επαναφορά από αντίγραφο σε ανάγκη (μόνο από το Claude).
+   Μιλάει μόνο με PL.adapter (δεν ξέρει πού ζει η βάση). */
 (function () {
   const PL = window.PL;
   const COLS = ['balances','balnotes','brands','campaigns','cats','deals','dealmsg','extra','flash','items','manual','month','ndfix','notes','ocat','orders','pdrafts','plans','prospects','route','seminars','settings','sos','tasks','tech','trash','visits','wish','xout','zskip'];
@@ -55,6 +57,52 @@
       } finally { PL.dataio.busy--; }
     },
 
+    /* ΕΝΗΜΕΡΩΣΗ ΑΠΟ ΤΟ ORDERS (απόφαση 27/11/2026, έκδοση 80): αρχείο που φτιάχνει το Claude από το orders και ο χρήστης
+       το διαλέγει στις Ρυθμίσεις → «Εισαγωγή ενημέρωσης». Μορφή: {_meta:{kind:'sales2-update', date, note}, docs:{'items/c031':{…}, …}}.
+       Γράφει (αντικαθιστά) ΜΟΝΟ τα έγγραφα με τους αριθμούς του orders (UPD_COLS) και στο τέλος το sys/sync.
+       Αν το αρχείο έχει οτιδήποτε άλλο (σημειώσεις, επισκέψεις, πελάτες…), απορρίπτεται ολόκληρο πριν γραφτεί τίποτα.
+       Ξανατρέχει με ασφάλεια: ίδιο αρχείο = ίδιο αποτέλεσμα. */
+    UPD_KIND: 'sales2-update',
+    UPD_COLS: ['balances', 'brands', 'cats', 'deals', 'flash', 'items', 'ocat'],
+    readUpdate(text) {
+      let f;
+      try { f = JSON.parse(text); } catch (e) { throw { message: 'Το αρχείο δεν διαβάζεται.' }; }
+      if (!f || !f._meta || f._meta.kind !== PL.dataio.UPD_KIND || !f.docs || typeof f.docs !== 'object') throw { message: 'Δεν είναι αρχείο ενημέρωσης του Sales 2.0.' };
+      const paths = Object.keys(f.docs);
+      if (!paths.length) throw { message: 'Το αρχείο δεν έχει εγγραφές.' };
+      const okPath = (p) => { const s = p.split('/'); return s.length === 2 && !!s[1] && (PL.dataio.UPD_COLS.includes(s[0]) || p === 'sys/sync'); };
+      const bad = paths.filter((p) => !okPath(p) || !f.docs[p] || typeof f.docs[p] !== 'object' || Array.isArray(f.docs[p]));
+      if (bad.length) throw { message: 'Το αρχείο έχει εγγραφές που δεν επιτρέπονται (' + bad.slice(0, 3).join(', ') + '). Δεν γράφτηκε τίποτα.' };
+      const by = {}; paths.forEach((p) => { const c = p.split('/')[0]; by[c] = (by[c] || 0) + 1; });
+      return { date: String(f._meta.date || ''), note: String(f._meta.note || ''), docs: f.docs, by, total: paths.length };
+    },
+    async applyUpdate(u, onProgress) {
+      PL.dataio.busy++;
+      try {
+        const db = PL.adapter.db, paths = Object.keys(u.docs).filter((p) => p !== 'sys/sync'), failed = [];
+        let written = 0;
+        const jobs = paths.map((p) => async () => {
+          try { await retry(() => db.set(p, u.docs[p])); written++; }
+          catch (e) { failed.push({ path: p, message: (e && e.message) || String(e) }); }
+        });
+        await pool(jobs, 3, onProgress && ((d, t) => onProgress(d, t)));
+        /* sys/sync μόνο όταν γράφτηκαν όλα: έτσι η ημερομηνία ενημέρωσης δεν λέει ποτέ ψέματα */
+        if (!failed.length && u.docs['sys/sync']) { await retry(() => db.set('sys/sync', u.docs['sys/sync'])); written++; }
+        return { total: u.total, written, failed };
+      } finally { PL.dataio.busy--; }
+    },
+
+    /* Μέτρηση ζωντανά από τη βάση. */
+    async count() {
+      const db = PL.adapter.db, out = { cols: {}, docs: 0, collections: 0, clients: 0 };
+      out.clients = (await db.list('clients')).length;
+      for (const col of COLS) {
+        const n = (await db.list(col)).length;
+        out.cols[col] = n; out.docs += n; if (n) out.collections++;
+      }
+      return out;
+    },
+
     async exportAll() {
       const db = PL.adapter.db, out = { _meta: { date: new Date().toISOString().slice(0, 10), counts: {} }, clients: [] };
       out.clients = (await db.list('clients')).map((d) => d);
@@ -64,6 +112,25 @@
         out._meta.counts[col] = rows.length;
       }
       return out;
+    },
+
+    /* Πλήρες αντίγραφο ασφαλείας σε αρχείο. Η ημερομηνία του φυλάγεται στη βάση (settings/backup) μόνο αν η λήψη έγινε,
+       ώστε να βγαίνει η κόκκινη τελεία (⚙️ Αρχικής, Ρυθμίσεις) όταν περάσουν BACKUP_DAYS μέρες. */
+    BACKUP_DAYS: 7,
+    async backup() {
+      const all = await PL.dataio.exportAll();
+      await PL.adapter.files.save('pelatologio-' + all._meta.date + '.json', JSON.stringify(all));
+      const doc = { d: all._meta.date };
+      PL.store.put('settings', 'backup', doc);
+      try { await PL.adapter.db.set('settings/backup', doc); } catch (e) { /* το αρχείο κατέβηκε· η ημερομηνία ξαναγράφεται την επόμενη φορά */ }
+      return all._meta.date;
+    },
+    /* Θέλει αντίγραφο: δεν έχει γίνει ποτέ ή πέρασαν BACKUP_DAYS μέρες (κόκκινη τελεία στο ⚙️ της Αρχικής και στις Ρυθμίσεις). */
+    backupDue() { const a = PL.dataio.backupAge(); return a == null || a >= PL.dataio.BACKUP_DAYS; },
+    /* Μέρες από το τελευταίο αντίγραφο (null = ποτέ). */
+    backupAge() {
+      const b = PL.store.get('settings', 'backup'); if (!b || !b.d) return null;
+      return Math.max(0, Math.round((Date.parse(PL.u.today()) - Date.parse(b.d)) / 864e5));
     },
   };
 })();

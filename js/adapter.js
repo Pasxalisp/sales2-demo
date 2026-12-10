@@ -73,6 +73,9 @@
     mode: () => mode,
     userId: () => uid,
     org: (LOCAL && LOCAL.org) || null,
+    /* Ένας χρήστης χωρίς server (Sales 2.0 στο claude.ai): ο ίδιος περνά την ενημέρωση από το orders και κρατά αντίγραφο
+       (Ρυθμίσεις → Δεδομένα, js/pages/data.js). Με λογαριασμούς ή στο δοκιμαστικό τα κάνει ο server. */
+    solo: () => mode === 'cloud',
     isAdmin: async () => (user ? !!(await user.isOwner()) : false),
 
     /* Κάθε εγγραφή ανακοινώνεται στο PL.bus ('write', διαδρομή) — π.χ. για τη μέτρηση χρήσης. */

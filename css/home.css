@@ -569,6 +569,18 @@ body.home #nvo .oc {
 #home button#hqr {
   right: 52px;
 }
+/* κόκκινη τελεία στο ⚙️: θέλει αντίγραφο ασφαλείας (home.js, setBak· μόνο Sales 2.0) */
+#home button#hset.dot::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--rd);
+  border: 2px solid var(--bg);
+}
 #home button#hset svg,
 #home button#hqr svg {
   width: 23px;

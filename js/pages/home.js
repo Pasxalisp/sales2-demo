@@ -72,11 +72,19 @@
         $('#hmatch').innerHTML = PL.prospects.matches().map((m) => { const p = M.byId(m.pid), c = M.byId(m.cid);
           return `<div class="warn" style="margin:0 0 10px">🆕 Ο προσωρινός <b>${esc(p.name)}</b> πέρασε στο orders ως <b>${esc(c.name)}</b>${c.code ? ' (κωδ. ' + esc(c.code) + ')' : ''} · ${esc(m.why)}.<p style="margin:8px 0 0"><button class="pri" data-hmy="${esc(m.pid + '|' + m.cid)}">Ένωση</button> <button data-hmn="${esc(m.pid + '|' + m.cid)}">Όχι, άλλος</button></p></div>`; }).join('');
       };
-      const all = () => { setCnt(); setDue(); setPlans(); setBits(); setMatch(); };
+      /* Υπενθύμιση αντιγράφου ασφαλείας (απόφαση 11/11, μόνο χρήστης χωρίς server — PL.adapter.solo(), Sales 2.0): κόκκινη τελεία
+         στο ⚙️ όταν περάσουν BACKUP_DAYS μέρες ή δεν έγινε ποτέ· η λήψη γίνεται από τις Ρυθμίσεις. */
+      const setBak = () => {
+        if (!PL.adapter.solo()) return;
+        const due = S.loaded('settings') && S.loaded('clients') && M.clients().length > 0 && PL.dataio.backupDue();
+        $('#hset').classList.toggle('dot', due);
+        $('#hset').setAttribute('aria-label', due ? 'Ρυθμίσεις: θέλει αντίγραφο ασφαλείας' : 'Ρυθμίσεις');
+      };
+      const all = () => { setCnt(); setDue(); setPlans(); setBits(); setMatch(); setBak(); };
       all();
       /* δοκιμαστικά (φάκελος lab/, μόνο στη δοκιμαστική έκδοση): PL.labActs με page 'home' και mount(#home) → καθάρισμα */
       const labs = (PL.labActs || []).filter((x) => x.page === 'home' && x.mount).map((x) => x.mount($('#home') || el));
-      const offs = ['clients', 'prospects', 'plans', 'tech', 'seminars', 'campaigns', 'balances', 'deals', 'xout', 'treq'].map((c) => S.on(c, all));
+      const offs = ['clients', 'prospects', 'plans', 'tech', 'seminars', 'campaigns', 'balances', 'deals', 'settings', 'xout', 'treq'].map((c) => S.on(c, all));
       offs.push(PL.bus.on('due', setDue));
       return () => { document.body.classList.remove('home'); offs.concat(labs).forEach((f) => f && f()); };
     },
