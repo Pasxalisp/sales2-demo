@@ -1,0 +1,168 @@
+/* orders.css — Παραγγελίες: λίστα (orders.js) και παραγγελιόχαρτο (order.js), απόφαση 10/12/2026.
+   Τάμπλετ πρώτα: κεφαλίδα σε όλο το πλάτος, από κάτω «Δίπλα-δίπλα» (είδη | καλάθι) ή «Παράθυρο» (καλάθι σε πίνακα όπως το orders,
+   τα είδη ανοίγουν σε παράθυρο όλης της οθόνης). Χρώματα μόνο από το θέμα (--ac, --rd, --tech…), οπότε το σκούρο θέμα ακολουθεί μόνο του.
+   Γράμματα: calc(N * var(--u)) (§17ζ). Τα πεδία κρατούν το ελάχιστο 16 του base.css (αλλιώς το iPhone μεγεθύνει). */
+.odp, .ol-tb { --oh: 40px; --os: 36px; --ohi: color-mix(in srgb, var(--tx) 4%, var(--card)); --orb: color-mix(in srgb, var(--rd) 12%, var(--card)); }
+.odp [hidden] { display: none !important; }
+.odp button { min-height: var(--oh); padding: 0 12px; font-size: calc(15 * var(--u)); cursor: pointer; }
+.odp button:disabled { opacity: .4; cursor: not-allowed; }
+.odp .pri { font-weight: 700; }
+.odp .od-s { font-size: calc(14 * var(--u)); }
+.odp input, .odp select { height: var(--oh); min-height: var(--oh); padding: 0 10px; margin: 0; }
+.odp textarea { margin: 0; }
+.odp label { margin: 0 0 2px; font-size: calc(12 * var(--u)); line-height: 1.3; }
+.odp .num, .ol-t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.odp .f { font-size: calc(13 * var(--u)); }
+.odp .pre { white-space: pre-wrap; }
+.od-r { color: var(--rd); font-weight: 700; }
+
+/* ---- πάνω γραμμή: τίτλος, κατάσταση, αποθήκευση, αναίρεση, προβολή ---- */
+.od-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.od-top h1 { margin: 0; flex: 1; white-space: nowrap; font-size: calc(19 * var(--u)); }
+.od-st { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid; font-size: calc(13 * var(--u)); font-weight: 700; white-space: nowrap; }
+.od-st.draft { color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, var(--card)); border-color: color-mix(in srgb, var(--ac) 45%, transparent); }
+.od-st.ready { color: var(--rd); background: color-mix(in srgb, var(--rd) 13%, var(--card)); border-color: color-mix(in srgb, var(--rd) 45%, transparent); }
+.od-st.locked { color: var(--tech); background: var(--techbg); border-color: color-mix(in srgb, var(--tech) 45%, transparent); }
+.od-sv { font-size: calc(14 * var(--u)); color: var(--ac); font-weight: 600; white-space: nowrap; }
+.od-sv.no { color: var(--rd); }
+.od-ur { display: inline-flex; gap: 4px; }
+.od-ur button { width: var(--oh); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.od-vw { display: inline-flex; border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; }
+.od-vw button { border: 0; border-radius: 0; min-height: calc(var(--oh) - 2px); }
+.od-vw button.on { background: var(--ac); color: #fff; }
+
+/* ---- κεφαλίδα (πελάτης, επιλογές όπως στο orders, έγκριση, οικονομικά) ---- */
+.od-hd { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; background: var(--card); border: 1px solid var(--bd); border-radius: 14px; padding: 10px; }
+.od-hf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.od-hf > * { min-width: 0; }
+.od-c2 { grid-column: span 2; } .od-c4 { grid-column: span 4; } .od-c6 { grid-column: 1 / -1; }
+.od-hd input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+.od-cn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: var(--oh); }
+.od-cn button { min-height: 32px; }
+.od-ap { border: 1px solid var(--rd); background: var(--orb); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.od-ap p { grid-column: 1 / -1; margin: 0; color: var(--rd); font-weight: 600; font-size: calc(14 * var(--u)); }
+.od-ck { display: flex !important; align-items: center; gap: 8px; height: var(--oh); padding: 0 12px; border: 1px solid var(--rd); border-radius: 10px; background: var(--card); color: var(--tx) !important; font-size: calc(15 * var(--u)) !important; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.od-ck input, .od-only input { width: 20px; height: 20px !important; min-height: 20px !important; margin: 0; padding: 0; }
+.od-sw { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.od-fin { border: 1px solid var(--bd); border-radius: 10px; padding: 8px 12px; background: var(--ohi); align-self: start; }
+.od-fin.bad { background: var(--orb); border-color: var(--rd); }
+.od-fin h3 { margin: 0 0 4px; font-size: calc(12 * var(--u)); font-weight: 500; color: var(--mu); }
+.od-fr { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--bd); font-size: calc(14 * var(--u)); }
+.od-fr:last-child { border: 0; }
+/* μετά την αποθήκευση: μία γραμμή σύνοψη, «Στοιχεία ▾» ανοίγει την κεφαλίδα */
+.od-hs { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--bd); border-radius: 14px; padding: 6px 6px 6px 12px; font-size: calc(14 * var(--u)); margin-bottom: 8px; }
+.od-who { display: flex; flex-direction: column; min-width: 0; }
+.od-who b { font-size: calc(15 * var(--u)); }
+.od-who .mu { font-size: calc(12 * var(--u)); }
+.od-dv { width: 1px; align-self: stretch; background: var(--bd); }
+.od-sp { flex: 1; }
+
+/* ---- σώμα: είδη | καλάθι ---- */
+.od-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 10px; margin-top: 10px; align-items: start; }
+.od-pk, .od-cart { background: var(--card); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden; min-width: 0; }
+.od-pkh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) auto auto; gap: 8px; align-items: end; padding: 10px; border-bottom: 1px solid var(--bd); }
+.odp:not(.win) .od-pkh { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); }   /* δίπλα-δίπλα: «Μόνο όσα παίρνει» και «Πες τα» στη δεύτερη σειρά */
+.od-only { display: flex !important; align-items: center; gap: 8px; height: var(--oh); padding: 0 12px; border: 1px solid var(--bd); border-radius: 10px; font-size: calc(14 * var(--u)) !important; color: var(--tx) !important; white-space: nowrap; cursor: pointer; }
+.od-tk { padding: 10px; border-bottom: 1px solid var(--bd); display: grid; gap: 8px; }
+.od-pkx { display: none; }
+.od-tb { max-height: calc(100vh - 150px); min-height: 340px; overflow: auto; }
+.od-t { border-collapse: collapse; width: 100%; font-size: calc(15 * var(--u)); }
+.od-tb .od-t, .od-wt { table-layout: fixed; }
+.od-t th { position: sticky; top: 0; background: var(--ohi); text-align: left; font-size: calc(12 * var(--u)); color: var(--mu); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--bd); z-index: 1; }
+.od-t td { padding: 4px 8px; height: 46px; border-bottom: 1px solid var(--bd); vertical-align: middle; overflow-wrap: anywhere; }
+.od-t th.num, .od-t td.num { text-align: right; }
+.od-t tr.on td { background: var(--ohi); }
+.od-t tr.warn td { background: var(--orb); }
+/* πληροφορίες (στοκ, πέρσι→φέτος, τιμή) με λεπτές γραμμές · παραγγελία (ποσότητα, δώρα) σε δικό της κομμάτι */
+.od-tb .od-ig { border-left: 1px solid color-mix(in srgb, var(--bd) 60%, transparent); }
+.od-tb td.od-og { background: color-mix(in srgb, var(--ac) 5%, var(--card)); }
+.od-tb th.od-og { background: color-mix(in srgb, var(--ac) 12%, var(--card)); color: var(--tx); }
+.od-tb .od-og1 { border-left: 2px solid var(--bd); }
+.od-tb tr.on td.od-og { background: color-mix(in srgb, var(--ac) 13%, var(--card)); }
+.od-tb tr.warn td.od-og { background: color-mix(in srgb, var(--rd) 18%, var(--card)); }
+.od-pr { font-weight: 500; }
+.od-cd { font-size: calc(13 * var(--u)); color: var(--mu); white-space: nowrap; }
+.od-pop { background: var(--techbg); color: var(--tech); border: 1px solid color-mix(in srgb, var(--tech) 45%, transparent); border-radius: 6px; padding: 2px 5px; font-weight: 700; }
+.od-sub, .od-wn { display: block; font-size: calc(12 * var(--u)); color: var(--mu); margin-top: 2px; }
+.od-wn { color: var(--rd); }
+.od-hst { color: var(--rd); font-weight: 700; }
+.od-hup { color: var(--ac); font-weight: 700; }
+.od-stl { color: var(--rd); font-weight: 700; }
+.odp:not(.win) .od-xc { display: none; }
+.od-stp { display: inline-flex; align-items: center; gap: 4px; }
+.odp .od-stp button { min-height: var(--os); height: var(--os); width: var(--os); padding: 0; font-size: calc(20 * var(--u)); line-height: 1; }
+.odp .od-stp input { width: 48px; height: var(--os); min-height: var(--os); text-align: center; padding: 0 4px !important; }
+.odp select.od-n { width: 66px; height: var(--os); min-height: var(--os); padding: 0 6px; }
+.od-empty { padding: 30px; text-align: center; color: var(--mu); }
+
+/* ---- καλάθι «Δίπλα-δίπλα» ---- */
+.od-cart { position: sticky; top: 10px; }
+.od-cart h2 { font-size: calc(16 * var(--u)); margin: 0; padding: 0 12px; height: 46px; background: var(--ohi); border-bottom: 1px solid var(--bd); display: flex; justify-content: space-between; align-items: center; }
+.od-cnt { font-size: calc(13 * var(--u)); color: var(--mu); font-weight: 500; }
+.od-alld { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--bd); background: var(--ohi); font-size: calc(14 * var(--u)); }
+.od-alld span:first-child { flex: 1; }
+.odp .od-alld button { min-height: var(--os); height: var(--os); font-size: calc(14 * var(--u)); }
+.od-ci { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--os); gap: 4px 8px; align-items: center; padding: 8px 6px 8px 12px; border-bottom: 1px solid var(--bd); font-size: calc(14 * var(--u)); }
+.od-nm { overflow-wrap: anywhere; }
+.odp .od-x { border: 0; min-height: var(--os); height: var(--os); width: var(--os); padding: 0; color: var(--mu); background: none; }
+.od-d { font-size: calc(12 * var(--u)); color: var(--mu); grid-column: 1 / -1; }
+.od-ds { grid-column: 1 / -1; justify-self: end; display: flex; align-items: center; gap: 6px; font-size: calc(12 * var(--u)); color: var(--mu); padding-right: 6px; }
+.od-tot { padding: 10px 12px; }
+.od-tot .od-fr { font-size: calc(15 * var(--u)); }
+.od-big { font-size: calc(19 * var(--u)) !important; font-weight: 700; }
+.od-act { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.odp:not(.win) .od-act { display: grid; }
+
+/* ---- «Παράθυρο»: καλάθι σε πίνακα όπως το orders, τα είδη σε παράθυρο όλης της οθόνης ---- */
+.odp.win .od-body { grid-template-columns: minmax(0, 1fr); }
+.odp.win .od-cart { position: static; }
+.odp.win .od-pk { display: none; }
+.odp.win.pko .od-pk { display: block; position: fixed; inset: 0; z-index: 60; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top, 0px); }
+.odp.win.pko .od-pkx { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--bd); background: var(--ohi); }
+.odp.win.pko .od-pkx b { font-size: calc(17 * var(--u)); }
+.odp.win.pko .od-pkx span { flex: 1; }
+.odp.win.pko .od-tb { max-height: calc(100vh - 130px); }
+.od-wbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--bd); flex-wrap: wrap; }
+.od-wbar .od-alld { padding: 0; border: 0; background: none; }
+.od-scroll { overflow-x: auto; }
+.od-wtot { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--bd); background: var(--ohi); }
+.od-wtot > div { padding: 8px 12px; border-right: 1px solid var(--bd); text-align: right; }
+.od-wtot > div:last-child { border-right: 0; }
+.od-wtot b { font-size: calc(16 * var(--u)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.od-wtot .od-big b { font-size: calc(20 * var(--u)); }
+.odp.win .od-act { justify-content: flex-end; padding: 10px 12px; }
+
+/* ---- παράθυρο μηνυμάτων μέσα στη σελίδα (αφαίρεση, ολοκλήρωση, κείμενο για το orders) ---- */
+.od-dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
+.od-dbx { background: var(--card); border-radius: 16px; max-width: 760px; width: 100%; max-height: 90vh; overflow: auto; padding: 18px; }
+.od-dbx h2 { margin: 0 0 8px; }
+.od-pre { background: var(--ohi); border: 1px solid var(--bd); border-radius: 10px; padding: 10px; font-size: calc(13 * var(--u)); white-space: pre-wrap; max-height: 42vh; overflow: auto; }
+.od-db { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+
+/* ---- λίστα «Παραγγελίες» (σαν την «Κατάσταση παραστατικών» του orders) ---- */
+.page-head:has(#onew) { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ol-f { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.ol-f input { max-width: 320px; margin: 0; }
+.ol-f .seg { display: inline-flex; border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+.ol-f .seg button { border: 0; border-radius: 0; padding: 8px 12px; font-size: calc(14 * var(--u)); }
+.ol-f .seg button.on { background: var(--ac); color: #fff; }
+.ol-tb { background: var(--card); border: 1px solid var(--bd); border-radius: 14px; overflow: auto; }
+.ol-t tbody tr { cursor: pointer; }
+.ol-t tbody tr:hover td { background: var(--ohi); }
+.ordl .od-st { height: 24px; padding: 0 8px; font-size: calc(12 * var(--u)); }
+
+/* ---- στενές οθόνες (όρθιο τάμπλετ, κινητό) ---- */
+@media (max-width: 900px) {
+  .od-top h1 { flex-basis: 100%; }
+  .od-hd, .od-body { grid-template-columns: minmax(0, 1fr); }
+  .od-hf, .odp .od-pkh, .odp:not(.win) .od-pkh { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .od-c2 { grid-column: auto; } .od-c4 { grid-column: 1 / -1; }
+  .od-cart { position: static; }
+  .od-wtot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .od-wtot > div { border-bottom: 1px solid var(--bd); }
+  .od-wt .od-pw { display: none; }
+}
+/* κινητό: οι πίνακες κρατούν πλάτος και σύρονται πλάγια μέσα στο κουτί τους (το κινητό θα σχεδιαστεί αργότερα, απόφαση 10/12) */
+@media (max-width: 700px) {
+  .od-tb .od-t, .od-wt { min-width: 660px; }
+}

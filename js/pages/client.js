@@ -66,9 +66,9 @@
     return `<div class="warn" style="margin-top:6px">${bl ? '⛔' : '↩️'} Βγήκε από πρόγραμμα: <b>${esc(XOL[x.r] || x.r)}</b> (${u.fd(x.d)})${bl ? '. Δεν προτείνεται σε νέα προγράμματα.' : ''} <button data-xorest="${id}" style="margin-top:6px;padding:4px 10px">${bl ? 'Να ξαναμπαίνει' : 'Απόκρυψη σημείωσης'}</button></div>`;
   }
   function ordLine(id) {
-    const L = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id).sort((a, b) => String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))).slice(0, 6); if (!L.length) return '';
-    return '<div class="cbox ordl"><div class="cbh"><b>🛒 Πρόχειρες παραγγελίες</b></div>' + L.map(([k, o]) => { const s = PL.orders.split(o);
-      return `<div class="oi" data-oo="${esc(k)}"><span>${esc(u.fd(o.date))} · 📝 Πρόχειρη</span><span>${s.P.length} είδη${s.G.length ? ' + ' + s.G.length + ' δώρα' : ''} · ${money(s.sp.n)}</span></div>`; }).join('') + '</div>';
+    const L = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id).sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')) || String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))).slice(0, 6); if (!L.length) return '';
+    return '<div class="cbox ordl"><div class="cbh"><b>🛒 Παραγγελίες</b></div>' + L.map(([k, o]) => { const s = PL.orders.sums(o.lines);
+      return `<div class="oi" data-oo="${esc(k)}"><span>${esc(u.fd(o.date))} · ${PL.orders.badge(o)}</span><span>${(o.lines || []).length} είδη · ${money(s.t)}</span></div>`; }).join('') + '</div>';
   }
   /* προσωρινός: αν μοιάζει με κανονικό πελάτη (π.χ. πέρασε στο orders), πρόταση ένωσης· αλλιώς ένωση με το χέρι */
   const prospPanel = (id) => { const m = PL.prospects.matches().find((x) => x.pid === id), mc = m && M.byId(m.cid);
