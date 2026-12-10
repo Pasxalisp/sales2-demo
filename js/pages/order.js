@@ -14,8 +14,6 @@
   const hms = () => { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(u.pad).join(':'); };
   const ICU = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   const ICR = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
-  const LOCK = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1zm2 0h6V7a3 3 0 0 0-6 0v3z"/></svg>';
-  PL.orders.badge = (o) => { const s = O().status(o); return `<span class="od-st ${s}">${s === 'locked' ? LOCK : ''}${O().ST[s]}</span>`; };
 
   PL.register('order', {
     title: 'Παραγγελία',

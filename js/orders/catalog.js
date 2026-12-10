@@ -13,6 +13,9 @@
   /* Καταστάσεις με τους όρους του orders. Η «ΚΛΕΙΔΩΜΕΝΗ» (το λογιστήριο την πέρασε) έρχεται από την ενημέρωση του orders, όχι από κουμπί. */
   const ST = { draft: 'ΣΕ ΕΞΕΛΙΞΗ', ready: 'ΟΛΟΚΛΗΡΩΘΗΚΕ', locked: 'ΚΛΕΙΔΩΜΕΝΗ' };
   const status = (o) => (o && ST[o.st] ? o.st : 'draft');
+  /* σήμα κατάστασης: πράσινο ΣΕ ΕΞΕΛΙΞΗ, κόκκινο ΟΛΟΚΛΗΡΩΘΗΚΕ, κίτρινο με λουκέτο ΚΛΕΙΔΩΜΕΝΗ (css/orders.css .od-st) */
+  const LOCK = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1zm2 0h6V7a3 3 0 0 0-6 0v3z"/></svg>';
+  const badge = (o) => { const s = status(o); return `<span class="od-st ${s}">${s === 'locked' ? LOCK : ''}${ST[s]}</span>`; };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);   // όπως ταξινομεί το orders (λατινικά πριν από ελληνικά)
 
   const ALIAS = { βαφη: ['topchic', 'tc'], βαφες: ['topchic', 'tc'], βαφειο: ['δοχειο', 'topchic'], ρεφλε: ['colorance', 'col'], ντεκαπαζ: ['silklift', 'ld'], ξανοιγμα: ['silklift', 'ld'], πλεξ: ['bond'], οξυζενε: ['developer', 'lotion', 'dev', 'οξυζενε'], οξυζεναι: ['developer', 'lotion', 'dev'], σαμπουαν: ['sh', 'shampoo'], μασκα: ['mask', 'trt'], λακ: ['lacquer', 'spray'], ζελε: ['gel'], κερι: ['wax', 'pomade'], ποδια: ['ποδια', 'apron', 'cape'], σωληναριο: ['60ml', 'tb'], δοχειο: ['δοχειο', 'can', '250ml'], λιτρο: ['1l', '1000ml', '1lt'], zero: ['zero'], glosstones: ['gloss'] };
@@ -97,5 +100,5 @@
     if (ex && await PL.dlg.confirm('Υπάρχει ήδη παραγγελία ΣΕ ΕΞΕΛΙΞΗ για «' + c.name + '». Να ανοίξει αυτή;', 'Ναι, άνοιξέ τη', 'Όχι, νέα παραγγελία')) { PL.nav.push('order', { id: ex[0] }); return; }
     PL.nav.push('order', { cid });
   }
-  PL.orders = { CATS, SAL, PAY, ST, status, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
+  PL.orders = { CATS, SAL, PAY, ST, status, badge, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
 })();
