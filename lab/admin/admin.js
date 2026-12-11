@@ -52,8 +52,9 @@
   const MN = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
   const LVT = { r: 'χρειάζεται βοήθεια', y: 'θέλει ματιά', g: 'πάει καλά' };
   const SV = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const OVERVIEW = '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>';   /* και στην πλαϊνή μπάρα (κάτω) */
   const IC = {
-    overview: SV('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    overview: SV(OVERVIEW),
     team: SV('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
     seller: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     users: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 9-5.2"/><circle cx="18" cy="17" r="2.5"/><path d="M18 13v1.5M18 19.5V21M14.5 17H16M20 17h1.5"/>'),
@@ -398,7 +399,9 @@
     return () => sec.remove();
   } });
 
-  /* ---------- Είσοδος από την Αρχική: κουμπί «Ομάδα» κάτω από την πάνω γραμμή (υπεύθυνος, διευθυντής· όχι στη Διαχείριση) ---------- */
+  /* ---------- Είσοδος από την Αρχική: κουμπί «Ομάδα» κάτω από την πάνω γραμμή (υπεύθυνος, διευθυντής· όχι στη Διαχείριση)
+     και το ίδιο στην πλαϊνή μπάρα της μεγάλης οθόνης (core.js, PL.labActs 'rail') ---------- */
+  if (!APP && LEADS) (PL.labActs = PL.labActs || []).push({ page: 'rail', item: ['admin', 'Ομάδα', 'Ομάδα', OVERVIEW] });
   if (!APP && LEADS) (PL.labActs = PL.labActs || []).push({ page: 'home', mount(root) {
     const host = root.querySelector('.hh'); if (!host) return null;
     /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν */

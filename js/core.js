@@ -142,16 +142,18 @@
      πάει πρώτα σε αυτήν (host.go / host.back: true = το χειρίστηκε). Τη δηλώνει η ίδια με PL.nav.host(h) και τη σβήνει με PL.nav.host(null). */
   let host = null;
   const ROOT = () => (window.PL_ADMINAPP && pages.admin ? 'admin' : 'home');
+  /* σπάνια σελίδα που δεν έχει φορτώσει: φορτώνει πρώτα και μετά ανοίγει (go)· «Φορτώνει…» μόνο αν αργήσει (με αδύναμο σήμα) */
+  const lazyFirst = (id, go) => {
+    if (pages[id] || !LAZY[id]) return false;
+    const tm = setTimeout(() => PL.dlg.toast('Φορτώνει…'), 300);
+    PL.need(id).then(() => { clearTimeout(tm); go(); }, () => { clearTimeout(tm); PL.dlg.toast('Δεν φόρτωσε. Έλεγξε τη σύνδεση και ξαναπάτα.'); });
+    return true;
+  };
   PL.nav = {
     host(h) { host = h || null; },
     push(id, params) {
       if (host && host.go(id, params || {})) return;
-      if (!pages[id] && LAZY[id]) {
-        /* «Φορτώνει…» μόνο αν αργήσει (με αδύναμο σήμα)· μετά ανοίγει κανονικά */
-        const tm = setTimeout(() => PL.dlg.toast('Φορτώνει…'), 300);
-        PL.need(id).then(() => { clearTimeout(tm); PL.nav.push(id, params); }, () => { clearTimeout(tm); PL.dlg.toast('Δεν φόρτωσε. Έλεγξε τη σύνδεση και ξαναπάτα.'); });
-        return;
-      }
+      if (lazyFirst(id, () => PL.nav.push(id, params))) return;
       const e = { id, params: params || {} }, m = masterOf(), top = stack[stack.length - 1];
       /* Δίπλα στη λίστα: νέα λεπτομέρεια αντικαθιστά την προηγούμενη (το «Πίσω» γυρνά στη λίστα, όχι από πελάτη σε πελάτη). */
       if (m && m !== top && details(m).includes(id)) stack[stack.length - 1] = e; else stack.push(e);
@@ -171,7 +173,7 @@
     /* η «αρχή» της εφαρμογής: Αρχική· στη σελίδα της Διαχείρισης (diaxeirisi.html, window.PL_ADMINAPP, 30/11) η Διαχείριση */
     home() { stack.length = 0; stack.push({ id: ROOT(), params: {} }); show('tab'); },
     /* ενότητα της κάτω μπάρας: Αρχική → ενότητα */
-    tab(id) { stack.length = 0; stack.push({ id: 'home', params: {} }, { id, params: {} }); show('tab'); },
+    tab(id) { if (lazyFirst(id, () => PL.nav.tab(id))) return; stack.length = 0; stack.push({ id: 'home', params: {} }, { id, params: {} }); show('tab'); },
     current: () => stack[stack.length - 1],
     depth: () => stack.length,
     trail: () => stack.map((s) => s.id),
@@ -358,10 +360,29 @@
     ['tech', 'Ενέργειες', 'Ενέργειες', '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 12 12M20 4 8.1 15.9M14.8 14.8 20 20"/>'],
     ['tasks', 'Ημερολόγιο', 'Εκκρεμότητες · Ημερολόγιο', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
   ];
+  /* Πλαϊνή μπάρα στη μεγάλη οθόνη (PL.WIDE, απόφαση 11/12/2026): οι 5 ενότητες και ΟΛΑ τα υπόλοιπα κουμπιά της Αρχικής, σε
+     ομάδες: [σελίδα, κείμενο, aria-label, εικονίδιο, ομάδα, δικαίωμα (PL.can)]. Στο κινητό η μπάρα μένει με τις 5 ενότητες.
+     Τα δικαιώματα των πλακιδίων της Αρχικής βγαίνουν από εδώ (PL.bar.allowed). Δοκιμαστικά (lab/) προσθέτουν δικά τους
+     με PL.labActs {page: 'rail', item: [σελίδα, κείμενο, aria-label, εικονίδιο]} (ομάδα 1). */
+  const MORE = [
+    ['plan', 'Πρόγραμμα', 'Πρόγραμμα', '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M8 15h2v2H8z"/>', 1, 'plans'],
+    ['products', 'Προϊόντα', 'Προϊόντα', '<path d="M10 2h4v3h-4z"/><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>', 1, 'products'],
+    ['deals', 'Συμφωνίες', 'Συμφωνίες', '<path d="M3 12l4-4 4 3 3-3 7 6"/><path d="M7 8 3 12l5 5 2-2"/><path d="M21 14l-6 5-3-2"/><path d="M12 17l-2-2"/>', 1, 'deals'],
+    ['card', 'Κάρτα', 'Η κάρτα μου (QR)', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 2],
+    ['data', 'Ρυθμίσεις', 'Ρυθμίσεις', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 2],
+  ];
+  const ok = (t) => !t[5] || PL.can(t[5]);
+  const rail = () => {
+    const lab = (PL.labActs || []).filter((x) => x.page === 'rail' && x.item).map((x) => x.item.slice(0, 4).concat(1));
+    const M = MORE.filter(ok);
+    return tabs().map((t) => t.concat(0)).concat(M.filter((t) => t[4] === 1), lab, M.filter((t) => t[4] === 2));
+  };
   const SV = (p, sz, sw) => `<svg viewBox="0 0 24 24" width="${sz || 22}" height="${sz || 22}" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   /* Μενού του «•••» (πάνω δεξιά): τίτλος της οθόνης + επιλογές, ανοίγει από κάτω όπως στην παλιά σελίδα το «Νέο». */
   PL.menu = (title, items) => { items.title = title; return items; };
   PL.bar = {
+    /* ίδιο δικαίωμα για το πλακίδιο της Αρχικής και το κουμπί της πλαϊνής μπάρας (π.χ. ο τεχνικός δεν έχει Πρόγραμμα) */
+    allowed: (page) => { const t = MORE.find((x) => x[0] === page); return !t || ok(t); },
     /* σήμα με αριθμό σε κουμπί της μπάρας (χωρίς tab: Ημερολόγιο, εκκρεμότητες που περιμένουν) */
     setBadge(v, tab) { tab = tab || 'tasks'; badge[tab] = v; const b = $('#nav .nb[data-a="' + tab + '"] .bdg'); if (b) { b.textContent = v > 99 ? '99+' : v; b.style.display = v ? 'block' : 'none'; } },
     hide(reason) { hideReasons.add(reason); apply(); },
@@ -371,12 +392,15 @@
        «Πίσω» και ενέργειες είναι πάνω στη σελίδα («‹ …» και «•••»). Πατημένη φαίνεται η ενότητα όπου βρίσκεσαι:
        η πιο πρόσφατη σελίδα της στοίβας που είναι στην μπάρα (π.χ. καρτέλα από το Πελατολόγιο → «Πελάτες»). */
     update() {
-      const T = tabs(), sec = [...stack].reverse().map((e) => e.id).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
-      /* τα κουμπιά φτιάχνονται μία φορά· σε κάθε αλλαγή σελίδας αλλάζει μόνο ποιο είναι πατημένο (και γλιστράει το πλαίσιο) */
+      /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: οι 5· πλαϊνή: όλα) */
+      const T = PL.WIDE.matches ? rail() : tabs(), sec = [...stack].reverse().map((e) => e.id).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
+      /* τα κουμπιά φτιάχνονται μία φορά (όλα της πλαϊνής· όσα δεν είναι ενότητες, .nx, φαίνονται μόνο στην πλαϊνή)·
+         σε κάθε αλλαγή σελίδας αλλάζει μόνο ποιο είναι πατημένο (και γλιστράει το πλαίσιο) */
       if (!nav.querySelector('.nb')) {
-        nav.innerHTML = '<i class="npill" aria-hidden="true"></i>' + T.map(([id, label, aria, icon]) => { const n = badge[id] || 0;
-          return `<button class="nb${id === 'home' ? ' nhome' : ''}" data-a="${id}" aria-label="${aria}">${SV(icon, id === 'home' ? 25 : 22)}<span>${label}</span>` +
-            (id !== 'home' ? `<i class="bdg" style="display:${n ? 'block' : 'none'}">${n > 99 ? '99+' : n}</i>` : '') + '</button>';
+        let g0 = 0;
+        nav.innerHTML = '<i class="npill" aria-hidden="true"></i>' + rail().map(([id, label, aria, icon, g]) => { const n = badge[id] || 0, sep = g !== g0 ? '<i class="nsep" aria-hidden="true"></i>' : ''; g0 = g;
+          return sep + `<button class="nb${id === 'home' ? ' nhome' : ''}${g ? ' nx' : ''}" data-a="${id}" aria-label="${aria}">${SV(icon, id === 'home' ? 25 : 22)}<span>${label}</span>` +
+            (id !== 'home' && !g ? `<i class="bdg" style="display:${n ? 'block' : 'none'}">${n > 99 ? '99+' : n}</i>` : '') + '</button>';
         }).join('');
         /* στροφή οθόνης (μπάρα κάτω ↔ στο πλάι): το πλαίσιο πάει στη θέση του χωρίς κίνηση. Μόνο όταν αλλάξει το πλάτος της
            μπάρας· το ύψος αλλάζει λίγο με κάθε πατημένο κουμπί και δεν πρέπει να κόβει την κίνηση. */

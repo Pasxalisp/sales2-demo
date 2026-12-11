@@ -1341,6 +1341,11 @@ main {
 #nav .nhome>svg {
   margin-top: -2px;
 }
+/* κουμπιά και διαχωριστικά μόνο της πλαϊνής μπάρας (μεγάλη οθόνη, απόφαση 11/12/2026, core.js: rail) */
+#nav .nx,
+#nav .nsep {
+  display: none;
+}
 #pmb .pd {
   display: block;
   font-size: calc(12.5 * var(--u));
@@ -1811,18 +1816,39 @@ html.big .sha > :last-child:nth-child(odd) {
   :root {
     --rail: calc(96px + env(safe-area-inset-left,0px));
   }
+  /* στο κέντρο του ύψους πάνω από το «Ανοιχτό πρόγραμμα» (#nvo, κάτω αριστερά)· όλα τα κουμπιά της Αρχικής,
+     και αν δεν χωράνε η μπάρα κυλάει */
   #nav {
     left: calc(12px + env(safe-area-inset-left,0px));
     right: auto;
-    top: 50%;
+    top: calc(50% - 40px);
     bottom: auto;
     transform: translateY(-50%);
     width: 72px;
+    max-height: calc(100dvh - 104px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     grid-template-columns: none;
     grid-auto-flow: row;
-    gap: 6px;
-    padding: 10px 4px;
+    gap: 4px;
+    padding: 10px 2px;
     margin: 0;
+  }
+  #nav::-webkit-scrollbar {
+    display: none;
+  }
+  #nav .nb {
+    min-width: 0;
+  }
+  #nav .nx {
+    display: flex;
+  }
+  #nav .nsep {
+    display: block;
+    height: 1px;
+    margin: 2px 12px;
+    background: var(--bd);
   }
   #nav.off {
     transform: translate(-140%,-50%);
