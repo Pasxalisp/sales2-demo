@@ -237,3 +237,17 @@
   .od-wtot > div { border-right: 0; }
   .od-wtot .od-big { grid-column: 1 / -1; }
 }
+
+/* Ιστορικό παραγγελίας (14/12/2026): κουμπί δίπλα στην κατάσταση, μικρό πλαίσιο δεξιά· μόνο μεγάλη οθόνη (το κουμπί το βάζει το order.js με PL.WIDE) */
+.odp { position: relative; }
+.od-hib { display: inline-flex; align-items: center; gap: 6px; }
+.od-hp { position: absolute; top: 52px; right: 0; z-index: 40; width: 340px; max-height: 70vh; overflow: auto; background: var(--card); border: 1px solid var(--bd); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px 14px; }
+.od-hph { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: calc(15 * var(--u)); }
+.od-hl { list-style: none; margin: 0; padding: 0; }
+.od-hl li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 0 10px 22px; font-size: calc(14 * var(--u)); }
+.od-hl li::before { content: ''; position: absolute; left: 4px; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: var(--ac); }
+.od-hl li:not(:last-child)::after { content: ''; position: absolute; left: 8px; top: 24px; bottom: -4px; width: 1px; background: var(--bd); }
+.od-hl li.none::before { background: var(--mu); }
+.od-hl li.wait::before { background: transparent; border: 1.5px solid var(--mu); }
+.od-hl li.wait b { color: var(--mu); font-weight: 500; }
+.od-hl li .mu { font-size: calc(13 * var(--u)); }

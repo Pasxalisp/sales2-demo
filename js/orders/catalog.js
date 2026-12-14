@@ -18,6 +18,29 @@
   const badge = (o) => { const s = status(o); return `<span class="od-st ${s}">${s === 'locked' ? LOCK : ''}${ST[s]}</span>`; };
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);   // όπως ταξινομεί το orders (λατινικά πριν από ελληνικά)
 
+  /* Ιστορικό παραγγελίας (απόφαση 14/12/2026): o.log = [{ev, at, by, rcv?, sync?, exact?}], ev = new (καταχωρήθηκε) · ready (ολοκληρώθηκε
+     από τον πωλητή) · back (επαναφορά σε ΣΕ ΕΞΕΛΙΞΗ) · locked (κλειδώθηκε από το λογιστήριο). Η εφαρμογή γράφει την ώρα της συσκευής·
+     με βάση (Supabase), το trigger private.order_log ξαναγράφει την εγγραφή με τον χρήστη του λογαριασμού και ώρα που δεν μπορεί να
+     είναι μελλοντική ή πριν από την προηγούμενη (rcv = πότε την πήρε η βάση, όταν απέχει πάνω από 5′, π.χ. χωρίς ίντερνετ).
+     Το «locked» το γράφει μόνο η ενημέρωση από το orders (rp_parast_status): sync = η ώρα της ενημέρωσης, exact = η ώρα του λογιστηρίου. */
+  const EV = { new: 'Καταχωρήθηκε', ready: 'Ολοκληρώθηκε από τον πωλητή', back: 'Επαναφορά σε ΣΕ ΕΞΕΛΙΞΗ', locked: 'Κλειδώθηκε από το λογιστήριο' };
+  const LOG_FROM = '2026-12-14';   // πριν από αυτή τη μέρα δεν κρατιόταν ιστορικό
+  const myName = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.name) || ''; };
+  const mark = (o, ev) => { o.log = (Array.isArray(o.log) ? o.log : []).concat([{ ev, at: new Date().toISOString(), by: myName() }]); };
+  /* αλλαγή κατάστασης από τον πωλητή (ΣΕ ΕΞΕΛΙΞΗ ↔ ΟΛΟΚΛΗΡΩΘΗΚΕ), μαζί με την εγγραφή στο ιστορικό */
+  const setSt = (o, st) => { const was = status(o); if (was === st || st === 'locked' || was === 'locked') return; o.st = st; mark(o, st === 'ready' ? 'ready' : 'back'); };
+  /* οι γραμμές που δείχνει το «Ιστορικό»: ό,τι καταγράφηκε, με τη σειρά· βήματα που έγιναν πριν από το ιστορικό «χωρίς καταγραφή»·
+     όσα δεν έγιναν ακόμα «όχι ακόμα». Για παλιές παραγγελίες η καταχώρηση βγαίνει από το ts (γράφεται από την πρώτη μέρα). */
+  function history(o) {
+    const L = (Array.isArray(o.log) ? o.log : []).filter((e) => e && EV[e.ev]).map((e) => Object.assign({ t: EV[e.ev] }, e)), s = status(o), has = (ev) => L.some((e) => e.ev === ev);
+    if (!has('new')) L.unshift(o.ts ? { ev: 'new', t: EV.new, at: o.ts } : { ev: 'new', t: EV.new, none: true });
+    if (s !== 'draft' && !has('ready')) L.splice(1, 0, { ev: 'ready', t: EV.ready, none: true });
+    if (s === 'locked' && !has('locked')) L.push({ ev: 'locked', t: EV.locked, none: true });
+    if (s === 'draft') L.push({ ev: 'ready', t: EV.ready, wait: true });
+    if (s !== 'locked') L.push({ ev: 'locked', t: EV.locked, wait: true });
+    return L;
+  }
+
   const ALIAS = { βαφη: ['topchic', 'tc'], βαφες: ['topchic', 'tc'], βαφειο: ['δοχειο', 'topchic'], ρεφλε: ['colorance', 'col'], ντεκαπαζ: ['silklift', 'ld'], ξανοιγμα: ['silklift', 'ld'], πλεξ: ['bond'], οξυζενε: ['developer', 'lotion', 'dev', 'οξυζενε'], οξυζεναι: ['developer', 'lotion', 'dev'], σαμπουαν: ['sh', 'shampoo'], μασκα: ['mask', 'trt'], λακ: ['lacquer', 'spray'], ζελε: ['gel'], κερι: ['wax', 'pomade'], ποδια: ['ποδια', 'apron', 'cape'], σωληναριο: ['60ml', 'tb'], δοχειο: ['δοχειο', 'can', '250ml'], λιτρο: ['1l', '1000ml', '1lt'], zero: ['zero'], glosstones: ['gloss'] };
   const tok = (s) => nn(s).replace(/[()/,+&]/g, ' ').split(/\s+/).filter(Boolean);
   const hayC = new WeakMap();
@@ -91,7 +114,7 @@
   async function create(o) {
     const c = M.byId(o.cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης');
     const id = 'o' + Date.now() + Math.floor(Math.random() * 100);
-    const d = Object.assign({}, o, { code: c.code || '', name: c.name, ts: new Date().toISOString() });
+    const ts = new Date().toISOString(), d = Object.assign({}, o, { code: c.code || '', name: c.name, ts, log: [{ ev: 'new', at: ts, by: myName() }] });
     await db().set('orders/' + id, d); S.put('orders', id, d); return id;
   }
   /* «Παραγγελία» για πελάτη (καρτέλα, φύλλο επίσκεψης, συμφωνία, αγορές): αν έχει ήδη μία ΣΕ ΕΞΕΛΙΞΗ, ρωτά αν θα ανοίξει αυτή. */
@@ -100,5 +123,5 @@
     if (ex && await PL.dlg.confirm('Υπάρχει ήδη παραγγελία ΣΕ ΕΞΕΛΙΞΗ για «' + c.name + '». Να ανοίξει αυτή;', 'Ναι, άνοιξέ τη', 'Όχι, νέα παραγγελία')) { PL.nav.push('order', { id: ex[0] }); return; }
     PL.nav.push('order', { cid });
   }
-  PL.orders = { CATS, SAL, PAY, ST, status, badge, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
+  PL.orders = { CATS, SAL, PAY, ST, status, badge, EV, LOG_FROM, setSt, history, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
 })();

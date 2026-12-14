@@ -1,7 +1,8 @@
 /* Μία παραγγελία (νέο παραγγελιόχαρτο, απόφαση 10/12/2026 — claude/pelatologio-v2/paraggelia-prodiagrafes.md).
    Τάμπλετ πρώτα. Κεφαλίδα όπως το orders, «Αποθήκευση παραγγελίας» (με κανόνα έγκρισης) και μετά αυτόματη αποθήκευση σε κάθε αλλαγή,
    είδη με τη σειρά του orders (στοκ, Πέρσι→Φέτος, κίτρινοι κωδικοί), καλάθι σε δύο προβολές (Δίπλα-δίπλα / Παράθυρο),
-   δώρα και έκπτωση 0–100, «Έκπτωση σε όλα», αναίρεση/επανάληψη, ερώτηση πριν από κάθε αφαίρεση, «Ολοκληρώθηκε», κείμενο για το orders.
+   δώρα και έκπτωση 0–100, «Έκπτωση σε όλα», αναίρεση/επανάληψη, ερώτηση πριν από κάθε αφαίρεση, «Ολοκληρώθηκε», κείμενο για το orders,
+   «Ιστορικό» (πότε καταχωρήθηκε / ολοκληρώθηκε / κλειδώθηκε: μόνο μεγάλη οθόνη, δικαίωμα «ordh», 14/12/2026).
    Ποτέ αποστολή στο orders. params: {id} υπάρχουσα · {cid} νέα για πελάτη · {} νέα (διαλέγεις πελάτη). */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, esc = u.esc, money = u.money, db = () => PL.adapter.db, O = () => PL.orders;
@@ -13,6 +14,8 @@
   const opts = (L, v) => L.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const hms = () => { const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(u.pad).join(':'); };
   const ICU = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  const ICH = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>';
+  const when = (at) => { const d = new Date(at); return isNaN(d) ? '' : `${u.pad(d.getDate())}/${u.pad(d.getMonth() + 1)}/${d.getFullYear()} ${u.pad(d.getHours())}:${u.pad(d.getMinutes())}`; };
   const ICR = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
 
   PL.register('order', {
@@ -21,9 +24,10 @@
       let id = params.id || null, cur = null, hdOpen = false, pkOpen = false, U = [], R = [], svT = null, dirty = false, gone = false, saveErr = false, lastT = '';
       ['orders', 'clients', 'prospects', 'ocat', 'items', 'balances', 'deals', 'brands'].forEach((c) => S.use(c));
       el.innerHTML = `<div class="odp">
-        <div class="od-top"><h1 id="odt">Παραγγελία</h1><span id="odst"></span><span class="od-sv" id="odsv"></span>
+        <div class="od-top"><h1 id="odt">Παραγγελία</h1><span id="odst"></span><button class="od-s od-hib" id="odhi" hidden aria-expanded="false">${ICH}Ιστορικό</button><span class="od-sv" id="odsv"></span>
           <span class="od-ur" id="odur"><button id="odun" aria-label="Αναίρεση" title="Αναίρεση">${ICU}</button><button id="odre" aria-label="Επανάληψη" title="Επανάληψη">${ICR}</button></span>
           <span class="od-vw" id="odvw" role="group" aria-label="Προβολή"><button data-v="side">Δίπλα-δίπλα</button><button data-v="win">Παράθυρο</button></span></div>
+        <div class="od-hp" id="odhp" hidden role="dialog" aria-label="Ιστορικό παραγγελίας"></div>
         <div class="od-hs" id="odhs" hidden></div><div class="od-hd" id="odhd"></div>
         <div class="od-body" id="odbody"><div class="od-pk" id="odpk"></div><aside class="od-cart" id="odcart"></aside></div>
         <div class="od-dlg" id="oddlg" hidden><div class="od-dbx" id="oddbx"></div></div></div>`;
@@ -138,11 +142,21 @@
         if (err.length) { hdOpen = true; paintHead(); dlg(`<h2>Δεν μπορεί να ολοκληρωθεί</h2><ul>${err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><div class="od-db"><button class="pri" data-x>Εντάξει</button></div>`); return; }
         dlg(`<h2>Ολοκληρώθηκε η παραγγελία;</h2><p>${esc(c ? c.name : '')} · ${esc(cur.pay)} · ${cur.lines.length} είδη · ${money(O().sums(cur.lines).t)}</p>${warn.length ? `<p class="od-r"><b>Πρόβλημα με διαθέσιμες ποσότητες</b></p><ul class="f">${warn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
           <div class="od-db"><button class="od-s" data-x>Πίσω</button><button class="pri" id="odgo">${warn.length ? 'Ολοκληρώθηκε, παρ\' όλα αυτά' : 'Ναι, ολοκληρώθηκε'}</button></div>`);
-        $('#odgo').onclick = () => { U = []; R = []; cur.st = 'ready'; closeD(); paintAll(); save(); showText(); }; };
+        $('#odgo').onclick = () => { U = []; R = []; O().setSt(cur, 'ready'); closeD(); paintAll(); save(); showText(); }; };
+
+      /* ---- ιστορικό (απόφαση 14/12/2026): μόνο στη μεγάλη οθόνη, με το δικαίωμα «Βλέπει ιστορικό παραγγελιών» ---- */
+      const histOk = () => !!id && PL.can('ordhist') && PL.WIDE.matches;
+      const paintHist = () => { const b = $('#odhi'), hp = $('#odhp'), ok = histOk(); b.hidden = !ok; if (!ok) hp.hidden = true; b.setAttribute('aria-expanded', String(!hp.hidden)); if (hp.hidden) return;
+        const row = (e) => { const note = e.none ? 'Χωρίς καταγραφή (το ιστορικό κρατιέται από ' + u.fd(O().LOG_FROM) + ').' : e.wait ? 'Όχι ακόμα.'
+            : e.ev === 'locked' && e.sync && !e.exact ? 'Εντοπίστηκε στην ενημέρωση από το orders· η ώρα του λογιστηρίου δεν δίνεται.'
+            : e.rcv ? 'Έφτασε στη βάση ' + when(e.rcv) + ' (χωρίς ίντερνετ στο μεταξύ).' : '';
+          return `<li class="${e.none ? 'none' : e.wait ? 'wait' : 'done'}"><b>${esc(e.t)}</b>${e.at ? `<span>${esc(when(e.at))}${e.by ? ' · ' + esc(e.by) : ''}</span>` : ''}${note ? `<span class="mu">${esc(note)}</span>` : ''}</li>`; };
+        hp.innerHTML = `<div class="od-hph"><b>Ιστορικό παραγγελίας</b><button class="od-x" id="odhx" aria-label="Κλείσιμο">✕</button></div><ol class="od-hl">${O().history(cur).map(row).join('')}</ol>`; };
+      const togHist = (open) => { $('#odhp').hidden = !open; paintHist(); };
 
       /* ---- προβολή ---- */
       const setMode = (v) => { setView(v); page.classList.toggle('win', v === 'win'); pkOpen = false; page.classList.remove('pko'); $('#odvw').querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (cur) { paintItems(); paintCart(); } };
-      const paintAll = () => { $('#odt').textContent = id ? 'Παραγγελία' : 'Νέα παραγγελία'; $('#odst').innerHTML = id ? PL.orders.badge(cur) : ''; paintHead(); paintPkHead(); paintCart(); paintUR(); paintSv(); };
+      const paintAll = () => { $('#odt').textContent = id ? 'Παραγγελία' : 'Νέα παραγγελία'; $('#odst').innerHTML = id ? PL.orders.badge(cur) : ''; paintHist(); paintHead(); paintPkHead(); paintCart(); paintUR(); paintSv(); };
 
       const boot = () => {
         if (id) { const o = S.get('orders', id); if (!o) { if (S.loaded('orders')) $('#odhd').innerHTML = '<div class="stub"><b>Δεν βρέθηκε η παραγγελία</b></div>'; return; }
@@ -167,6 +181,7 @@
         else if (t.dataset.q) setQ(t.dataset.q, parseInt(t.value, 10) || 0); else if (t.dataset.g) setQ(t.dataset.g, null, parseInt(t.value, 10) || 0);
         else if (t.dataset.cq) setQ(t.dataset.cq, parseInt(t.value, 10) || 0); else if (t.dataset.cg) setQ(t.dataset.cg, null, parseInt(t.value, 10) || 0); else if (t.dataset.cd) setQ(t.dataset.cd, null, null, parseInt(t.value, 10) || 0); });
       el.addEventListener('click', async (e) => {
+        if (!$('#odhp').hidden && !e.target.closest('#odhp, #odhi')) togHist(false);
         const t = e.target.closest('button'); if (!t || !cur) { if (e.target.id === 'oddlg') closeD(); return; }
         try {
           if (t.dataset.x != null) closeD();
@@ -180,7 +195,7 @@
           else if (t.id === 'odre' && R.length) { U.push(JSON.stringify(cur.lines)); cur.lines = JSON.parse(R.pop()); paintItems(); paintCart(); paintUR(); save(); }
           else if (t.id === 'odhb') { hdOpen = !hdOpen; paintHead(); }
           else if (t.id === 'odcx') { cur.cid = ''; paintAll(); }
-          else if (t.id === 'odsave') { if (!cur.cid || !O().apprOk(cur)) return; t.disabled = true; id = await O().create(cur); lastT = hms(); paintAll(); }
+          else if (t.id === 'odsave') { if (!cur.cid || !O().apprOk(cur)) return; t.disabled = true; id = await O().create(cur); const d = S.get('orders', id); cur.ts = d.ts; cur.log = d.log; lastT = hms(); paintAll(); }
           else if (t.id === 'odadd') { pkOpen = true; page.classList.add('pko'); paintItems(); }
           else if (t.id === 'odx') { pkOpen = false; page.classList.remove('pko'); }
           else if (t.id === 'odad') { const v = parseInt(el.querySelector('select[data-ad]').value, 10) || 0; snap(); cur.lines.forEach((l) => { if (+l.p) l.d = v; }); changed(); }
@@ -188,7 +203,9 @@
             snap(); last[1].lines.forEach((x) => { const m = line(x.c); if (m) { m.q += +x.q || 0; m.gf = (+m.gf || 0) + (+x.gf || 0); } else cur.lines.push(Object.assign({ gf: 0, d: 0 }, x)); }); changed(); }
           else if (t.id === 'oddone') finish();
           else if (t.id === 'odtx') showText();
-          else if (t.id === 'odbk') { cur.st = 'draft'; paintAll(); save(); }
+          else if (t.id === 'odbk') { O().setSt(cur, 'draft'); paintAll(); save(); }
+          else if (t.id === 'odhi') togHist($('#odhp').hidden);
+          else if (t.id === 'odhx') togHist(false);
           else if (t.id === 'oddel') { if (!await PL.dlg.confirm('Να διαγραφεί αυτή η παραγγελία; (Πάει στον κάδο. Στο orders δεν αλλάζει τίποτα.)', 'Ναι, διαγραφή', 'Όχι')) return;
             gone = true; clearTimeout(svT); const c = M.byId(cur.cid); await PL.trash.doc('orders/' + id, 'Παραγγελία · ' + (c ? c.name : cur.name || '—')); PL.nav.back(); }
           else if (t.id === 'odtk') { $('#odtp').hidden = !$('#odtp').hidden; }
@@ -200,7 +217,8 @@
           }
         } catch (err) { const s = $('#odts'); if (s) s.textContent = 'Δεν έγινε: ' + ((err && err.message) || 'σφάλμα'); const g = $('#odtg'); if (g) g.disabled = false; const sv = $('#odsave'); if (sv) sv.disabled = false; }
       });
-      return () => { if (dirty && !gone) flush(); offs.forEach((f) => f()); };
+      const onKey = (e) => { if (e.key === 'Escape' && !$('#odhp').hidden) togHist(false); }; document.addEventListener('keydown', onKey);
+      return () => { if (dirty && !gone) flush(); offs.forEach((f) => f()); document.removeEventListener('keydown', onKey); };
     },
   });
 })();
