@@ -290,7 +290,9 @@
     async setPassword(pw) {
       let r; try { r = await api.setPassword(String(pw)); } catch (e) { return { error: MSG.net }; }
       if (r.error) return { error: msg(r.error) };
-      await sb.auth.refreshSession().catch(() => {});   // νέο κλειδί συνεδρίας χωρίς το «πρέπει να αλλάξει»
+      /* ο νέος κωδικός κλείνει στη βάση ΟΛΕΣ τις συνεδρίες του χρήστη (και στις άλλες συσκευές, σωστά)· εδώ μόλις τον έγραψε,
+         οπότε ξαναμπαίνει μόνος του με αυτόν (24/12: τον πέταγε στην οθόνη εισόδου) */
+      try { const n = await api.login(me.email, String(pw)); if (n.session) await sb.auth.setSession(n.session); } catch (e) { /* χωρίς ίντερνετ: θα του ζητηθεί ο νέος κωδικός */ }
       if (me) { me.mustChange = false; me.mustReason = ''; }
       ls.del(RECOVER);
       return { ok: true };
