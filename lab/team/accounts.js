@@ -26,8 +26,8 @@
     const { o, close } = overlay('tmover', `<form class="tmlb" autocomplete="on"><h2>${title}</h2>` +
       `<p class="mu">${why} Τον ξέρεις μόνο εσύ· δεν τον βλέπει κανείς, ούτε ο διαχειριστής.</p>` +
       `<input type="email" autocomplete="username" value="${esc(me.email)}" hidden>` +
-      `<label>Νέος κωδικός<input id="tmpn" type="password" autocomplete="new-password" required></label>` +
-      `<label>Ξανά ο ίδιος<input id="tmpr" type="password" autocomplete="new-password" required></label>` +
+      `<label>Νέος κωδικός${PL.pwField('tmpn', 'new-password')}</label>` +
+      `<label>Ξανά ο ίδιος${PL.pwField('tmpr', 'new-password')}</label>` +
       `<p class="mu tmhint">Τουλάχιστον ${min} χαρακτήρες. Μια φράση που θυμάσαι εύκολα είναι καλύτερη από έναν δύσκολο κωδικό.</p>` +
       `<button class="pri" id="tmps" type="submit">Αποθήκευση</button><p id="tmpe" class="dn" aria-live="polite"></p>` +
       `<button type="button" id="tmpx">${forced ? 'Έξοδος' : 'Άκυρο'}</button></form>`);
@@ -74,7 +74,7 @@
         `<p class="mu">${self ? 'Με το νέο email θα μπαίνεις από εδώ και πέρα.' : `Με το νέο email θα μπαίνει ο χρήστης <b>${esc(x.name)}</b>. Πες του το.`} Ο κωδικός μένει ο ίδιος.<br>Τώρα: <b>${esc(x.email)}</b></p>` +
         `<label>Νέο email<input id="tmen" type="email" autocomplete="off" autocapitalize="none" required></label>` +
         `<label>Ξανά το ίδιο<input id="tmer" type="email" autocomplete="off" autocapitalize="none" required></label>` +
-        `<label>Ο δικός σου κωδικός<input id="tmep" type="password" autocomplete="current-password" required></label>` +
+        `<label>Ο δικός σου κωδικός${PL.pwField('tmep', 'current-password')}</label>` +
         `<button class="pri" id="tmes" type="submit">Αλλαγή email</button><p id="tmee" class="dn" aria-live="polite"></p>` +
         `<button type="button" id="tmex">Άκυρο</button></form>`);
       o.setAttribute('aria-label', 'Αλλαγή email');

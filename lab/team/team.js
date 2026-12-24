@@ -28,6 +28,17 @@
   const deny = (el, t) => { el.innerHTML = '<h2>Χωρίς πρόσβαση</h2><p class="mu">' + (t || 'Αυτή η οθόνη είναι για τον υπεύθυνο της ομάδας και τον διευθυντή.') + '</p>'; };
   const sum = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
 
+  /* ---------- Πεδίο κωδικού με «ματάκι» (κρυφός αρχικά / φανερός): ΟΛΑ τα πεδία κωδικού (είσοδος, δικός μου κωδικός, αλλαγή email,
+     κλείδωμα Διαχείρισης lab/admin/lock.js). Το πάτημα στο ματάκι το πιάνει ένας ακροατής για όλα. */
+  const EYE = ['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'];
+  PL.pwField = (id, ac) => `<span class="tmpwr"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="tmeye" aria-label="Εμφάνιση κωδικού" aria-pressed="false">${EYE[0]}</button></span>`;
+  document.addEventListener('click', (ev) => {
+    const e = ev.target.closest && ev.target.closest('.tmeye'); if (!e) return;
+    const pw = e.parentNode.querySelector('input'), show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password'; e.innerHTML = EYE[show ? 1 : 0]; e.setAttribute('aria-pressed', String(show)); e.setAttribute('aria-label', show ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού');
+  });
+
   /* ---------- νούμερα ενός πωλητή: από το μοντέλο, πάνω στα δεδομένα του ---------- */
   function figures(M) {
     const T = u.today(), d30 = ago(30), d60 = ago(60), F = M.flash(), FL = PL.flash;
@@ -495,34 +506,34 @@
 
   /* ---------- «Πάντα συνδεδεμένος» (Πασχάλης 29/11) ----------
      Χωρίς τικ (αρχική επιλογή): η είσοδος κρατά όσο είναι ανοιχτή η εφαρμογή· την επόμενη φορά που ανοίγει ζητά ξανά κωδικό.
-     Με τικ: μένει μέσα μέχρι να πατήσει «Έξοδος». Η επιλογή κρατιέται στη συσκευή. */
-  const STAY = 'pl.stay', ALIVE = 'pl.alive';
+     Με τικ: μένει μέσα μέχρι να πατήσει «Έξοδος». Η επιλογή κρατιέται στη συσκευή.
+     Η Διαχείριση έχει δική της επιλογή (ADMSTAY = ποιος, 24/12): με τικ δεν ζητά κωδικό (lab/admin/lock.js) και η εφαρμογή στον ίδιο
+     browser δεν τον βγάζει έξω· χωρίς τικ κλειδώνει όπως πριν, αλλά δεν αποσυνδέεται επειδή η εφαρμογή δεν είχε τικ. */
+  const STAY = 'pl.stay', ALIVE = 'pl.alive', ADMSTAY = 'pl.admstay';
   const kv = (st, k, v) => { try { if (v === undefined) return st.getItem(k); st.setItem(k, v); } catch (e) { /* ιδιωτική περιήγηση */ } return null; };
-  if (me && !O.busy && kv(localStorage, STAY) === '0' && !kv(sessionStorage, ALIVE)) { O.logout(); return; }
+  if (me && !O.busy && !window.PL_ADMINAPP && kv(localStorage, STAY) === '0' && !kv(sessionStorage, ALIVE) && kv(localStorage, ADMSTAY) !== me.id) { O.logout(); return; }
   /* στη Διαχείριση (window.PL_ADMINAPP) η είσοδος δεν αλλάζει το «Πάντα συνδεδεμένος» της εφαρμογής και ξεκλειδώνει αμέσως (lab/admin/lock.js) */
   /* λογαριασμός μόνο για Διαχείριση (διαχειριστής χωρίς δουλειά στην εφαρμογή, π.χ. «Διαχειριστής», 30/11): από την εφαρμογή
      πηγαίνει κατευθείαν στη Διαχείριση, ξεκλείδωτη αφού μόλις έβαλε κωδικό (lab/admin/admin.js, pl.goadm) */
   const mx = () => { try { return (O.rolePerms && O.rolePerms.matrix()) || {}; } catch (e) { return {}; } };
   const adminOnly = (x) => !!(x && x.admin && window.PL_PERMS && ['cl', 'nt', 'trv', 'bal'].every((k) => PL_PERMS.lvl(mx(), Object.assign({}, x, { admin: false }), k) === 0));
   const enter = (id, stay, x) => {
-    if (window.PL_ADMINAPP || adminOnly(x)) kv(sessionStorage, 'pl.admok', String(Date.now())); else kv(localStorage, STAY, stay ? '1' : '0');
+    if (window.PL_ADMINAPP || adminOnly(x)) { kv(sessionStorage, 'pl.admok', String(Date.now())); kv(localStorage, ADMSTAY, stay ? id : ''); } else kv(localStorage, STAY, stay ? '1' : '0');
     if (!window.PL_ADMINAPP && adminOnly(x)) kv(sessionStorage, 'pl.goadm', '1');
     kv(sessionStorage, ALIVE, '1'); O.login(id);
   };
 
   /* ---------- Οθόνη εισόδου ---------- */
   if (!me && !O.busy) {
+    kv(localStorage, ADMSTAY, '');   // νέα είσοδος = νέα επιλογή: το παλιό τικ της Διαχείρισης δεν ισχύει μετά από έξοδο
     const LBL = { director: ['🏢', 'Διευθυντής'], lead: ['👥', 'Υπεύθυνος ομάδας'], sales: ['🧑‍💼', 'Πωλητής'], tech: ['🧰', 'Τεχνικός'], techlead: ['🧑‍🔧', 'Υπεύθυνος τεχνικών'] };
-    /* ματάκι: κρυφός κωδικός (αρχικά) / φανερός */
-    const EYE = ['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'];
     const o = document.createElement('div'); o.id = 'tmlogin'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Είσοδος');
     o.innerHTML = `<form class="tmlb" autocomplete="on"><div class="tmlogo"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2f6f5e"/><rect x="8" y="19" width="5" height="8" rx="1.5" fill="#fff"/><rect x="14.5" y="14" width="5" height="13" rx="1.5" fill="#fff"/><rect x="21" y="8" width="5" height="19" rx="1.5" fill="#8fe3c6"/></svg><span>Sales<small>2.0</small></span></div>` +
       `<p class="mu">Δοκιμαστική έκδοση · ψεύτικα δεδομένα</p>` +
       `<label>Email<input id="tme" type="email" autocomplete="username" placeholder="onoma@sales2.demo" required></label>` +
-      `<label>Κωδικός<span class="tmpwr"><input id="tmpw" type="password" autocomplete="current-password" required>` +
-        `<button type="button" id="tmeye" class="tmeye" aria-label="Εμφάνιση κωδικού" aria-pressed="false">${EYE[0]}</button></span></label>` +
-      (window.PL_ADMINAPP ? '<p class="mu tmadm">Διαχείριση · μπαίνεις με τον λογαριασμό σου.</p><input type="checkbox" id="tmstay" hidden>' : `<label class="tmstay"><input type="checkbox" id="tmstay"> Πάντα συνδεδεμένος</label>`) +
+      `<label>Κωδικός${PL.pwField('tmpw', 'current-password')}</label>` +
+      (window.PL_ADMINAPP ? '<p class="mu tmadm">Διαχείριση · μπαίνεις με τον λογαριασμό σου.</p>' : '') +
+      `<label class="tmstay"><input type="checkbox" id="tmstay"> Πάντα συνδεδεμένος</label>` +
       `<button class="pri" id="tmgo" type="submit">Είσοδος</button><p id="tmerr" class="dn" aria-live="polite">${esc(O.notice || '')}</p>` +
       (O.resetPassword ? '<button type="button" class="shlink" id="tmfg">Ξέχασα τον κωδικό</button>' : '') +
       (O.quick().length ? `<div class="tmq"><h3>Γρήγορη είσοδος</h3>${O.quick().map((x) => { const [i, r] = x.admin ? ['🛠', 'Διαχειριστής'] : LBL[x.role]; const t = O.team(x.team);
@@ -538,10 +549,7 @@
       if (x && x.id) enter(x.id, o.querySelector('#tmstay').checked, x); else err.textContent = (x && x.error) || 'Λάθος email ή κωδικός.';   // με βάση: το μήνυμα του server (π.χ. κλειδωμένος)
     });
     o.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-quick]'); if (b) { enter(b.dataset.quick, o.querySelector('#tmstay').checked, O.quick().find((z) => z.id === b.dataset.quick)); return; }
-      const e = ev.target.closest('#tmeye'); if (!e) return;
-      const pw = o.querySelector('#tmpw'), show = pw.type === 'password';
-      pw.type = show ? 'text' : 'password'; e.innerHTML = EYE[show ? 1 : 0]; e.setAttribute('aria-pressed', String(show)); e.setAttribute('aria-label', show ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού');
+      const b = ev.target.closest('[data-quick]'); if (b) { enter(b.dataset.quick, o.querySelector('#tmstay').checked, O.quick().find((z) => z.id === b.dataset.quick)); }
     });
     /* «Ξέχασα τον κωδικό» (μόνο με βάση): σύνδεσμος στο email που γράφτηκε πάνω */
     const fg = o.querySelector('#tmfg');

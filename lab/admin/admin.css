@@ -1085,6 +1085,8 @@ html.admapp #nav { display: none; }
 .admlkb > p.mu { margin: 0 0 16px; }
 .admlkl { display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 600; font-size: calc(14 * var(--u)); }
 .admlkl input { font-size: calc(17 * var(--u)); padding: 12px; }
+.admlks { display: flex; align-items: center; gap: 10px; margin-top: 12px; text-align: left; font-size: calc(15 * var(--u)); cursor: pointer; }
+.admlks input { width: 22px; height: 22px; margin: 0; accent-color: #2f6f5e; }
 .admlkerr { color: var(--rd); min-height: 1.3em; margin: 8px 0 4px; font-size: calc(13.5 * var(--u)); text-align: left; }
 .admlkerr:empty { min-height: 0; margin: 4px 0; }
 .admlkgo { width: 100%; padding: 14px; border-radius: 14px; font-weight: 600; margin: 4px 0 12px; }
