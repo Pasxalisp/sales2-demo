@@ -65,6 +65,37 @@
     });
   }
 
+  /* ---------- Αλλαγή email εισόδου (24/12) ----------
+     Νέο email δύο φορές (ένα λάθος γράμμα = κλειδωμένος έξω) και ο κωδικός αυτού που κάνει την αλλαγή. Επιστρέφει το νέο email ή ''. */
+  function changeEmail(x) {
+    const self = x.id === me.id;
+    return new Promise((res) => {
+      const { o, close } = overlay('tmover', `<form class="tmlb" autocomplete="off"><h2>Αλλαγή email</h2>` +
+        `<p class="mu">${self ? 'Με το νέο email θα μπαίνεις από εδώ και πέρα.' : `Με το νέο email θα μπαίνει ο χρήστης <b>${esc(x.name)}</b>. Πες του το.`} Ο κωδικός μένει ο ίδιος.<br>Τώρα: <b>${esc(x.email)}</b></p>` +
+        `<label>Νέο email<input id="tmen" type="email" autocomplete="off" autocapitalize="none" required></label>` +
+        `<label>Ξανά το ίδιο<input id="tmer" type="email" autocomplete="off" autocapitalize="none" required></label>` +
+        `<label>Ο δικός σου κωδικός<input id="tmep" type="password" autocomplete="current-password" required></label>` +
+        `<button class="pri" id="tmes" type="submit">Αλλαγή email</button><p id="tmee" class="dn" aria-live="polite"></p>` +
+        `<button type="button" id="tmex">Άκυρο</button></form>`);
+      o.setAttribute('aria-label', 'Αλλαγή email');
+      const $ = (s) => o.querySelector(s), err = (t) => { $('#tmee').textContent = t; };
+      $('#tmex').addEventListener('click', () => { close(); res(''); });
+      $('form').noValidate = true;   // τα μηνύματα τα δίνουμε εμείς, στα ελληνικά
+      $('form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const a = $('#tmen').value.trim().toLowerCase(), b = $('#tmer').value.trim().toLowerCase(), pw = $('#tmep').value;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return err('Το email δεν φαίνεται σωστό.');
+        if (a !== b) return err('Τα δύο email δεν είναι ίδια.');
+        if (a === x.email) return err('Αυτό είναι ήδη το email του.');
+        if (!pw) return err('Γράψε τον δικό σου κωδικό.');
+        $('#tmes').disabled = true; err('');
+        try { const mail = await O.accounts.email(x.id, a, pw); close(); PL.dlg.toast('Το email άλλαξε'); res(mail); }
+        catch (e) { $('#tmes').disabled = false; $('#tmep').value = ''; err(e.message); }
+      });
+      setTimeout(() => $('#tmen').focus(), 50);
+    });
+  }
+
   /* ---------- Λίστα χρηστών: σημάδια λογαριασμού ---------- */
   function badges(x) {
     const st = O.accounts && O.accounts.status(x.id); if (!st) return '';
@@ -73,15 +104,19 @@
   }
 
   /* ---------- Καρτέλα χρήστη: λογαριασμός ---------- */
-  function panel(slot, x) {
+  /* onMail: τι ξαναζωγραφίζει η σελίδα όταν αλλάξει το email */
+  function panel(slot, x, onMail) {
     if (!slot) return;
     const self = x.id === me.id;
+    const mailBtn = O.accounts && O.accounts.canMail(x) ? '<button type="button" data-acc="mail">Αλλαγή email</button>' : '';
+    const mail = async () => { const m = await changeEmail(x); if (m) { x.email = m; if (onMail) onMail(); } };
     if (self) {   // ο ίδιος ο διαχειριστής: ο δικός του κωδικός και έξοδος από όλες τις συσκευές του
       if (!O.setPassword) return;
-      slot.innerHTML = `<section class="tmacc"><h3>Ο λογαριασμός μου</h3><p class="tmaccb"><button type="button" data-acc="pw">Αλλαγή του κωδικού μου</button>` +
+      slot.innerHTML = `<section class="tmacc"><h3>Ο λογαριασμός μου</h3><p class="tmaccb"><button type="button" data-acc="pw">Αλλαγή του κωδικού μου</button>${mailBtn}` +
         `${O.everywhere ? '<button type="button" data-acc="out">Έξοδος από όλες τις συσκευές</button>' : ''}</p></section>`;
       slot.onclick = async (ev) => {
         if (ev.target.closest('[data-acc="pw"]')) changePassword(false);
+        else if (ev.target.closest('[data-acc="mail"]')) mail();
         else if (ev.target.closest('[data-acc="out"]') && await PL.dlg.confirm('Έξοδος από όλες τις συσκευές σου, και από αυτή; Θα χρειαστεί ξανά ο κωδικός σε καθεμία.', 'Ναι, έξοδος')) {
           const r = await O.logout(true); if (r && r.error) PL.dlg.toast(r.error);
         }
@@ -98,7 +133,7 @@
       const last = st ? (st.last ? 'Τελευταία είσοδος: ' + esc(when(st.last)) : 'Δεν έχει μπει ακόμη.') +
         (st.devices ? ' · συνδεδεμένος ' + (st.devices === 1 ? 'σε 1 συσκευή' : 'σε ' + st.devices + ' συσκευές') : '') : '';
       slot.innerHTML = `<section class="tmacc"><h3>Λογαριασμός</h3><p class="tmaccst">${line}</p>${last ? `<p class="mu">${last}</p>` : ''}` +
-        `<p class="tmaccb">${st && st.locked ? '<button type="button" class="pri" data-acc="unlock">Ξεκλείδωμα</button>' : ''}<button type="button" data-acc="temp">Νέος προσωρινός κωδικός</button>${st && st.devices ? '<button type="button" data-acc="out">Έξοδος από όλες τις συσκευές</button>' : ''}</p>` +
+        `<p class="tmaccb">${st && st.locked ? '<button type="button" class="pri" data-acc="unlock">Ξεκλείδωμα</button>' : ''}<button type="button" data-acc="temp">Νέος προσωρινός κωδικός</button>${mailBtn}${st && st.devices ? '<button type="button" data-acc="out">Έξοδος από όλες τις συσκευές</button>' : ''}</p>` +
         `<p class="mu">Τον κωδικό του δεν τον βλέπει κανείς, ούτε ο διαχειριστής. Αν τον ξεχάσει, του δίνεις νέο προσωρινό και στην είσοδο βάζει δικό του.</p></section>`;
     };
     paint();
@@ -107,6 +142,7 @@
       b.disabled = true;
       try {
         if (b.dataset.acc === 'unlock') { await A.unlock(x.id); PL.dlg.toast('Ο λογαριασμός ξεκλειδώθηκε'); }
+        else if (b.dataset.acc === 'mail') await mail();
         else if (b.dataset.acc === 'out') {
           if (await PL.dlg.confirm(`Έξοδος του χρήστη ${x.name} από όλες τις συσκευές του; Για να ξαναμπεί θα χρειαστεί τον κωδικό του.`, 'Ναι, έξοδος')) {
             await A.signout(x.id); PL.dlg.toast('Βγήκε από όλες τις συσκευές');

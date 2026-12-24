@@ -40,12 +40,14 @@
     forbidden: 'Ο ρόλος σου δεν το επιτρέπει.',
     exists: 'Υπάρχει ήδη λογαριασμός με αυτό το email.',
     fields: 'Λείπει το όνομα, σωστό email ή ο ρόλος.',
+    email: 'Το email δεν φαίνεται σωστό.',
+    same: 'Αυτό είναι ήδη το email του.',
     nouser: 'Δεν βρέθηκε ο χρήστης.',
     server: 'Κάτι πήγε στραβά στον server. Ξαναδοκίμασε.',
   };
   const msg = (code) => MSG[code] || MSG.server;
   /* λάθος κωδικός: πόσες προσπάθειες μένουν (ο server μετρά ανά email, ίδιο μήνυμα για όλους) */
-  const invalid = (left) => MSG.invalid + (left > 0 ? (left === 1 ? ' Μένει 1 προσπάθεια' : ' Μένουν ' + left + ' προσπάθειες') + ' πριν κλειδώσει ο λογαριασμός.' : '');
+  const invalid = (left, t) => (t || MSG.invalid) + (left > 0 ? (left === 1 ? ' Μένει 1 προσπάθεια' : ' Μένουν ' + left + ' προσπάθειες') + ' πριν κλειδώσει ο λογαριασμός.' : '');
   const ROLES = Object.fromEntries(P.ROLES), TECHS = new Set(P.TECHS);
   /* έγγραφα που δεν είναι του χρήστη αλλά όψεις των κοινών (my_views): γράφονται με τη δική τους συνάρτηση */
   const RPC = { treq: 'treq_put', seminars: 'seminar_put' };
@@ -138,7 +140,7 @@
   /* Εργαλεία διαχειριστή για λογαριασμούς. Λάθος → Error με μήνυμα για τον χρήστη. */
   async function admin(action, extra) {
     let r; try { r = await api.admin(action, extra); } catch (e) { throw new Error(MSG.net); }
-    if (r.error) throw new Error(msg(r.error));
+    if (r.error) throw new Error(r.error === 'badpass' ? invalid(r.left, 'Λάθος κωδικός.') : msg(r.error));
     return r;
   }
   const accounts = {
@@ -151,6 +153,14 @@
     async signout(id) { const r = await admin('signout', { id }); await accounts.refresh().catch(() => {}); return r.ended || 0; },
     /* νέος προσωρινός κωδικός (ξεκλειδώνει κιόλας)· τον βλέπει μόνο ο διαχειριστής, μία φορά, για να τον δώσει */
     async temp(id) { const r = await admin('temp', { id }); await accounts.refresh().catch(() => {}); return r.temp; },
+    /* αλλαγή του email εισόδου· pass = ο κωδικός αυτού που την κάνει. Το email διαχειριστή μόνο ο ίδιος (το ελέγχει και ο server) */
+    canMail: (x) => lv('usr') >= 1 && (!x.admin || x.id === me.id),
+    async email(id, mail, pass) {
+      const r = await admin('email', { id, email: mail, password: pass }), p = PROFILES.find((z) => z.demo_id === id);
+      if (p) { p.email = r.email; saveSoon(); }
+      if (me && me.id === id) { me.email = r.email; if (p) ls.set(NS + ':me', p); }
+      return r.email;
+    },
     /* νέος χρήστης: λογαριασμός + προφίλ στον server· επιστρέφει { id, temp } */
     async create(user) {
       const r = await admin('create', { user });
@@ -177,9 +187,11 @@
   }
   /* ιστορικό: ονόματα για τη λίστα (όπως το demo) */
   const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων' };
+  /* αλλαγή email: γράφεται στο ιστορικό χωρίς «Αναίρεση» (αλλάζει ξανά μόνο με κωδικό, από τον «Λογαριασμό» του χρήστη) */
+  const mailEdit = (e) => e.kind === 'user' && !!e.before && !!e.after && e.before.email !== e.after.email;
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
 
   const org = {
     ROLES,
@@ -247,7 +259,7 @@
           return Object.assign({}, r, { id: 'd' + r.id, kind: 'doc', who: o ? o.name : '—', user: o ? o.demo_id : '', byName: by(r), kindName: KIND.doc, undo: r.op !== 'undo' && !r.undone }); });
         const A = (a.data || []).map((r) => { const o = r.kind === 'user' ? users().find((z) => z.id === r.ref) : null;
           return { id: 'a' + r.id, at: r.at, kind: r.kind, ref: r.ref, op: r.op, undone: r.undone, user: o ? o.id : '', who: o ? o.name : '', byName: by(r),
-            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone }; });
+            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone && !mailEdit(r) }; });
         return D.concat(A).sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
       },
       async undo(id, force) {

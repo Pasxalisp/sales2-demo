@@ -240,7 +240,7 @@
       const tb = box.querySelector('#admtb');
       if (tabState.user === 'data') off = PL.pages.useredit.render(tb, { id: x.id, bare: true }) || null;
       else if (tabState.user === 'acc') {
-        if (O.accounts && PL.teamAcc) PL.teamAcc.panel(tb, x);
+        if (O.accounts && PL.teamAcc) PL.teamAcc.panel(tb, x, paint);
         else tb.innerHTML = '<p class="mu admnote">Στην έκδοση με βάση εδώ φαίνονται: κατάσταση λογαριασμού (κλειδωμένος, λάθος κωδικοί), τελευταία είσοδος, σε πόσες συσκευές είναι μέσα, και τα κουμπιά Ξεκλείδωμα, Νέος προσωρινός κωδικός, Έξοδος από όλες τις συσκευές.</p>';
       } else off = PL.pages.usageuser ? PL.pages.usageuser.render(tb, { id: x.id, bare: true }) || null : null;
     };
