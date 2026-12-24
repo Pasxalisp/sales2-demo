@@ -106,7 +106,7 @@
     const SOS = !!S.get('sos', id), T = S.get('tech', id), A = PL.actions, sem = A.seminar.state(id), cmp = A.campaign.state(id), I = PL.icon, map = PL.call.mapUrl(c);
     const N = PL.names, T0 = N.today(), Y = +T0.slice(0, 4), fx = N.fixOf(id), up = N.upcoming(c, T0), dm = (d) => u.fd(d).slice(0, 5);
     return `<h2 style="margin:4px 0 2px">${SOS ? '⭐ ' : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}</h2>` +
-      `<div class="mu">${esc(c.addr)}${c.addr && c.city ? ', ' : ''}${esc(c.city)} ${esc(c.zip)}${' · κωδ. ' + esc(c.prospect ? 'ΝΕΟΣ' : (c.codes || [c.code]).join(', '))}</div>` +
+      `<div class="mu">${esc(c.addr)}${c.addr && c.city ? ', ' : ''}${esc(c.city)} ${esc(c.zip)}${' · κωδ. ' + esc(c.prospect ? 'ΝΕΟΣ' : (c.codes || [c.code]).join(', '))}${c.afm ? ' · ΑΦΜ ' + esc(c.afm) : ''}</div>` +
       `<div class="cact"><button class="cat" data-callc="${esc(id)}"${PL.call.tels(c).length ? '' : ' disabled'}>${I.phone}<span>Κλήση</span></button>` +
       (map ? `<a class="cat" href="${esc(map)}" target="_blank" rel="noopener">${I.pin}<span>Οδηγίες</span></a>` : `<button class="cat" disabled>${I.pin}<span>Οδηγίες</span></button>`) +
       /* ο τεχνικός: μόνο Κλήση και Οδηγίες (χωρίς Παραγγελία, SOS, λίστα τεχνικού, σεμινάριο, καμπάνια) */

@@ -42,12 +42,12 @@
         p.innerHTML = k.map((x) => `<div class="pk" data-pick="${esc(x)}"><span>${esc(x)}</span><span class="mu">${cm[x]}</span></div>`).join('') || '<div class="pk mu">Καμία περιοχή</div>'; return p; };
 
       const draw = () => {
-        /* οι εκτός (M.out) δεν φαίνονται· μόνο με «Εκτός» ή όταν ψάχνεις με όνομα/τηλέφωνο/κωδικό */
+        /* οι εκτός (M.out) δεν φαίνονται· μόνο με «Εκτός» ή όταν ψάχνεις με όνομα/τηλέφωνο/κωδικό/ΑΦΜ */
         /* ο τεχνικός (PL.can('money') = false): χωρίς τζίρο, Goldwell, φίλτρα ποσών, SOS */
         const MON = PL.can('money'), C = M.clients(), cq = nn(st.city), t = nn(st.q), yf = MON ? st.yf : '', onlyT = MON && st.onlyT, nOut = C.filter((c) => M.out(c.i)).length;
         $('#chips').innerHTML = `<button class="chip ${!cq && !onlyT && !yf && !st.out ? 'on' : ''}" data-c="">Όλοι</button>` + (MON ? `<button class="chip ${onlyT ? 'on' : ''}" data-t="1">Με τζίρο</button><button class="chip ${yf === 'up' ? 'on' : ''}" data-y="up">▲ Θετικοί</button><button class="chip ${yf === 'dn' ? 'on' : ''}" data-y="dn">▼ Αρνητικοί</button>` : '') + (nOut ? `<button class="chip ${st.out ? 'on' : ''}" data-xo="1">🚫 Εκτός (${nOut})</button>` : '');
         const base = C.filter((c) => (st.out ? M.out(c.i) : !M.out(c.i) || t) && (!cq || nn(c.city).includes(cq)) && (!yf || (M.yoy(c) && M.yoy(c).cls === yf)) &&
-          (!t || nn(c.name + ' ' + (c.alt || []).join(' ') + ' ' + c.addr + ' ' + c.city + ' ' + c.t1 + ' ' + c.t2 + ' ' + (c.more || []).join(' ') + ' ' + (c.codes || [c.code]).join(' ')).includes(t)));
+          (!t || nn(c.name + ' ' + (c.alt || []).join(' ') + ' ' + c.addr + ' ' + c.city + ' ' + c.t1 + ' ' + c.t2 + ' ' + (c.more || []).join(' ') + ' ' + (c.codes || [c.code]).join(' ') + ' ' + (c.afm || '')).includes(t)));
         const tz = new Map(base.map((c) => [c.i, M.tz(c)]));
         const L = base.filter((c) => !onlyT || tz.get(c.i) > 0);
         L.sort((a, b) => (!!b.prospect - !!a.prospect) || (tz.get(b.i) - tz.get(a.i)) || a.name.localeCompare(b.name, 'el'));
