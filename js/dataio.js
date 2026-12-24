@@ -126,6 +126,15 @@
       return { date: String(f._meta.date || ''), docs };
     },
 
+    /* Ό,τι αρχείο κι αν διαλέξει ο διαχειριστής (lab/team/import.js): ενημέρωση από το orders → { upd: true, date, docs }, αλλιώς αντίγραφο.
+       Το sys/sync μένει έξω: αφορά μόνο το Sales 2.0 (στη βάση το «πότε» το γράφει το ιστορικό). */
+    readFile(text) {
+      let k = ''; try { k = JSON.parse(text)._meta.kind; } catch (e) { /* το μήνυμα το δίνει το readBackup */ }
+      if (k !== PL.dataio.UPD_KIND) return PL.dataio.readBackup(text);
+      const f = PL.dataio.readUpdate(text), docs = Object.assign({}, f.docs); delete docs['sys/sync'];
+      return { upd: true, date: f.date, docs };
+    },
+
     /* Πλήρες αντίγραφο ασφαλείας σε αρχείο. Η ημερομηνία του φυλάγεται στη βάση (settings/backup) μόνο αν η λήψη έγινε,
        ώστε να βγαίνει η κόκκινη τελεία (⚙️ Αρχικής, Ρυθμίσεις) όταν περάσουν BACKUP_DAYS μέρες. */
     BACKUP_DAYS: 7,

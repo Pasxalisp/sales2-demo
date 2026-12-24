@@ -192,7 +192,7 @@
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
       : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων'
-        : e.kind === 'import' ? 'Εισαγωγή αντιγράφου · ' + (x.name || e.ref) + ' · ' + ((x.new || 0) + (x.replaced || 0)) + ' εγγραφές' : ''; };
+        : e.kind === 'import' ? 'Εισαγωγή από αρχείο · ' + (x.name || e.ref) + ' · ' + ((x.new || 0) + (x.replaced || 0)) + ' εγγραφές' : ''; };
 
   const org = {
     ROLES,
@@ -310,7 +310,7 @@
     notice: '',   // μήνυμα για την οθόνη εισόδου (π.χ. σύνδεσμος που έληξε)
     /* εργαλεία λογαριασμών: κατάσταση με «Χρήστες» ή «Ξεκλειδώνει λογαριασμούς»· τα κουμπιά τα ελέγχει ο server (admin-users) */
     get accounts() { return lv('lck') >= 1 || lv('usr') >= 1 ? accounts : null; },
-    /* «Εισαγωγή αντιγράφου» στον λογαριασμό ενός χρήστη (import_backup): μόνο ο διαχειριστής, όχι σε τεχνικό ή στον εαυτό του.
+    /* «Εισαγωγή αντιγράφου ή ενημέρωσης» στον λογαριασμό ενός χρήστη (import_backup): μόνο ο διαχειριστής, όχι σε τεχνικό ή στον εαυτό του.
        run = false: μόνο μετράει { συλλογή: { new, same, diff } }. Λάθος → Error με μήνυμα, και δεν έχει γραφτεί τίποτα. */
     canImport: (x) => !!me && me.admin && !x.admin && x.active !== false && !TECHS.has(x.role),
     async importBackup(id, docs, run, overwrite) {
