@@ -365,8 +365,9 @@
         (ACC ? `<p class="mu">Οι πελάτες έρχονται από τον κωδικό πωλητή, όπως είναι στο orders. ${isNew ? 'Με την αποθήκευση βγαίνει προσωρινός κωδικός εισόδου για να του τον δώσεις· στην πρώτη είσοδο βάζει δικό του.' : ''}</p>`
           : '<p class="mu">Οι πελάτες έρχονται από τον κωδικό πωλητή, όπως είναι στο orders. Κωδικός εισόδου στη δοκιμαστική: <b>demo</b>· στην κανονική ο καθένας βάζει δικό του.</p>') +
         `<p><button class="pri" id="ufsave">Αποθήκευση</button> <span id="uferr" class="dn"></span></p></div>` +
-        (ACC && !isNew && !bare ? '<div id="ufacc"></div>' : '');
+        (ACC && !isNew && !bare ? '<div id="ufacc"></div><div id="ufimp"></div>' : '');
       if (ACC && !isNew && !bare) PL.teamAcc.panel(el.querySelector('#ufacc'), x, () => { el.querySelector('#ufe').value = x.email; });
+      if (PL.teamImport && ACC && !isNew && !bare) PL.teamImport(el.querySelector('#ufimp'), x);
       const $ = (s) => el.querySelector(s);
       /* διευθυντής και τμήματα: χωρίς ομάδα· κωδικός πωλητή μόνο αν έχουν και δικούς τους πελάτες (απόφαση 19/11) */
       const sync = () => { const r = $('#ufr').value, dir = r === 'director' || DEPT.has(r); el.querySelectorAll('.ufs').forEach((z) => { z.style.display = dir ? 'none' : ''; }); const c = $('#ufc').value.trim();

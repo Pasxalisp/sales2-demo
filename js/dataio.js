@@ -114,6 +114,18 @@
       return out;
     },
 
+    /* Διαβάζει ένα αρχείο του exportAll → { date, docs: {'συλλογή/id': έγγραφο} } (Διαχείριση → «Εισαγωγή αντιγράφου», lab/team/import.js).
+       Μένουν έξω: το «πότε έγινε αντίγραφο» (settings/backup) και το id/owner των πελατών, που τα βάζει ο server. */
+    readBackup(text) {
+      let f; try { f = JSON.parse(text); } catch (e) { throw { message: 'Το αρχείο δεν διαβάζεται.' }; }
+      if (!f || !f._meta || !f._meta.counts || !Array.isArray(f.clients)) throw { message: 'Δεν είναι αντίγραφο του Sales 2.0. Βγάλ’ το από ⚙️ Ρυθμίσεις → Λήψη αντιγράφου.' };
+      const docs = {};
+      f.clients.forEach((c) => { const id = c && (c.id || c.i); if (!id) return; const x = Object.assign({}, c); delete x.id; delete x.owner; docs['clients/' + id] = x; });
+      COLS.forEach((col) => Object.entries(f[col] || {}).forEach(([id, x]) => { if (x && typeof x === 'object' && col + '/' + id !== 'settings/backup') docs[col + '/' + id] = x; }));
+      if (!Object.keys(docs).length) throw { message: 'Το αντίγραφο είναι άδειο.' };
+      return { date: String(f._meta.date || ''), docs };
+    },
+
     /* Πλήρες αντίγραφο ασφαλείας σε αρχείο. Η ημερομηνία του φυλάγεται στη βάση (settings/backup) μόνο αν η λήψη έγινε,
        ώστε να βγαίνει η κόκκινη τελεία (⚙️ Αρχικής, Ρυθμίσεις) όταν περάσουν BACKUP_DAYS μέρες. */
     BACKUP_DAYS: 7,

@@ -186,12 +186,13 @@
     S.rperms = L; RM = toMatrix(L); saveSoon();
   }
   /* ιστορικό: ονόματα για τη λίστα (όπως το demo) */
-  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων' };
+  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', import: 'εισαγωγή' };
   /* αλλαγή email: γράφεται στο ιστορικό χωρίς «Αναίρεση» (αλλάζει ξανά μόνο με κωδικό, από τον «Λογαριασμό» του χρήστη) */
   const mailEdit = (e) => e.kind === 'user' && !!e.before && !!e.after && e.before.email !== e.after.email;
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων'
+        : e.kind === 'import' ? 'Εισαγωγή αντιγράφου · ' + (x.name || e.ref) + ' · ' + ((x.new || 0) + (x.replaced || 0)) + ' εγγραφές' : ''; };
 
   const org = {
     ROLES,
@@ -259,7 +260,7 @@
           return Object.assign({}, r, { id: 'd' + r.id, kind: 'doc', who: o ? o.name : '—', user: o ? o.demo_id : '', byName: by(r), kindName: KIND.doc, undo: r.op !== 'undo' && !r.undone }); });
         const A = (a.data || []).map((r) => { const o = r.kind === 'user' ? users().find((z) => z.id === r.ref) : null;
           return { id: 'a' + r.id, at: r.at, kind: r.kind, ref: r.ref, op: r.op, undone: r.undone, user: o ? o.id : '', who: o ? o.name : '', byName: by(r),
-            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone && !mailEdit(r) }; });
+            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone && !mailEdit(r) && r.kind !== 'import' }; });
         return D.concat(A).sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
       },
       async undo(id, force) {
@@ -309,6 +310,15 @@
     notice: '',   // μήνυμα για την οθόνη εισόδου (π.χ. σύνδεσμος που έληξε)
     /* εργαλεία λογαριασμών: κατάσταση με «Χρήστες» ή «Ξεκλειδώνει λογαριασμούς»· τα κουμπιά τα ελέγχει ο server (admin-users) */
     get accounts() { return lv('lck') >= 1 || lv('usr') >= 1 ? accounts : null; },
+    /* «Εισαγωγή αντιγράφου» στον λογαριασμό ενός χρήστη (import_backup): μόνο ο διαχειριστής, όχι σε τεχνικό ή στον εαυτό του.
+       run = false: μόνο μετράει { συλλογή: { new, same, diff } }. Λάθος → Error με μήνυμα, και δεν έχει γραφτεί τίποτα. */
+    canImport: (x) => !!me && me.admin && !x.admin && x.active !== false && !TECHS.has(x.role),
+    async importBackup(id, docs, run, overwrite) {
+      let r; try { r = await sb.rpc('import_backup', { target: id, items: docs, run: !!run, overwrite: !!overwrite }); } catch (e) { r = { error: e }; }
+      if (r.error) throw why(r.error);
+      if (run) sync();
+      return r.data || {};
+    },
     login: () => location.reload(),
     /* Έξοδος. Κανονικά μόνο από αυτή τη συσκευή (οι άλλες μένουν συνδεδεμένες)· everywhere: από ΟΛΕΣ τις συσκευές
        (απόφαση 18/11, θέλει ίντερνετ — χωρίς αυτό επιστρέφει { error } και δεν βγαίνει από πουθενά).

@@ -228,6 +228,10 @@ button.tmmore { display: block; width: 100%; margin: 12px 0 0; padding: 11px; bo
 .tmacc p { margin: 6px 0; }
 .tmaccst { font-size: calc(15 * var(--u)); }
 .tmaccb { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 !important; }
+.tmimpt { width: 100%; border-collapse: collapse; font-size: calc(14 * var(--u)); margin: 8px 0; }
+.tmimpt th, .tmimpt td { padding: 6px 4px; border-bottom: 1px solid var(--bd); text-align: right; }
+.tmimpt th:first-child, .tmimpt td:first-child { text-align: left; }
+.tmimpt th { color: var(--mu); font-weight: 600; }
 /* προσωρινός κωδικός: παράθυρο στη μέση, ο κωδικός μεγάλος και καθαρός για να διαβαστεί στο τηλέφωνο */
 .tmtemp { position: fixed; inset: 0; z-index: 220; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .tmtb { width: 100%; max-width: 400px; background: var(--card); color: var(--tx); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
