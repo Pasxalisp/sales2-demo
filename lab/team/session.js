@@ -42,11 +42,12 @@
   const TECHS = new Set(P.TECHS);                                               // χωρίς πελάτες, ποσά, παραγγελίες
 
   /* ---- πίνακες χρηστών και ομάδων (σπόρος + αλλαγές στο org) ---- */
-  const table = (c) => Object.entries(SEED).filter(([p]) => col(p) === c).map(([p, d]) => Object.assign({ id: idOf(p) }, d));
+  const tables = {};   // ο σπόρος δεν αλλάζει: κάθε πίνακας μία φορά (αλλιώς η Αρχική του διευθυντή άνοιγε σε 2″)
+  const table = (c) => tables[c] || (tables[c] = Object.entries(SEED).filter(([p]) => col(p) === c).map(([p, d]) => Object.assign({ id: idOf(p) }, d)));
   const TEAMS = table('teams');
   const orgDoc = () => ls.get(NS + ':org') || {};
   const users = () => { const ch = orgDoc().users || {};
-    return table('users').map((x) => Object.assign(x, ch[x.id] || {}))
+    return table('users').map((x) => Object.assign({}, x, ch[x.id] || {}))
       .concat(Object.entries(ch).filter(([id]) => !SEED['users/' + id]).map(([id, d]) => Object.assign({ id }, d))); };
   const user = (id) => users().find((x) => x.id === id) || null;
 
@@ -360,7 +361,7 @@
     },
     resetUsers: () => { const o = orgDoc(); delete o.users; ls.set(NS + ':org', o); location.reload(); },
     /* ---- είσοδος (όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό «demo») ---- */
-    quick: () => ['u3', 'u2', 'u1', (users().find((x) => x.admin) || {}).id, 'u14', 'u16'].map(user).filter((x) => x && x.active),   // 4ος: ο λογαριασμός Διαχειριστή (χωριστός από 30/11)
+    quick: () => ['u3', 'u2', 'u1', (users().find((x) => x.admin) || {}).id, 'u18', 'u14', 'u16'].map(user).filter((x) => x && x.active),   // 4ος: ο λογαριασμός Διαχειριστή (χωριστός από 30/11), 5ος: Λογιστήριο (28/12)
     hint: 'Όλοι οι δοκιμαστικοί λογαριασμοί έχουν κωδικό <b>demo</b>.',
     check: (email, pass) => { const x = users().find((z) => z.email.toLowerCase() === String(email).trim().toLowerCase()); return x && x.active && pass === PASS ? x : null; },
     login: (uid) => { ls.set(NS + ':session', uid); location.reload(); },

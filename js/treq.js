@@ -27,6 +27,7 @@
     CATS.forEach(([key, l]) => { const v = k[key]; if (v) cats[l] = [(+v[1] || 0) > 0 ? 1 : 0, (+v[2] || 0) > 0 ? 1 : 0]; });
     return { name: c.name || '', code: c.code || '', addr: c.addr || '', city: c.city || '', area: c.area || '', zip: c.zip || '', t1: c.t1 || '', t2: c.t2 || '', cats };
   }
+  const kept = {};
   const put = async (id, r) => { await db().set('treq/' + id, r); S.put('treq', id, r); return r; };
   const step = (r, st, extra) => { const at = nowIso(), by = me().id; return Object.assign({}, r, extra || {}, { st, upd: at, by, log: (r.log || []).concat([{ st, at, by }]) }); };
 
@@ -49,7 +50,9 @@
     NEED_MATE: 'Διάλεξε πρώτα συνεργαζόμενο τεχνικό, πάνω-πάνω στην «Τεχνική υποστήριξη».',
     canAdd: () => !PL.treq.on() || PL.treq.techSide() || !!PL.treq.mate(),
     async setMate(tid) { const d = { tid }; await db().set('settings/techmate', d); S.put('settings', 'techmate', d); },
-    get: (id) => all()[id] || null,
+    /* ένα αίτημα· και όποιο παλιό άνοιξε από τα «Ολοκληρωμένα αιτήματα» (keep), χωρίς να μπει στις λίστες */
+    get: (id) => all()[id] || kept[id] || null,
+    keep: (id, r) => { kept[id] = r; },
     /* όλα [id, αίτημα], πιο πρόσφατα πρώτα */
     list: () => Object.entries(all()).sort((a, b) => ((b[1].upd || b[1].sent || '') > (a[1].upd || a[1].sent || '') ? 1 : -1)),
     /* το τελευταίο αίτημα ενός πελάτη (για τη λίστα του πωλητή και την καρτέλα) */

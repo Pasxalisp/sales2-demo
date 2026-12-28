@@ -467,7 +467,7 @@
   /* ---------- Οθόνη εισόδου ---------- */
   if (!me && !O.busy) {
     kv(localStorage, ADMSTAY, '');   // νέα είσοδος = νέα επιλογή: το παλιό τικ της Διαχείρισης δεν ισχύει μετά από έξοδο
-    const LBL = { director: ['🏢', 'Διευθυντής'], lead: ['👥', 'Υπεύθυνος ομάδας'], sales: ['🧑‍💼', 'Πωλητής'], tech: ['🧰', 'Τεχνικός'], techlead: ['🧑‍🔧', 'Υπεύθυνος τεχνικών'] };
+    const LBL = { director: ['🏢', 'Διευθυντής'], lead: ['👥', 'Υπεύθυνος ομάδας'], sales: ['🧑‍💼', 'Πωλητής'], tech: ['🧰', 'Τεχνικός'], techlead: ['🧑‍🔧', 'Υπεύθυνος τεχνικών'], accounting: ['🧾', 'Λογιστήριο'] };
     const o = document.createElement('div'); o.id = 'tmlogin'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Είσοδος');
     o.innerHTML = `<form class="tmlb" autocomplete="on"><div class="tmlogo"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2f6f5e"/><rect x="8" y="19" width="5" height="8" rx="1.5" fill="#fff"/><rect x="14.5" y="14" width="5" height="13" rx="1.5" fill="#fff"/><rect x="21" y="8" width="5" height="19" rx="1.5" fill="#8fe3c6"/></svg><span>Sales<small>2.0</small></span></div>` +
       `<p class="mu">Δοκιμαστική έκδοση · ψεύτικα δεδομένα</p>` +

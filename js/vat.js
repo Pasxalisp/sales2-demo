@@ -35,13 +35,13 @@
       const t = t0 || table(d), z = zip(c), k = z && t.zones.find((x) => { const f = rule(x.z); return f && f(z); }), auto = k ? +k.r : +t.base, hand = !!c && c.vat != null && c.vat !== '';
       return { r: hand ? +c.vat : auto, auto, zone: k ? k.n : '', hand };
     },
-    /* ποιοι θέλουν έλεγχο: χωρίς σωστό Τ.Κ., ή με άλλο ποσοστό από τους υπόλοιπους της πόλης τους (όπου 3+ πελάτες και οι 8 στους 10 έχουν
+    /* ποιοι θέλουν έλεγχο: χωρίς σωστό Τ.Κ., ή με άλλο ποσοστό από τους υπόλοιπους της πόλης τους (όπου 3+ πελάτες και οι περισσότεροι έχουν
        το ίδιο), δηλαδή λάθος Τ.Κ. που αλλάζει το ΦΠΑ. Όποιος έχει ποσοστό με το χέρι δεν χρειάζεται. Παίρνει [{c: πελάτης, …}] και δίνει
        όσους πιάνει, με το why. */
     check(L) {
       const by = {}, auto = (c) => PL.vat.of(c).auto;
       L.forEach(({ c }) => { if (!zip(c) || !c.city) return; const m = (by[c.city] = by[c.city] || { n: 0, r: {} }), r = PL.vat.of(c).r; m.n++; m.r[r] = (m.r[r] || 0) + 1; });
-      const most = (k) => { const m = by[k]; if (!m || m.n < 3) return null; const [r, n] = Object.entries(m.r).sort((a, b) => b[1] - a[1])[0]; return n / m.n >= 0.8 ? +r : null; };
+      const most = (k) => { const m = by[k]; if (!m || m.n < 3) return null; const [r, n] = Object.entries(m.r).sort((a, b) => b[1] - a[1])[0]; return n > m.n / 2 ? +r : null; };
       return L.filter(({ c }) => !PL.vat.of(c).hand).map((x) => { const c = x.c, m = most(c.city);
         return Object.assign({}, x, { why: !c.zip ? 'Δεν έχει Τ.Κ.' : !zip(c) ? 'Ο Τ.Κ. δεν έχει 5 ψηφία' : m !== null && m !== auto(c) ? `Οι άλλοι εκεί έχουν ΦΠΑ ${m}%, δες τον Τ.Κ.` : '' }); }).filter((x) => x.why);
     },

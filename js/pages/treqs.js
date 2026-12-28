@@ -155,7 +155,7 @@
       el.addEventListener('click', (ev) => {
         if (ev.target.id === 'tdmore') { show += PAGE; paint(); return; }
         const c = ev.target.closest('[data-tr]'); if (!c) return;
-        const id = c.dataset.tr; if (!T().get(id)) S.put('treq', id, got[f.span][id]);   // παλιό αίτημα: στη μνήμη, για να ανοίξει η σελίδα του
+        const id = c.dataset.tr; if (!T().get(id)) T().keep(id, got[f.span][id]);
         PL.nav.push('treq', { id });
       });
       return () => { alive = false; offs.forEach((x) => x()); };
