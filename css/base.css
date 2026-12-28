@@ -1338,6 +1338,7 @@ main {
 #nav .nb.go span {
   width: 100%;
   max-width: calc(58 * var(--uc));
+  line-height: calc(12.6 * var(--uc));   /* σταθερό ύψος και όταν μικραίνει το όνομα (PL.u.fit) */
   overflow: hidden;
   text-align: center;
   text-overflow: ellipsis;
@@ -1393,6 +1394,7 @@ main {
 #nvo b {
   max-width: 100%;
   margin-top: 4px;
+  line-height: calc(13.4 * var(--uc));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
