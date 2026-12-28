@@ -1,7 +1,8 @@
 /* «Ενέργειες»: αρχική με τρεις κάρτες (Επίσκεψη τεχνικού, Σεμινάρια, Καμπάνιες), και η λίστα «Τεχνική υποστήριξη» (πελάτες που χρειάζονται τεχνικό).
    Με λογαριασμούς (27/11/2026, js/treq.js): πάνω-πάνω ο συνεργαζόμενος τεχνικός (χωρίς αυτόν δεν μπαίνει πελάτης)· ο πωλητής γράφει
    σημείωμα και πατά «Αποστολή στον τεχνικό» → αίτημα. Εμφάνιση 28/12/2026 (δείγμα που ενέκρινε ο Πασχάλης): χαμηλές κάρτες σε ομάδες —
-   Από τον τεχνικό (τελείωσε, δες τα σχόλια) · Να σταλούν · Στον τεχνικό (πάτημα = το αίτημα με τα βήματά του) · Ολοκληρωμένα αιτήματα ›.
+   Από τον τεχνικό (τελείωσε, δες τα σχόλια) · Να σταλούν · Στον τεχνικό (πάτημα = το αίτημα με τα βήματά του). Στην κορυφή δύο καρτέλες,
+   Ανοιχτά / Ολοκληρωμένα: το ιστορικό όσων έστειλε, τι έγινε και πότε (PL.treq.history, treqs.js).
    Ο τεχνικός έχει εδώ «Σεμινάρια» και «Καμπάνιες» (μόνο να τις βλέπει)· τα «Αιτήματα» του είναι στην κάτω μπάρα (29/11).
    Τάμπλετ: στη λίστα, δεξιά το φύλλο τεχνικού (techreq.js) ή, χωρίς πάτημα, οι πελάτες ανά πόλη. */
 (function () {
@@ -22,6 +23,7 @@
       COLS.forEach((c) => S.use(c));
       const tech = !PL.can('techlist');
       /* τεχνικός: χωρίς «Επίσκεψη τεχνικού» (τα αιτήματά του είναι στην κάτω μπάρα)· οι καμπάνιες μόνο για να τις ξέρει */
+      if (!tech && PL.treq.on()) $('#hubt .mu').textContent = 'Πελάτες που χρειάζονται τεχνικό, και τι έγινε στα παλιά';
       if (tech) { $('#hubt').remove(); $('#hubc .mu').textContent = 'Προσφορές της εταιρείας που τρέχουν τώρα'; }
       const paint = () => {
         if (!tech) $('#hubtc').textContent = Object.keys(S.all('tech')).filter((id) => M.byId(id)).length;
@@ -41,12 +43,12 @@
     title: 'Τεχνική υποστήριξη',
     split: ['client', 'techreq', 'treq'],
     aside: (el) => PL.techSheet.aside(el),   /* techreq.js: ανά πόλη */
-    render(el) {
-      el.innerHTML = `<h2 class="pgh"><span class="pghi">${PL.icon.tech16}</span>Τεχνική υποστήριξη</h2><div id="tmate"></div><div id="tl"></div>
-<h3>Πρόσθεσε πελάτη</h3><div class="cform tadd"><input id="tadd" list="dcl" placeholder="Όνομα πελάτη…" aria-label="Πελάτης"><input id="tnote0" placeholder="Τι χρειάζεται (προαιρετικό)" aria-label="Τι χρειάζεται"></div><div class="csv"><button class="pri" id="taddb">Προσθήκη</button></div><div id="tall"></div><span id="dclh"></span>`;
+    render(el, params) {
+      el.innerHTML = `<h2 class="pgh"><span class="pghi">${PL.icon.tech16}</span>Τεχνική υποστήριξη</h2><div id="ttabs"></div><div id="topen"><div id="tmate"></div><div id="tl"></div>
+<h3>Πρόσθεσε πελάτη</h3><div class="cform tadd"><input id="tadd" list="dcl" placeholder="Όνομα πελάτη…" aria-label="Πελάτης"><input id="tnote0" placeholder="Τι χρειάζεται (προαιρετικό)" aria-label="Τι χρειάζεται"></div><div class="csv"><button class="pri" id="taddb">Προσθήκη</button></div><div id="tall"></div><span id="dclh"></span></div><div id="tdone" hidden></div>`;
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
-      const TR = PL.treq, on = TR.on();
+      const TR = PL.treq, on = TR.on(), hist = on ? TR.historyTab($('#topen'), $('#tdone'), params) : () => {};
       const DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
       /* κεφαλή κάρτας: όνομα, πόλη · διεύθυνση, και δεξιά ό,τι δώσει η ομάδα */
       const head = (c, right, sub) => `<div class="row"><span class="nm">${PL.prospects.tag(c)}${esc(c.name)}</span>${right || ''}</div><div class="mu">${esc(c.city)}${sub ? ' · ' + sub : c.addr ? ' · ' + esc(c.addr) : ''}</div>`;
@@ -62,11 +64,15 @@
         back: ([id, t]) => { const r = TR.get(t.rid); return `<div class="card tc" data-treq="${esc(t.rid)}">${head(M.byId(id), `<span class="trp ${TR.cls(r)}">${esc(TR.label(r))}</span>`)}${r.rep ? `<p><b class="up">Τι έγινε:</b> ${esc(r.rep.t)}</p>` : ''}<div class="tca"><button data-tdone="${esc(id)}">✓ Το είδα</button></div></div>`; },
       };
       const grow = (x) => { x.style.height = ''; if (x.scrollHeight > x.clientHeight) x.style.height = x.scrollHeight + 2 + 'px'; };   // το σημείωμα ψηλώνει όσο γράφεις
-      let shown = '', late = false;   // shown: ό,τι φαίνεται ήδη στη λίστα· late: κάτι άλλαξε όσο έγραφε σημείωμα
+      let top = '', shown = '', late = false;   // top, shown: ό,τι φαίνεται ήδη στις καρτέλες και στη λίστα· late: κάτι άλλαξε όσο έγραφε σημείωμα
       const paint = () => {
         if (document.activeElement && document.activeElement.dataset.tn) { late = true; return; }   // γράφει: δεν αλλάζει η λίστα κάτω από το δάχτυλό του
         const L = Object.entries(S.all('tech')).filter(([id]) => M.byId(id)).sort((a, b) => ((a[1].d || '') < (b[1].d || '') ? -1 : 1));
-        /* πάνω-πάνω ο συνεργαζόμενος τεχνικός· χωρίς αυτόν δεν μπαίνει πελάτης στη λίστα */
+        /* καρτέλες (με λογαριασμούς): τα ανοιχτά, και το ιστορικό όσων τελείωσαν — πάντα στην κορυφή, και όταν είναι άδειο */
+        const tab = on && params.tab === 'done' ? 'done' : 'open', tabs = on ? TR.tabs([['open', 'Ανοιχτά', L.length], ['done', 'Ολοκληρωμένα', TR.doneCount()]], tab, true) : '';
+        if (tabs !== top) { top = tabs; $('#ttabs').innerHTML = tabs; }
+        hist(tab === 'done');
+        /* μετά ο συνεργαζόμενος τεχνικός· χωρίς αυτόν δεν μπαίνει πελάτης στη λίστα */
         const m = TR.mate();
         const opts = `<select id="tmsel" aria-label="Συνεργαζόμενος τεχνικός"><option value=""${m ? '' : ' selected'} disabled>Διάλεξε τεχνικό</option>${TR.techs().map((x) => `<option value="${esc(x.id)}"${m && m.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
         if (on && !el.querySelector('#tmsel:focus')) $('#tmate').innerHTML = m ? `<div class="trmate"><span>Τεχνικός: <b>${esc(m.name)}</b></span><label class="fchip">Αλλαγή${opts}</label></div>`
@@ -76,7 +82,7 @@
         /* σε ποια ομάδα είναι ο καθένας· αίτημα που δεν έχει φτάσει ακόμα στη συσκευή μετράει ως σταλμένο, ποτέ ως πρόχειρο */
         const G = { back: [], draft: [], solo: [], sent: [] }; L.forEach((x) => { const r = on && x[1].rid ? TR.get(x[1].rid) : null; G[!on ? 'solo' : !x[1].rid ? 'draft' : !r || TR.open(r) ? 'sent' : 'back'].push(x); });
         const html = [['back', 'Από τον τεχνικό'], ['draft', 'Να σταλούν'], ['solo', 'Περιμένουν τεχνικό'], ['sent', 'Στον τεχνικό']].map(([k, t]) => (G[k].length ? `<h3>${t} (${G[k].length})</h3>${G[k].map(ROW[k]).join('')}` : '')).join('') +
-          (L.length ? '' : '<p class="mu">Κανένας πελάτης δεν χρειάζεται τεχνικό αυτή τη στιγμή.</p>') + (on && TR.doneCount() ? TR.doneRow() : '');
+          (L.length ? '' : '<p class="mu">Κανένας πελάτης δεν χρειάζεται τεχνικό αυτή τη στιγμή.</p>');
         /* ίδια λίστα (π.χ. αποθηκεύτηκε μόνο ένα σημείωμα): τα κουμπιά μένουν στη θέση τους, αλλιώς χάνεται το πάτημα στην «Αποστολή» */
         if (html !== shown) { shown = html; $('#tl').innerHTML = html; }
         el.querySelectorAll('[data-tn]').forEach((x) => { x.value = (S.get('tech', x.dataset.tn) || {}).note || ''; grow(x); });
@@ -88,6 +94,7 @@
         const c = M.byId(id), t = S.get('tech', id) || {}, r = t.rid ? TR.get(t.rid) : null, nm = '«' + (c ? c.name : '') + '»';
         if (!(r && !TR.open(r)) && !(await D.confirm(!on ? 'Ολοκληρώθηκε η τεχνική επίσκεψη στον ' + nm + '; Θα φύγει από τη λίστα.' : 'Να φύγει ο ' + nm + ' από τη λίστα; Δεν έχει σταλεί στον τεχνικό.', on ? 'Ναι, αφαίρεση' : 'Ναι, ολοκληρώθηκε'))) return;
         await db().remove('tech/' + id); S.drop('tech', id); paint();
+        if (r && !TR.open(r)) D.toast('Θα το βρίσκεις στα «Ολοκληρωμένα»');
       }
       paint();
       const offs = COLS.map((c) => S.on(c, paint));
@@ -103,7 +110,7 @@
         const t = ev.target;
         try {
           if (t.id === 'tallb') { PL.nav.push('treqs'); return; }
-          if (t.closest('[data-trdone]')) { PL.nav.push('treqdone'); return; }
+          const tb = t.closest('[data-tab]'); if (tb) { document.activeElement.blur(); params.tab = tb.dataset.tab; paint(); return; }
           const more = t.closest('[data-tmore]');
           if (more) {
             const id = more.dataset.tmore;
@@ -134,7 +141,7 @@
         try { await TR.setMate(e.target.value); e.target.blur(); D.toast('🧰 Συνεργαζόμενος τεχνικός: ' + (TR.mate() || {}).name); paint(); }
         catch (x) { D.toast('Δεν αποθηκεύτηκε'); }
       });
-      return () => offs.forEach((f) => f());
+      return () => { hist(false); offs.forEach((f) => f()); };
     },
   });
 })();

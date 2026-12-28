@@ -249,7 +249,8 @@
    Η επιλεγμένη γεμάτη, οι άλλες απαλές. */
 .trcnts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, 1fr);   /* η πιο μεγάλη λέξη χωράει ολόκληρη */
   gap: 6px;
   margin-bottom: 12px;
 }
@@ -268,6 +269,7 @@
 }
 .trcnt.t-appt { --sc: var(--tra); }
 .trcnt.t-wait { --sc: var(--trw); }
+.trcnt.t-done { --sc: var(--mu); }
 .trcnt span {
   font-size: calc(11.5 * var(--u));
   white-space: nowrap;
@@ -537,14 +539,14 @@
 .tca svg { display: block; width: 20px; height: 20px; margin: auto; }
 .tc p + .tca { margin-top: 10px; }
 .tadd input + input { border-top: 1px solid var(--bd); }
-/* «Ολοκληρωμένα αιτήματα» (28/12/2026): η γραμμή που τα ανοίγει, και η σελίδα τους με φίλτρα και κάρτες ανά μήνα */
-.trdnb { display: flex; align-items: center; gap: 11px; width: 100%; margin: 14px 0 0; padding: 11px 12px 11px 14px; border-radius: 16px; text-align: left; }
-.trdnb svg { flex: none; width: 22px; height: 22px; color: var(--mu); }
-.trdnb span { flex: 1; min-width: 0; }
-.trdnb span b { display: block; }
-.trdnb small { color: var(--mu); font-size: calc(13 * var(--u)); }
-.trdnb small.dn { color: var(--rd); }
-.trdnb > b { color: var(--mu); }
+/* «Ανοιχτά / Ολοκληρωμένα» στην κορυφή της Τεχνικής υποστήριξης (28/12/2026): ίδιες καρτέλες, χαμηλές, σε ουδέτερο χρώμα */
+.trcnts.row .trcnt { --sc: var(--ac); flex-direction: row; justify-content: center; gap: 8px; min-height: 42px; padding: 6px 10px; }
+.trcnts.row .trcnt:not(.on) { border-color: var(--bd); background: var(--card); color: var(--tx); }
+.trcnts.row span { font-size: calc(15 * var(--u)); font-weight: 600; }
+.trcnts.row b { font-size: calc(15 * var(--u)); opacity: .75; }
+.trcx { color: var(--rd); }
+/* «Ολοκληρωμένα»: φίλτρα και κάρτες ανά μήνα */
+.trdn p .mu { font-size: inherit; }
 #tdl h3 { margin: 16px 2px 6px; }
 #tdl h3 .mu { font-weight: 400; font-size: calc(13.5 * var(--u)); }
 .trdn { padding: 11px 14px; border-radius: 14px; }
@@ -554,7 +556,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 10px;
 }
 .trtk {
   display: flex;

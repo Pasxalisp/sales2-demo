@@ -50,7 +50,7 @@
     NEED_MATE: 'Διάλεξε πρώτα συνεργαζόμενο τεχνικό, πάνω-πάνω στην «Τεχνική υποστήριξη».',
     canAdd: () => !PL.treq.on() || PL.treq.techSide() || !!PL.treq.mate(),
     async setMate(tid) { const d = { tid }; await db().set('settings/techmate', d); S.put('settings', 'techmate', d); },
-    /* ένα αίτημα· και όποιο παλιό άνοιξε από τα «Ολοκληρωμένα αιτήματα» (keep), χωρίς να μπει στις λίστες */
+    /* ένα αίτημα· και όποιο παλιό άνοιξε από τα «Ολοκληρωμένα» (keep), χωρίς να μπει στις λίστες */
     get: (id) => all()[id] || kept[id] || null,
     keep: (id, r) => { kept[id] = r; },
     /* όλα [id, αίτημα], πιο πρόσφατα πρώτα */

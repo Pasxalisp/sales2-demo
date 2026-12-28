@@ -219,7 +219,7 @@
           else if (t.closest('#ordb')) await PL.orders.openFor(id);
           else if (t.closest('[data-oo]')) PL.nav.push('order', { id: t.closest('[data-oo]').dataset.oo });
           else if (t.closest('[data-treq]')) PL.nav.push('treq', { id: t.closest('[data-treq]').dataset.treq });
-          else if (t.dataset.trold) PL.nav.push('treqdone', { q: c.name });
+          else if (t.dataset.trold) PL.nav.push(PL.can('techlist') ? 'techlist' : 'treqs', { tab: 'done', q: c.name });
           else if (PL.deals.click(t)) { /* Συμφωνία: μήνυμα / ενημερώθηκε */ }
           else if (t.dataset.xorest) {
             if (M.out(id) && !await D.confirm('Να ξαναμπαίνει ο «' + (c ? c.name : '') + '» στα προγράμματα;', 'Ναι', 'Άκυρο')) return;
