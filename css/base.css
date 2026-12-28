@@ -317,7 +317,7 @@ input.sw:disabled {
 }
 .chip.on {
   background: var(--ac);
-  color: #fff;
+  color: var(--on);
   border-color: var(--ac);
 }
 main>.page>h2:first-of-type {
@@ -419,7 +419,7 @@ main>.page>h2:first-of-type {
 }
 .pri {
   background: var(--ac);
-  color: #fff;
+  color: var(--on);
   border-color: var(--ac);
 }
 .pr {
@@ -657,8 +657,8 @@ main>.page>h2:first-of-type {
   font-size: calc(14 * var(--u));
 }
 .ndr a.ndw {
-  border-color: #23875a;
-  color: #23875a;
+  border-color: var(--ok);
+  color: var(--ok);
   font-weight: 600;
 }
 .ndfx {
@@ -902,7 +902,11 @@ a.btn.callo {
   --ac2: #e3efe9;
   --bd: #e2ded4;
   --rd: #b3402e;
-  --go: #23875a;
+  --go: #218457;   /* ανοιχτό πρόγραμμα στην κάτω μπάρα (js/nvo.js), άσπρα γράμματα */
+  --on: #fff;      /* γράμματα πάνω σε γεμάτο --ac (κουμπιά .pri, πατημένα) */
+  --ok: #23875a;   /* «έγινε»: γράμματα και πλαίσια */
+  --trw: #c06a12;  /* αιτήματα τεχνικού: σε αναμονή · ραντεβού */
+  --tra: #8a6508;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top,0px);
   padding-bottom: env(safe-area-inset-bottom,0px);
@@ -927,6 +931,10 @@ a.btn.callo {
     --sembg: rgba(185,140,240,.13);
     --camp: #ff9d61;
     --campbg: rgba(255,157,97,.14);
+    --on: #10241c;
+    --ok: #5fc493;
+    --trw: #f0a35a;
+    --tra: #f2c94c;
     --nbk: #2c3236;
     --nbkf: #c9d1d8;
     --nbkb: #3d454b;
@@ -949,6 +957,10 @@ a.btn.callo {
   --sembg: rgba(185,140,240,.13);
   --camp: #ff9d61;
   --campbg: rgba(255,157,97,.14);
+  --on: #10241c;
+  --ok: #5fc493;
+  --trw: #f0a35a;
+  --tra: #f2c94c;
   --nbk: #2c3236;
   --nbkf: #c9d1d8;
   --nbkb: #3d454b;
@@ -1009,8 +1021,8 @@ main {
   margin-top: 8px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(122,63,184,.08);
-  border: 1px solid rgba(122,63,184,.35);
+  background: color-mix(in srgb, var(--sem) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sem) 35%, transparent);
 }
 .dlbtns {
   display: flex;
@@ -1022,8 +1034,8 @@ main {
   min-width: 0;
   margin: 0;
   padding: 8px 10px;
-  border-color: #7a3fb8;
-  color: #7a3fb8;
+  border-color: var(--sem);
+  color: var(--sem);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -1032,8 +1044,8 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-color: #23875a;
-  color: #23875a;
+  border-color: var(--ok);
+  color: var(--ok);
 }
 .dlbtns .dlsb span {
   font-size: calc(12 * var(--u));
@@ -1581,7 +1593,7 @@ main {
   border: 0;
   border-radius: 9px;
   background: var(--ac);
-  color: #fff;
+  color: var(--on);
   font-weight: 700;
   font-size: calc(14 * var(--u));
 }

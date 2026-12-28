@@ -16,7 +16,7 @@
     const [A] = items(), row = (o, right, cls) => ({ attr: `data-sli2="${esc(o.n)}"`, name: esc(o.n), sub: esc(o.g) + ' · ' + o.cc.size + ' πελάτες φέτος · ' + o.cp.size + ' πέρσι', right, cls });
     const drop = A.filter((o) => o.qp > o.qc).sort((a, b) => (b.qp - b.qc) - (a.qp - a.qc)).slice(0, 8), nw = A.filter((o) => !o.qp && o.qc > 0).sort((a, b) => b.tc - a.tc).slice(0, 6);
     const flt = [st.g, st.city].filter(Boolean).map(esc).join(' · ') || 'όλες οι κατηγορίες και περιοχές';
-    return `<h2 style="margin-top:0;color:#2f6f5e">Πού χάνεις, τι κερδίζεις</h2><p class="mu" style="margin-top:-6px">${flt}. Πάτα ένα είδος για ποιοι το πήραν και ποιοι σταμάτησαν.</p>` +
+    return `<h2 style="margin-top:0;color:var(--ac)">Πού χάνεις, τι κερδίζεις</h2><p class="mu" style="margin-top:-6px">${flt}. Πάτα ένα είδος για ποιοι το πήραν και ποιοι σταμάτησαν.</p>` +
       H.box('▼ Μεγαλύτερη πτώση (τεμ. πέρσι → φέτος)', H.list(drop.map((o) => row(o, o.qp + ' → ' + o.qc, 'dn')), 'Καμία πτώση. 👌')) +
       H.box('Νέα φέτος', H.list(nw.map((o) => row(o, eur(o.tc), 'up')), 'Κανένα νέο είδος φέτος.'));
   }
@@ -32,7 +32,7 @@
     },
     render(el, params) {
       if (params && params.g != null) { st.g = params.g; st.open = null; }
-      el.innerHTML = '<h2 style="color:#2f6f5e">📊 Πωλήσεις ανά κατηγορία</h2><div style="display:flex;gap:6px;margin:4px 0 8px"><select id="slg" style="flex:1;min-width:0" aria-label="Κατηγορία"></select><select id="slc" style="flex:1;min-width:0" aria-label="Περιοχή"></select></div><div id="slsum"></div><div id="slbody"></div><p class="mu" id="slsrc" style="font-size:calc(12*var(--u))"></p>';
+      el.innerHTML = '<h2 style="color:var(--ac)">📊 Πωλήσεις ανά κατηγορία</h2><div style="display:flex;gap:6px;margin:4px 0 8px"><select id="slg" style="flex:1;min-width:0" aria-label="Κατηγορία"></select><select id="slc" style="flex:1;min-width:0" aria-label="Περιοχή"></select></div><div id="slsum"></div><div id="slbody"></div><p class="mu" id="slsrc" style="font-size:calc(12*var(--u))"></p>';
       ['items', 'clients', 'prospects'].forEach((c) => S.use(c));
       const $ = (s) => el.querySelector(s);
       const fillSel = () => { const [L] = M.itemRows(st.city), gs = {}; L.forEach(([, x]) => { const g = x.g || 'Άλλα'; gs[g] = (gs[g] || 0) + (+x.tc || 0) + (+x.tp || 0) * 0.001; });

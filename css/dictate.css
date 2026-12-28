@@ -7,7 +7,7 @@
 }
 .mbu {
   background: var(--ac);
-  color: #fff;
+  color: var(--on);
   margin-left: auto;
 }
 .mba {

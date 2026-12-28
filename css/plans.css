@@ -194,8 +194,6 @@
   min-height: 54px;
   margin-top: 14px;
   border-radius: 14px;
-  background: #2f6f5e;
-  border-color: #2f6f5e;
   font-size: calc(17 * var(--u));
   font-weight: 700;
 }

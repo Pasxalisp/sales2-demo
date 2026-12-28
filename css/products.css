@@ -16,7 +16,7 @@
 }
 .wb .cts button.on {
   background: var(--ac);
-  color: #fff;
+  color: var(--on);
   border-color: var(--ac);
 }
 .wb .sum {

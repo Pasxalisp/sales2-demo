@@ -541,8 +541,6 @@
   text-align: center;
 }
 .gv .flps .chip.on {
-  background: #2f6f5e;
-  border-color: #2f6f5e;
   font-weight: 600;
 }
 .gv .flps .fly {
@@ -812,8 +810,6 @@
   padding-top: 0;
 }
 .gv .flsort .chip.on {
-  background: #2f6f5e;
-  border-color: #2f6f5e;
   font-weight: 600;
 }
 .gv .fltw {

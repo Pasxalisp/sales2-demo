@@ -61,7 +61,7 @@
     const tell = L.filter(([id, x]) => !M.deal(x).done && M.deal(x).ahead < 0 && (PL.deals.sent(id) || '') < m30).sort((a, b) => M.deal(a[1]).ahead - M.deal(b[1]).ahead);
     const near = L.filter(([, x]) => !M.deal(x).done && M.deal(x).pct >= 80).sort((a, b) => M.deal(b[1]).pct - M.deal(a[1]).pct);
     const done = L.filter(([, x]) => M.deal(x).done);
-    return `<h2 style="margin-top:0;color:#7a3fb8">Ποιους να ενημερώσεις</h2><p class="mu" style="margin-top:-6px">Πάτα μια συμφωνία για το φύλλο της με το μήνυμα έτοιμο.</p>` +
+    return `<h2 style="margin-top:0;color:var(--sem)">Ποιους να ενημερώσεις</h2><p class="mu" style="margin-top:-6px">Πάτα μια συμφωνία για το φύλλο της με το μήνυμα έτοιμο.</p>` +
       H.box(`Πίσω από τον ρυθμό, χωρίς ενημέρωση 30+ μέρες (${tell.length})`, H.list(tell.slice(0, 10).map((r) => row(r, '▼ ' + eur(-M.deal(r[1]).ahead), 'dn', Math.round(M.deal(r[1]).pct) + '% · ' + (PL.deals.sent(r[0]) ? 'ενημ. ' + dmy(PL.deals.sent(r[0])) : 'δεν ενημερώθηκε'))), 'Όλοι ενημερωμένοι. 👌') + (tell.length > 10 ? `<div class="mu" style="margin-top:6px">+${tell.length - 10} ακόμα</div>` : '')) +
       H.box(`Κοντά στον στόχο (${near.length})`, H.list(near.slice(0, 6).map((r) => row(r, Math.round(M.deal(r[1]).pct) + '%', 'up', 'μένουν ' + eur(M.deal(r[1]).left))), 'Κανείς πάνω από 80% ακόμα.')) +
       (done.length ? H.box(`✓ Την έπιασαν (${done.length})`, H.list(done.slice(0, 6).map((r) => row(r, Math.round(M.deal(r[1]).pct) + '%', 'up', 'φέτος ' + eur(r[1].ty))))) : '');
