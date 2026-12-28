@@ -235,8 +235,23 @@
 }
 /* Ανοιχτό πρόγραμμα (εμφάνιση 28/11/2026): τικ · όνομα/διεύθυνση · τζίρος σε πράσινο κουτάκι · ✕ πάνω δεξιά,
    Κλήση/Οδηγίες σε πράσινο περίγραμμα, κάτω από γραμμή «Προτάσεις | Ραντεβού». Οι περιοχές σε πράσινη μπάρα που κλείνει. */
-.pvh {
+.pvtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   margin-bottom: 4px;
+}
+.pvh {
+  min-width: 0;
+  margin-bottom: 0;
+}
+#plsw {
+  flex: none;
+  margin: 0;
+  border-color: var(--ac);
+  color: var(--ac);
+  font-weight: 600;
 }
 .pvsub {
   display: flex;

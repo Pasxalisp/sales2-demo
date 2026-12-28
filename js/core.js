@@ -174,6 +174,9 @@
     home() { stack.length = 0; stack.push({ id: ROOT(), params: {} }); show('tab'); },
     /* ενότητα της κάτω μπάρας: Αρχική → ενότητα */
     tab(id) { if (lazyFirst(id, () => PL.nav.tab(id))) return; stack.length = 0; stack.push({ id: 'home', params: {} }, { id, params: {} }); show('tab'); },
+    /* ίδια σελίδα με άλλο περιεχόμενο (π.χ. από το ένα ανοιχτό πρόγραμμα στο άλλο): μπαίνει στη θέση της, το «Πίσω» δεν μακραίνει·
+       αν δεν είναι ήδη ανοιχτή, ανοίγει κανονικά */
+    swap(id, params) { const i = stack.map((e) => e.id).lastIndexOf(id); if (i < 1) { PL.nav.push(id, params); return; } stack.length = i; stack.push({ id, params: params || {} }); show(''); },
     current: () => stack[stack.length - 1],
     depth: () => stack.length,
     trail: () => stack.map((s) => s.id),
@@ -322,6 +325,7 @@
 
   /* ---- κάτω μπάρα: ίδια με της παλιάς σελίδας (nav, pm, pmb) ---- */
   const badge = { tasks: 0 };   /* σήματα με αριθμό ανά κουμπί της μπάρας */
+  const live = {};              /* κουμπιά με ζωντανή κατάσταση (PL.bar.live) */
   const hideReasons = new Set();
   /* Ρόλος και δικαιώματα του συνδεδεμένου (29/11/2026). PL.perm(k) = η τιμή του στον πίνακα ρόλων (js/perms.js: 0 = Όχι, μετά
      δικά του / ομάδας / όλων), όπως τη δίνει ο server (PL.adapter.org.lvl). Χωρίς λογαριασμούς (Sales 2.0 στο claude.ai): ένας
@@ -362,11 +366,12 @@
     ['tasks', 'Ημερολόγιο', 'Εκκρεμότητες · Ημερολόγιο', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
   ];
   /* Πλαϊνή μπάρα στη μεγάλη οθόνη (PL.WIDE, απόφαση 11/12/2026): οι 5 ενότητες και ΟΛΑ τα υπόλοιπα κουμπιά της Αρχικής, σε
-     ομάδες: [σελίδα, κείμενο, aria-label, εικονίδιο, ομάδα, δικαίωμα (PL.can)]. Στο κινητό η μπάρα μένει με τις 5 ενότητες.
+     ομάδες: [σελίδα, κείμενο, aria-label, εικονίδιο, ομάδα, δικαίωμα (PL.can)]. Στο κινητό: οι 5 ενότητες και, τέρμα δεξιά, το
+     «Πρόγραμμα» (απόφαση 28/12/2026), για όποιον έχει προγράμματα.
      Τα δικαιώματα των πλακιδίων της Αρχικής βγαίνουν από εδώ (PL.bar.allowed). Δοκιμαστικά (lab/) προσθέτουν δικά τους
      με PL.labActs {page: 'rail', item: [σελίδα, κείμενο, aria-label, εικονίδιο]} (ομάδα 1). */
   const MORE = [
-    ['plan', 'Πρόγραμμα', 'Πρόγραμμα', '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M8 15h2v2H8z"/>', 1, 'plans'],
+    ['plan', 'Πρόγραμμα', 'Πρόγραμμα', '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M9 15.5l2 2 4-4"/>', 1, 'plans'],
     ['products', 'Προϊόντα', 'Προϊόντα', '<path d="M10 2h4v3h-4z"/><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>', 1, 'products'],
     ['deals', 'Συμφωνίες', 'Συμφωνίες', '<path d="M3 12l4-4 4 3 3-3 7 6"/><path d="M7 8 3 12l5 5 2-2"/><path d="M21 14l-6 5-3-2"/><path d="M12 17l-2-2"/>', 1, 'deals'],
     ['card', 'Κάρτα', 'Η κάρτα μου (QR)', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 2],
@@ -378,6 +383,7 @@
     const M = MORE.filter(ok);
     return tabs().map((t) => t.concat(0)).concat(M.filter((t) => t[4] === 1), lab, M.filter((t) => t[4] === 2));
   };
+  const phone = () => tabs().concat(MORE.filter((t) => t[0] === 'plan' && ok(t)));
   const SV = (p, sz, sw) => `<svg viewBox="0 0 24 24" width="${sz || 22}" height="${sz || 22}" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   /* Μενού του «•••» (πάνω δεξιά): τίτλος της οθόνης + επιλογές, ανοίγει από κάτω όπως στην παλιά σελίδα το «Νέο». */
   PL.menu = (title, items) => { items.title = title; return items; };
@@ -386,22 +392,32 @@
     allowed: (page) => { const t = MORE.find((x) => x[0] === page); return !t || ok(t); },
     /* σήμα με αριθμό σε κουμπί της μπάρας (χωρίς tab: Ημερολόγιο, εκκρεμότητες που περιμένουν) */
     setBadge(v, tab) { tab = tab || 'tasks'; badge[tab] = v; const b = $('#nav .nb[data-a="' + tab + '"] .bdg'); if (b) { b.textContent = v > 99 ? '99+' : v; b.style.display = v ? 'block' : 'none'; } },
+    /* κουμπί με ζωντανή κατάσταση: γεμάτο χρώμα, δικό του κείμενο, σήμα και πάτημα· st = {label, badge, aria, tap} ή null (όπως ήταν).
+       Το χρησιμοποιεί το «Πρόγραμμα» στο κινητό όσο υπάρχει ανοιχτό πρόγραμμα (js/nvo.js) */
+    live(tab, st) {
+      live[tab] = st; const b = $('#nav .nb[data-a="' + tab + '"]'), t = MORE.find((x) => x[0] === tab); if (!b) return;
+      const label = st ? st.label : t[1], sig = b.querySelector('.bdg'), had = b.classList.contains('go');
+      b.classList.toggle('go', !!st); b.querySelector('span').textContent = label; b.setAttribute('aria-label', st ? st.aria : t[2]);
+      sig.textContent = st ? st.badge : ''; sig.style.display = st ? 'block' : 'none';
+      if (had !== !!st) pill(true);   // άλλαξαν τα πλάτη των κουμπιών
+    },
     hide(reason) { hideReasons.add(reason); apply(); },
     unhide(reason) { hideReasons.delete(reason); apply(); },
     /* Κάτω μπάρα (απόφαση 06/11): οι ενότητες που ανοίγεις συνέχεια, όπως στο iPhone. Σειρά (απόφαση 21/11): Αρχική,
-       Πελάτες, Υπόλοιπα, Ενέργειες, Ημερολόγιο· χωρίς κουμπί Υπαγόρευσης (19/11, ανοίγει από τα σημεία της σελίδας).
+       Πελάτες, Υπόλοιπα, Ενέργειες, Ημερολόγιο, Πρόγραμμα (28/12)· χωρίς κουμπί Υπαγόρευσης (19/11, ανοίγει από τα σημεία της σελίδας).
        «Πίσω» και ενέργειες είναι πάνω στη σελίδα («‹ …» και «•••»). Πατημένη φαίνεται η ενότητα όπου βρίσκεσαι:
        η πιο πρόσφατη σελίδα της στοίβας που είναι στην μπάρα (π.χ. καρτέλα από το Πελατολόγιο → «Πελάτες»). */
     update() {
-      /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: οι 5· πλαϊνή: όλα) */
-      const T = PL.WIDE.matches ? rail() : tabs(), sec = [...stack].reverse().map((e) => e.id).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
-      /* τα κουμπιά φτιάχνονται μία φορά (όλα της πλαϊνής· όσα δεν είναι ενότητες, .nx, φαίνονται μόνο στην πλαϊνή)·
+      /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: 6· πλαϊνή: όλα)· το ανοιχτό
+         πρόγραμμα (planview) ανήκει στο «Πρόγραμμα» */
+      const T = PL.WIDE.matches ? rail() : phone(), sec = [...stack].reverse().map((e) => (e.id === 'planview' ? 'plan' : e.id)).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
+      /* τα κουμπιά φτιάχνονται μία φορά (όλα της πλαϊνής· όσα δεν είναι ενότητες, .nx, φαίνονται μόνο στην πλαϊνή, εκτός από το «Πρόγραμμα»)·
          σε κάθε αλλαγή σελίδας αλλάζει μόνο ποιο είναι πατημένο (και γλιστράει το πλαίσιο) */
       if (!nav.querySelector('.nb')) {
         let g0 = 0;
         nav.innerHTML = '<i class="npill" aria-hidden="true"></i>' + rail().map(([id, label, aria, icon, g]) => { const n = badge[id] || 0, sep = g !== g0 ? '<i class="nsep" aria-hidden="true"></i>' : ''; g0 = g;
           return sep + `<button class="nb${id === 'home' ? ' nhome' : ''}${g ? ' nx' : ''}" data-a="${id}" aria-label="${aria}">${SV(icon, id === 'home' ? 25 : 22)}<span>${label}</span>` +
-            (id !== 'home' && !g ? `<i class="bdg" style="display:${n ? 'block' : 'none'}">${n > 99 ? '99+' : n}</i>` : '') + '</button>';
+            (id !== 'home' && (!g || id === 'plan') ? `<i class="bdg" style="display:${n ? 'block' : 'none'}">${n > 99 ? '99+' : n}</i>` : '') + '</button>';
         }).join('');
         /* στροφή οθόνης (μπάρα κάτω ↔ στο πλάι): το πλαίσιο πάει στη θέση του χωρίς κίνηση. Μόνο όταν αλλάξει το πλάτος της
            μπάρας· το ύψος αλλάζει λίγο με κάθε πατημένο κουμπί και δεν πρέπει να κόβει την κίνηση. */
@@ -450,7 +466,8 @@
     $('#nav').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const a = b.dataset.a;
-      if (a === 'home') { if (!(PL.nav.guard && PL.nav.guard(a))) PL.nav.home(); }
+      if (live[a]) live[a].tap();
+      else if (a === 'home') { if (!(PL.nav.guard && PL.nav.guard(a))) PL.nav.home(); }
       /* ενότητα: ανοίγει από την αρχή της (Αρχική → ενότητα), όπως οι καρτέλες κάτω στο iPhone· αν είσαι ήδη εκεί, τίποτα */
       else if (a) { if (PL.nav.current().id !== a && !(PL.nav.guard && PL.nav.guard('home'))) PL.nav.tab(a); }
     });

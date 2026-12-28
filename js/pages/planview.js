@@ -64,7 +64,8 @@
       { e: '🆕', label: 'Νέο κομμωτήριο', d: 'δεν υπάρχει στη λίστα', fn: () => { const b = document.getElementById('plnewb'); if (b) { b.click(); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } },
     ]),
     render(el, params) {
-      el.innerHTML = `<h2 class="pgh pvh"><span class="pghi">${IC.cal}</span><span id="plt"></span></h2><div class="pvsub"><div id="plp" class="mu"></div><div id="pllab"></div></div><div id="plsum"></div><div id="plb"></div>
+      /* plsw: «N ανοιχτά ▾», από το ένα ανοιχτό πρόγραμμα στο άλλο (js/nvo.js) */
+      el.innerHTML = `<div class="pvtop"><h2 class="pgh pvh"><span class="pghi">${IC.cal}</span><span id="plt"></span></h2><button id="plsw" class="chip" aria-label="Άλλα ανοιχτά προγράμματα" hidden></button></div><div class="pvsub"><div id="plp" class="mu"></div><div id="pllab"></div></div><div id="plsum"></div><div id="plb"></div>
 <div style="display:flex;gap:6px;margin-top:12px"><input id="pladd" list="dcl" placeholder="Πρόσθεσε πελάτη…" style="flex:1;min-width:0"><button id="pladdb">Προσθήκη</button></div>
 <button id="plpick" style="width:100%;margin-top:6px;padding:12px;border-color:var(--ac);color:var(--ac)">📋 Επιλογή από όλο το πελατολόγιο</button>
 <button id="plnewb" style="width:100%;margin-top:6px;padding:12px;border-color:var(--ac);color:var(--ac)">🆕 Νέο κομμωτήριο (δεν υπάρχει στο πελατολόγιο)</button>
@@ -80,6 +81,7 @@
       /* δεξιά από τις «επισκέψεις · ημερομηνία» (28/11/2026: δεν πιάνει δική του γραμμή) */
       $('#pllab').innerHTML = LA.map((x, k) => `<button class="chip" data-plab="${k}">${x.label}</button>`).join('');
       $('#pllab').hidden = !LA.length;
+      $('#plsw').onclick = () => PL.nvo.list();
       $('#pllab').addEventListener('click', (ev) => { const b = ev.target.closest('[data-plab]'); if (b && cur && cur.saved) LA[+b.dataset.plab].fn(cur.id); });
       let alive = true;
       const canon = E.canonCity;
@@ -100,6 +102,7 @@
         if (drag.busy()) return;   /* όσο σέρνεις δεν ξαναζωγραφίζεται· στο τέλος ζωγραφίζεται */
         const p = cur; if (!p || !alive) return; const scr = PL.scroller(el), sc = scr.scrollTop;
         $('#plt').textContent = E.planName(p) + E.modeLbl(p.mode); $('#plsum').innerHTML = E.area.sum([...E.selOf(p)], p.id || 'x');
+        const open = p.saved && p.mode !== 'free' ? PL.nvo.count() : 0; $('#plsw').hidden = open < 2; $('#plsw').textContent = open + ' ανοιχτά ▾';
         const d = p.stops.filter((s) => s.done).length;
         $('#plp').textContent = p.saved ? d + '/' + p.stops.length + ' επισκέψεις · ' + u.fd(p.created) : 'Πρόχειρο: αφαίρεσε ή πρόσθεσε πελάτες και πάτα ΟΚ για να αποθηκευτεί. Αν βγεις, κρατιέται στα «Πρόχειρα» του Προγράμματος ημέρας. Τα τικ για τις επισκέψεις εμφανίζονται μετά το ΟΚ.';
         let h = '', cc = '', ga = '';

@@ -45,6 +45,9 @@ main>.page>.pnav:first-child+header {
 .lch.lost { background: color-mix(in srgb, var(--rd) 13%, transparent); color: var(--rd); font-weight: 600; }
 .lch.up, .lch.new { background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); font-weight: 600; }
 .lch.dn { background: color-mix(in srgb, var(--rd) 13%, transparent); color: var(--rd); font-weight: 600; }
+/* 👁 χωρίς λεπτομέρειες: πιο χαμηλές κάρτες, το κουτάκι % στη γραμμή της πόλης */
+#vb { flex: none; display: inline-flex; align-items: center; margin: 0; padding: 0 11px; border-radius: 10px; color: var(--ac); }
+#list.brief .ccd { padding: 10px 14px; }
 #cp {
   position: absolute;
   left: 0;

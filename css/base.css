@@ -924,6 +924,7 @@ a.btn.callo {
   --ac2: #e3efe9;
   --bd: #e2ded4;
   --rd: #b3402e;
+  --go: #23875a;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top,0px);
   padding-bottom: env(safe-area-inset-bottom,0px);
@@ -1087,7 +1088,7 @@ main {
   bottom: var(--navb);
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5,1fr);
+  grid-auto-flow: column;       /* όσα κουμπιά έχει ο χρήστης (5 ή 6)· κάθε στήλη όσο η λέξη της και ίσο κενό σε όλες */
   align-items: center;
   padding: 7px 4px;
   border-radius: 30px;
@@ -1115,15 +1116,13 @@ main {
   align-items: center;
   gap: 2px;
   color: var(--glt);
-  font: 600 calc(10.5 * var(--uc)) -apple-system,system-ui,sans-serif;
+  font: 600 min(calc(10.5 * var(--uc)),2.7vw) -apple-system,system-ui,sans-serif;   /* 2.7vw: με 6 κουμπιά οι λέξεις να μην ακουμπούν σε καμία οθόνη */
   position: relative;
   min-height: 44px;
   justify-content: center;
 }
-/* 5 ενότητες σε πολύ μικρή οθόνη (π.χ. 320px): λίγο μικρότερα γράμματα, για να μην ακουμπούν οι λέξεις */
-@media (max-width: 359px) {
+@media (max-width: 389px) {
   #nav .nb {
-    font-size: calc(10 * var(--uc));
     letter-spacing: -.2px;
   }
 }
@@ -1231,28 +1230,7 @@ main {
   font-size: calc(19 * var(--u));
   flex: none;
 }
-#nvo {
-  position: fixed;
-  right: 18px;
-  bottom: calc(84px + var(--navb));
-  z-index: 40;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 3px solid rgba(255,255,255,.9);
-  background: #23875a;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(35,135,90,.45);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition: transform .2s,opacity .2s;
-}
-#nvo:active {
-  transform: scale(.92);
-}
-/* + στο Ημερολόγιο (28/11/2026): ίδια θέση και μέγεθος με το «Ανοιχτό πρόγραμμα» */
+/* + στο Ημερολόγιο (28/11/2026) */
 #tfab {
   position: fixed;
   right: 18px;
@@ -1274,43 +1252,10 @@ main {
 #tfab:active {
   transform: scale(.92);
 }
-#nvo .oc {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  background: #fff;
-  color: #1f6b45;
-  border: 1.5px solid #23875a;
-  border-radius: 10px;
-  font: 700 calc(11 * var(--uc))/calc(16 * var(--uc)) -apple-system,system-ui,sans-serif;
-  padding: 0 5px;
-  white-space: nowrap;
-}
-#nvo .ol {
-  position: absolute;
-  right: 64px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--gl);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--glb);
-  color: var(--tx);
-  font: 600 calc(12 * var(--u)) -apple-system,system-ui,sans-serif;
-  padding: 5px 10px;
-  border-radius: 12px;
-  white-space: nowrap;
-  box-shadow: 0 3px 10px rgba(0,0,0,.12);
-  opacity: 0;
-  transition: opacity .3s;
-}
-#nvo.hint .ol {
-  opacity: 1;
-}
 /* η ενότητα όπου βρίσκεσαι: πράσινο κείμενο και απαλό πλαίσιο που πιάνει όλο το κουμπί, εικονίδιο και λέξη
    (απόφαση Πασχάλη 15/11)· το πλαίσιο (.npill) γλιστράει στο νέο κουμπί (17/11). Χρώμα από το --ac, ταιριάζει σε ανοιχτό και σκούρο. */
 #nav .nb.on {
-  margin: -2px 3px;
+  margin: -2px;
   color: var(--ac);
 }
 /* το πλαίσιο γλιστράει από κουμπί σε κουμπί (απόφαση 17/11, core.js: pill) */
@@ -1341,10 +1286,31 @@ main {
 #nav .nhome>svg {
   margin-top: -2px;
 }
-/* κουμπιά και διαχωριστικά μόνο της πλαϊνής μπάρας (μεγάλη οθόνη, απόφαση 11/12/2026, core.js: rail) */
-#nav .nx,
+/* κουμπιά και διαχωριστικά μόνο της πλαϊνής μπάρας (μεγάλη οθόνη, απόφαση 11/12/2026, core.js: rail)· το «Πρόγραμμα» φαίνεται και κάτω */
+#nav .nx:not([data-a="plan"]),
 #nav .nsep {
   display: none;
+}
+/* Ανοιχτό πρόγραμμα στο κινητό (απόφαση Πασχάλη 28/12/2026, js/nvo.js): το κουμπί γεμίζει χρώμα, γράφει πόλη και πρόοδο */
+#nav .nb.go {
+  margin: -2px 2px;
+  padding: 6px 7px 4px;
+  border-radius: 20px;
+  background: var(--go);
+  color: #fff;
+}
+#nav .nb.go span {
+  width: 100%;
+  max-width: calc(58 * var(--uc));
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nav .nb.go .bdg {
+  background: #fff;
+  color: var(--go);
+  box-shadow: 0 1px 4px rgba(0,0,0,.18);
 }
 #pmb .pd {
   display: block;
@@ -1352,6 +1318,99 @@ main {
   font-weight: 400;
   color: var(--mu);
   margin-top: 1px;
+}
+/* ανοιχτό πρόγραμμα στη μεγάλη οθόνη (js/nvo.js): κάρτα κάτω από την πλαϊνή μπάρα, στο ίδιο γυάλινο στυλ */
+#nvo {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left,0px));
+  bottom: 14px;
+  z-index: 40;
+  width: 72px;
+  overflow: hidden;
+  border: 1px solid var(--glb);
+  border-radius: 24px;
+  background: var(--gl);
+  -webkit-backdrop-filter: blur(9px) saturate(160%);
+  backdrop-filter: blur(9px) saturate(160%);
+  box-shadow: 0 6px 22px rgba(0,0,0,.12),inset 0 1px 0 var(--gli);
+}
+#nvo[hidden] {
+  display: none;
+}
+#nvo button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tx);
+  font: 600 calc(11 * var(--uc)) -apple-system,system-ui,sans-serif;
+  touch-action: manipulation;
+}
+#nvo button[hidden] {
+  display: none;
+}
+#nvo b {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#nvo em {
+  color: var(--ac);
+  font-style: normal;
+  font-weight: 700;
+}
+#nvo [data-nv="list"] {
+  flex-direction: row;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border-top: 1px solid var(--bd);
+  color: var(--ac);
+  font-size: calc(13 * var(--uc));
+}
+/* δαχτυλίδι προόδου (κάρτα και λίστα «Ανοιχτά προγράμματα») */
+.nvr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ac);
+}
+.nvr>svg {
+  width: 20px;
+  height: 20px;
+}
+.nvr>svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.nvr circle {
+  fill: none;
+  stroke: var(--bd);
+  stroke-width: 3;
+}
+.nvr circle.p {
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+#pmb .pe:has(.nvr) {
+  background: none;
+}
+#pmb em {
+  color: var(--ac);
+  font-style: normal;
 }
 #fs {
   position: fixed;
@@ -1816,20 +1875,25 @@ html.big .sha > :last-child:nth-child(odd) {
   :root {
     --rail: calc(96px + env(safe-area-inset-left,0px));
   }
-  /* στο κέντρο του ύψους πάνω από το «Ανοιχτό πρόγραμμα» (#nvo, κάτω αριστερά)· όλα τα κουμπιά της Αρχικής,
-     και αν δεν χωράνε η μπάρα κυλάει */
+  /* στο κέντρο του ύψους πάνω από το ανοιχτό πρόγραμμα (#nvo, κάτω αριστερά: --nvo = το ύψος που του αφήνουμε)· όλα τα κουμπιά
+     της Αρχικής, και αν δεν χωράνε η μπάρα κυλάει */
+  body {
+    --nvo: 80px;
+  }
+  body.hasnvo {
+    --nvo: 142px;
+  }
   #nav {
     left: calc(12px + env(safe-area-inset-left,0px));
     right: auto;
-    top: calc(50% - 40px);
+    top: calc(50% - var(--nvo) / 2);
     bottom: auto;
     transform: translateY(-50%);
     width: 72px;
-    max-height: calc(100dvh - 104px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    max-height: calc(100dvh - var(--nvo) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    grid-template-columns: none;
     grid-auto-flow: row;
     gap: 4px;
     padding: 10px 2px;
@@ -1841,7 +1905,10 @@ html.big .sha > :last-child:nth-child(odd) {
   #nav .nb {
     min-width: 0;
   }
-  #nav .nx {
+  #nav .nb.on {
+    margin: -2px 3px;
+  }
+  #nav .nx:not([data-a="plan"]) {
     display: flex;
   }
   #nav .nsep {
@@ -1915,15 +1982,11 @@ html.big .sha > :last-child:nth-child(odd) {
     left: calc(var(--rail) + 170px);
     bottom: 24px;
   }
-  /* «Ανοιχτό πρόγραμμα» και το + του Ημερολογίου: κάτω από την κάθετη μπάρα, για να μην κρύβουν τη λεπτομέρεια δεξιά. */
-  #nvo, #tfab {
+  /* το + του Ημερολογίου κάτω από την κάθετη μπάρα, για να μην κρύβει τη λεπτομέρεια δεξιά */
+  #tfab {
     left: calc(20px + env(safe-area-inset-left,0px));
     right: auto;
     bottom: 24px;
-  }
-  #nvo .ol {
-    left: 64px;
-    right: auto;
   }
   #ntoast {
     bottom: 24px;

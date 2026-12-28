@@ -3,6 +3,10 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, nn = u.nn;
   const st = (PL.clientsState = PL.clientsState || { q: '', city: '', onlyT: false, yf: '', open: false, out: false });
+  /* 👁 λεπτομέρειες στη λίστα (απόφαση Πασχάλη 28/12/2026): η λίστα μένει όπως ήταν· με το μάτι κρύβονται οι κατηγορίες και η τελευταία
+     επίσκεψη, για να χωράνε περισσότεροι πελάτες στην οθόνη. Το θυμάται η συσκευή. */
+  const VK = 'pl.list', EYE = (off) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${off ? '<path d="M4 20 20 4"/>' : ''}</svg>`;
+  try { st.brief = localStorage.getItem(VK) === 'brief'; } catch (e) { /* χωρίς μνήμη: όλα */ }
   const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'brands', 'cats', 'xout', 'treq'];   // treq: οι κατηγορίες του τεχνικού έρχονται από τα αιτήματα
 
   const HEAD = `<header>
@@ -10,7 +14,8 @@
 <span class="hmb"><button id="tzb" class="chip">📊 Τζίρος</button><button id="fsb" class="chip">📈 FLASH</button></span></div>
 <div style="display:flex;gap:6px;align-items:stretch">
 <button id="fb" class="chip" style="flex:none;padding:6px 10px;border-radius:10px">Φίλτρα ▾</button>
-<input id="q" type="search" placeholder="Όνομα ή τηλέφωνο…" style="flex:1;min-width:0"></div>
+<input id="q" type="search" placeholder="Όνομα ή τηλέφωνο…" style="flex:1;min-width:0">
+<button id="vb" class="chip"></button></div>
 <div id="fbox" hidden>
 <div id="cw" style="position:relative;display:flex;gap:6px;margin-top:8px">
 <input id="qc" autocomplete="off" placeholder="Πόλη / περιοχή…" style="flex:1">
@@ -62,17 +67,19 @@
         /* τεχνικός (χωρίς ποσά): «σταμάτησε» = δούλευε πέρσι, όχι φέτος, κατά το αίτημα */
         const TS = PL.treq.on() && PL.treq.techSide(), lost = (id) => { const o = {}; Object.entries(PL.treq.cats(id)).forEach(([k, v]) => { if (v && !+v[0] && +v[1]) o[k] = 'lost'; }); return o; };
         const chip = (l, k) => `<span class="lch${k ? ' ' + k : ''}">${k === 'lost' ? '✕ ' : ''}${esc(l)}${k === 'lost' ? ' · σταμάτησε' : k === 'new' ? ' · νέο' : ''}</span>`;
+        const brief = st.brief, vb = $('#vb'), say = brief ? 'Δείξε λεπτομέρειες' : 'Κρύψε λεπτομέρειες';
+        vb.innerHTML = EYE(brief); vb.title = say; vb.setAttribute('aria-label', say); $('#list').classList.toggle('brief', brief);
         $('#list').innerHTML = L.map((c) => {
           const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = tz.get(c.i);
-          const g = MON ? trend(c.i) : TS ? lost(c.i) : {}, chips = [...new Set(w.concat(Object.keys(g).filter((l) => g[l] === 'lost')))].map((l) => chip(l, g[l])).join('');
+          const g = MON ? trend(c.i) : TS ? lost(c.i) : {}, gone = Object.keys(g).filter((l) => g[l] === 'lost'), chips = brief ? '' : [...new Set(w.concat(gone))].map((l) => chip(l, g[l])).join('');
           return `<div class="card ccd" data-id="${esc(c.i)}"><div class="ccr"><div class="ccl"><div class="nm">${TECH[c.i] ? `<span class="ti">${PL.icon.tech16}</span> ` : ''}${PL.prospects.tag(c)}${esc(c.name)}</div>` +
             `<div class="cci">${IC('pin')}${esc(c.city)}</div></div>` +
             `<div class="ccv">${z > 0 ? `<span class="tz">${money(z)}</span>` : ''}${y ? `<span class="ypill ${y.cls}">${esc(y.txt)}</span>` : ''}</div>` +
             (PL.can('sos') ? `<button class="ccs${SOS[c.i] ? ' on' : ''}" data-star="${esc(c.i)}" aria-label="SOS">${SOS[c.i] ? '★' : '☆'}</button>` : '') + '</div>' +
             (M.out(c.i) ? `<div class="dn">🚫 ${esc(M.OUTL[M.out(c.i)])}</div>` : '') +
-            (e.length ? `<div class="cci">${IC('cal')}Τελευταία επίσκεψη: ${esc(u.fd(e[0].d))}${e[0].products ? ' · ' + esc(e[0].products) : ''}</div>` : '') +
+            (e.length && !brief ? `<div class="cci">${IC('cal')}Τελευταία επίσκεψη: ${esc(u.fd(e[0].d))}${e[0].products ? ' · ' + esc(e[0].products) : ''}</div>` : '') +
             (td ? `<div class="cci say">${IC('msg')}Να πω: ${esc(td.todo)}</div>` : '') + (due ? `<div class="cci due">${IC('phone')}Επικοινωνία: ${esc(u.fd(nx))}</div>` : '') +
-            (chips ? `<div class="lchips">${chips}</div>` : '') + '</div>';
+            (brief && gone.length ? `<div class="cci due">✕ Σταμάτησε: ${esc(gone.join(', '))}</div>` : '') + (chips ? `<div class="lchips">${chips}</div>` : '') + '</div>';
         }).join('');
         $('#cnt').textContent = L.length + ' πελάτες';
         const ct = $('#ct');
@@ -113,6 +120,7 @@
         if (!t.closest('#cw')) $('#cp').style.display = 'none';
         if (t.id === 'cb') { const p = $('#cp'); if (p.style.display === 'block') p.style.display = 'none'; else { panel(''); p.style.display = 'block'; } }
         else if (t.closest('[data-pick]')) { const v = t.closest('[data-pick]').dataset.pick; $('#qc').value = v; st.city = v; $('#cp').style.display = 'none'; draw(); }
+        else if (t.closest('#vb')) { st.brief = !st.brief; try { localStorage.setItem(VK, st.brief ? 'brief' : ''); } catch (x) { /* ισχύει ως το κλείσιμο */ } draw(); }
         else if (t.id === 'fb') { st.open = !st.open; $('#fbox').hidden = !st.open; draw(); }
         else if (t.id === 'tzb') PL.nav.push('charts');
         else if (t.id === 'fsb') PL.nav.push('flash');
