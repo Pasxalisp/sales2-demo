@@ -4,7 +4,7 @@
    Η φόρμα χτίζεται μία φορά, για να μη χάνεται ό,τι γράφεις όταν ανανεώνονται τα δεδομένα· τα υπόλοιπα ξαναζωγραφίζονται. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, db = () => PL.adapter.db;
-  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'treq', 'tnotes', 'balances', 'seminars', 'campaigns', 'xout', 'ndfix', 'deals', 'dealmsg', 'brands', 'cats', 'items', 'orders', 'plans'];
+  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'treq', 'treqstat', 'tnotes', 'balances', 'seminars', 'campaigns', 'xout', 'ndfix', 'deals', 'dealmsg', 'brands', 'cats', 'items', 'orders', 'plans'];
   const n1 = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const day = (d) => esc(u.fd(d)), dm = (d) => esc(u.fd(d).slice(0, 5));
 
@@ -112,7 +112,8 @@
       (r.note ? `<div class="mu">${esc(r.note)}</div>` : '') + (r.rep ? `<div class="trrep"><div><b>Σχόλια τεχνικού · ${esc(u.fd(r.rep.at.slice(0, 10)).slice(0, 5))}</b>${esc(r.rep.t)}</div></div>` : '') + '</div>').join('');
     const notes = !tech && tn ? (tn.entries || []).map((x) => `<div class="ent"><b>${esc(x.d)}</b> ${x.products ? `<span class="pr">${esc(x.products)}</span>` : ''}<div>${esc(x.text)}</div>${x.todo ? `<div><b>Να πω:</b> ${esc(x.todo)}</div>` : ''}</div>`).join('') : '';
     /* ο πωλητής: κλειστή γραμμή μαζί με τα νούμερα· ο τεχνικός: ανοιχτό κουτί, είναι η δουλειά του */
-    const body = (tech && L[0] ? `<h3>Τι δουλεύει</h3>${TR.catsTable(L[0][1].c)}<h3>Αιτήματα</h3>` : '') + req + (notes ? `<h3>Σημειώσεις τεχνικού · ${esc(tn.tname || '')}</h3>${notes}` : '');
+    const body = (tech && L[0] ? `<h3>Τι δουλεύει</h3>${TR.catsTable(L[0][1].c)}<h3>Αιτήματα</h3>` : '') + req + (notes ? `<h3>Σημειώσεις τεχνικού · ${esc(tn.tname || '')}</h3>${notes}` : '') +
+      ((S.get('treqstat', 'all') || {}).old ? '<button class="shlink" data-trold="1">Παλιότερα αιτήματα ›</button>' : '');
     if (!tech) return fold('tech', 'Τεχνικός', [L.length ? esc(TR.label(L[0][1])) : 'σημειώσεις', body]);
     return `<div class="cbox"><div class="cbh">🧰 Αιτήματα</div>${body}</div>`;
   }
@@ -218,6 +219,7 @@
           else if (t.closest('#ordb')) await PL.orders.openFor(id);
           else if (t.closest('[data-oo]')) PL.nav.push('order', { id: t.closest('[data-oo]').dataset.oo });
           else if (t.closest('[data-treq]')) PL.nav.push('treq', { id: t.closest('[data-treq]').dataset.treq });
+          else if (t.dataset.trold) PL.nav.push('treqdone', { q: c.name });
           else if (PL.deals.click(t)) { /* Συμφωνία: μήνυμα / ενημερώθηκε */ }
           else if (t.dataset.xorest) {
             if (M.out(id) && !await D.confirm('Να ξαναμπαίνει ο «' + (c ? c.name : '') + '» στα προγράμματα;', 'Ναι', 'Άκυρο')) return;

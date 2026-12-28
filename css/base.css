@@ -315,6 +315,48 @@ input.sw:disabled {
   padding: 6px 12px;
   font-size: calc(14 * var(--u));
 }
+/* φίλτρο-κουμπί με αόρατο select από πάνω: ανοίγει τη λίστα του κινητού */
+.fchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.fchip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--tx);
+  font-size: calc(13.5 * var(--u));
+  white-space: nowrap;
+}
+.fchip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fchip.on {
+  border-color: var(--ac);
+  background: var(--ac2);
+  color: var(--ac);
+  font-weight: 600;
+}
+.fchip select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .chip.on {
   background: var(--ac);
   color: var(--on);

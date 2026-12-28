@@ -92,6 +92,18 @@
   /* τα αιτήματα που βλέπει ο uid: όσα έστειλε ή του έστειλαν, και με «Βλέπει αιτήματα» της ομάδας του (πωλητή της ομάδας) ή όλα */
   const treqSees = (uid, d) => { if (d.sid === uid || d.tid === uid) return lv(uid, 'trv') >= 1; return ids(uid, 'trv').has(d.sid); };
   const treqMine = (uid) => Object.entries(treqAll()).filter(([, d]) => treqSees(uid, d));
+  /* Τι έρχεται στο άνοιγμα (28/12/2026, ίδιος κανόνας με τη βάση, my_views): τα ανοιχτά, όσα άλλαξαν τις τελευταίες 30 μέρες, όσα είναι
+     ακόμα στη λίστα «Τεχνική υποστήριξη» του πωλητή (δεν τα είδε), και το τελευταίο κάθε πελάτη (κατηγορίες και σχόλια στην καρτέλα)· ο
+     πωλητής των δικών του, ο τεχνικός όσων βλέπει. Τα υπόλοιπα τα ζητά η σελίδα «Ολοκληρωμένα αιτήματα» (org.treqDone)· εδώ μόνο ο
+     αριθμός τους (treqstat/all). */
+  const treqEnd = (r) => r.st === 'done' || r.st === 'cancel';
+  function treqHot(uid) {
+    const T = TECHS.has((user(uid) || {}).role), lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), seen = new Set(), all = treqMine(uid);
+    const L = all.sort((a, b) => ((a[1].sent || '') + (a[1].upd || '') < (b[1].sent || '') + (b[1].upd || '') ? 1 : -1)).filter(([rid, r]) => {
+      const own = T || r.sid === uid, last = own && !seen.has(r.cid); if (own) seen.add(r.cid);
+      return !treqEnd(r) || (r.upd || r.sent || '') >= lim || last || (r.sid === uid && (docNow(uid, 'tech/' + r.cid) || {}).rid === rid); });
+    const o = { 'treqstat/all': { old: all.length - L.length } }; L.forEach(([rid, r]) => { o['treq/' + rid] = r; }); return o;
+  }
   const isTech = (id) => { const t = user(id); return !!t && t.role === 'tech' && t.active !== false; };
   /* ο κανόνας του server για κάθε εγγραφή αιτήματος (βλ. πάνω)· επιστρέφει true ή το λόγο της άρνησης */
   function treqOk(prev, next, uid) {
@@ -159,7 +171,8 @@
 
   function techSeed(u) {
     const out = {}, cids = new Map();
-    treqMine(u.id).sort((a, b) => ((a[1].sent || '') < (b[1].sent || '') ? -1 : 1)).forEach(([rid, r]) => { out['treq/' + rid] = r; cids.set(r.cid, r); });
+    treqMine(u.id).sort((a, b) => ((a[1].sent || '') < (b[1].sent || '') ? -1 : 1)).forEach(([, r]) => { cids.set(r.cid, r); });
+    Object.assign(out, treqHot(u.id));
     cids.forEach((r, cid) => { out['clients/' + cid] = techClient(cid, r); const n = SEED['tnseed/' + u.id + '_' + cid]; if (n) out['notes/' + cid] = n; });
     Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(u.id, x, semMine(u.id)); });
     /* καμπάνιες της εταιρείας: ο τεχνικός τις βλέπει (τίτλος, λήξη, προϊόντα, όροι) χωρίς τους πελάτες των πωλητών (29/11) */
@@ -188,7 +201,7 @@
       out[p] = d;   /* κοινά για όλους: κατάλογος ειδών, στόχοι, FLASH της εταιρείας */
     });
     /* αιτήματα τεχνικού που βλέπει, ο συνεργαζόμενος τεχνικός του και οι σημειώσεις των τεχνικών για τους πελάτες του */
-    treqMine(uid).forEach(([rid, r]) => { out['treq/' + rid] = r; });
+    Object.assign(out, treqHot(uid));
     Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(uid, x, semMine(uid)); });
     if (u.tmate) out['settings/techmate'] = { tid: u.tmate };
     const sent = treqMine(uid).filter(([, r]) => r.sid === uid), tids = new Set(sent.map(([, r]) => r.tid));
@@ -283,6 +296,8 @@
     data: (uid) => (visible().some((x) => x.id === uid) ? source(uid, me.id) : null),
     /* τεχνικοί (για τον «συνεργαζόμενο τεχνικό» του πωλητή και το «Μοιράζει αιτήματα») */
     techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
+    /* ολοκληρωμένα και ακυρωμένα αιτήματα που βλέπω, από–έως (ΕΕΕΕ-ΜΜ-ΗΗ, '' = χωρίς όριο): [[id, αίτημα]] */
+    treqDone: async (from, to) => treqMine(me.id).filter(([, r]) => treqEnd(r) && (r.upd || '') >= from && (!to || (r.upd || '') < to)),
     semOk: () => !!me && semOk(me.id),   // φτιάχνει σεμινάρια: από τον ρόλο («Δικαιώματα ρόλων»· ειδικά ανά χρήστη: καταργήθηκαν 1/12)
     /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής ---- */
     rolePerms: {
@@ -371,7 +386,7 @@
         }
         if (e.key !== NS + ':shared') return;
         const T = TECHS.has(me.role), cids = new Set();
-        treqMine(me.id).forEach(([rid, r]) => { cb('treq/' + rid, r); cids.add(r.cid); if (T) cb('clients/' + r.cid, techClient(r.cid, r)); });
+        Object.entries(treqHot(me.id)).forEach(([p, r]) => { cb(p, r); if (r.cid) { cids.add(r.cid); if (T) cb('clients/' + r.cid, techClient(r.cid, r)); } });
         const prev = new Set(Object.keys(JSON.parse(e.oldValue || '{}') || {}).filter((p) => col(p) === 'seminars'));
         Object.entries(semAll()).forEach(([id, x]) => { prev.delete('seminars/' + id); cb('seminars/' + id, semView(me.id, x, semMine(me.id))); });
         prev.forEach((p) => cb(p, null));   /* σβησμένα */

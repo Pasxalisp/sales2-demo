@@ -55,6 +55,8 @@
     /* το τελευταίο αίτημα ενός πελάτη (για τη λίστα του πωλητή και την καρτέλα) */
     ofClient: (cid) => PL.treq.list().filter(([, r]) => r.cid === cid),
     open: (r) => !!r && r.st !== 'done' && r.st !== 'cancel',
+    /* πόσα έχουν τελειώσει: όσα έχει η συσκευή και όσα παλιότερα δεν φορτώθηκαν (treqstat/all, από τον server) */
+    doneCount: () => PL.treq.list().filter(([, r]) => !PL.treq.open(r)).length + ((S.get('treqstat', 'all') || {}).old || 0),
     /* κατηγορίες πελάτη από το πιο πρόσφατο αίτημα ({όνομα: [φέτος, πέρσι]}, 1 = δουλεύει)· ο τεχνικός δεν έχει άλλα στοιχεία (29/11) */
     cats(cid) { const L = PL.treq.ofClient(cid).map(([, r]) => r).sort((a, b) => ((b.sent || '') > (a.sent || '') ? 1 : -1)); return (L[0] && L[0].c && L[0].c.cats) || {}; },
     /* όσες δουλεύει φέτος (ανάβουν στο «Δουλεύει ήδη» και στο Πελατολόγιο του τεχνικού) */
@@ -141,7 +143,7 @@
   let told = '';
   function watch() {
     if (!PL.treq.on()) return;
-    S.use('settings'); S.use('treq').then(() => {
+    S.use('settings'); S.use('treqstat'); S.use('treq').then(() => {
       const tell = () => {
         PL.treq.badge();
         const L = PL.treq.fresh().filter(([, r]) => PL.treq.notifyOn(r.st)), top = L[0];

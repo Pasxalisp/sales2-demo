@@ -1,7 +1,9 @@
 /* Σελίδες αιτημάτων τεχνικού (27/11/2026, js/treq.js· νέα εμφάνιση 29/11/2026, ίδια με τις ανανεωμένες σελίδες):
-   «Αιτήματα» (treqs) = η λίστα του τεχνικού (κάτω μπάρα): καρτέλες με αριθμούς και χρώμα ανά στάδιο — Νέα · Σε αναμονή · Ραντεβού
-   (ανά πόλη, κλείνει) · Ολοκληρωμένα 30 ημερών — και από κάτω μόνο της καρτέλας που διάλεξες. Κάρτα: όνομα, κατάσταση (ή ημερομηνία ραντεβού),
+   «Αιτήματα» (treqs) = η λίστα του τεχνικού (κάτω μπάρα), μόνο τα ανοιχτά: καρτέλες με αριθμούς και χρώμα ανά στάδιο — Νέα · Σε αναμονή ·
+   Ραντεβού (ανά πόλη, κλείνει) — και από κάτω μόνο της καρτέλας που διάλεξες. Κάρτα: όνομα, κατάσταση (ή ημερομηνία ραντεβού),
    πόλη · περιοχή, από ποιον · πότε, σημείωμα σε απαλό κίτρινο.
+   «Ολοκληρωμένα αιτήματα» (treqdone, 28/12/2026, ιδέα Πασχάλη) = το ιστορικό, για τεχνικό και πωλητή: αναζήτηση, φίλτρα, ανά μήνα.
+   Στο άνοιγμα της εφαρμογής έρχονται μόνο τα ανοιχτά και τα πρόσφατα· εδώ φέρνει από τον server το διάστημα που διάλεξες (org.treqDone).
    «Αίτημα» (treq) = ένα αίτημα, για τεχνικό και πωλητή: πελάτης (Κλήση, Οδηγίες), πρόοδος σε 4 σταθμούς, ραντεβού (μολυβάκι = αλλαγή),
    σημείωμα, σχόλια τεχνικού, ενέργειες, κατηγορίες ✓ φέτος/πέρσι, ιστορικό.
    Τεχνικός: ΕΝΑ μεγάλο πράσινο κουμπί για το επόμενο βήμα, τα υπόλοιπα μικρά από κάτω (απόφαση Πασχάλη 29/11):
@@ -11,7 +13,7 @@
    Υπεύθυνος τεχνικών (28/11): η ίδια λίστα για ΟΛΟΥΣ τους τεχνικούς, ανά τεχνικό (με μετρητές), μόνο ανάγνωση. */
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, D = PL.dlg, esc = u.esc, T = () => PL.treq;
-  const COLS = ['treq', 'clients'];
+  const COLS = ['treq', 'treqstat', 'clients'];
   const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -44,9 +46,15 @@
       (r.note ? noteBox(short(r.note, 140)) : '') + '</div>';
   }
 
+  /* η γραμμή «Ολοκληρωμένα αιτήματα ›» κάτω από τα ανοιχτά (Αιτήματα, Τεχνική υποστήριξη)· λέει και ό,τι ακυρώθηκε την τελευταία εβδομάδα */
+  PL.treq.doneRow = () => {
+    const w = u.addDays(u.today(), -7), cx = T().list().filter(([, r]) => r.st === 'cancel' && (r.upd || '') >= w).map(([, r]) => (r.c || {}).name || ''), n = T().doneCount();
+    return `<button class="trdnb" data-trdone>${IC.rep}<span><b>Ολοκληρωμένα αιτήματα</b><small${cx.length ? ' class="dn"' : ''}>${cx.length ? 'Ακυρώθηκε: ' + esc(short(cx.join(', '), 48)) : 'Ιστορικό, αναζήτηση, φίλτρα'}</small></span><b>${n || ''}</b>${IC.chev}</button>`;
+  };
+
   /* καρτέλες της λίστας: ένα στάδιο τη φορά, με το χρώμα του (πρόταση Πασχάλη 29/11), με αυτή τη σειρά: Νέα πράσινο ·
-     Σε αναμονή πορτοκαλί · Ραντεβού χρυσό · Ολοκληρωμένα γκρι. Ανοίγει η καρτέλα που άφησε ο χρήστης, αλλιώς τα Νέα αν υπάρχουν, αλλιώς τα Ραντεβού. */
-  const TABS = [['new', 'Νέα', ['new']], ['wait', 'Σε αναμονή', ['acc', 'post']], ['appt', 'Ραντεβού', ['appt']], ['done', 'Ολοκληρωμένα', ['done', 'cancel']]];
+     Σε αναμονή πορτοκαλί · Ραντεβού χρυσό. Ανοίγει η καρτέλα που άφησε ο χρήστης, αλλιώς τα Νέα αν υπάρχουν, αλλιώς τα Ραντεβού. */
+  const TABS = [['new', 'Νέα', ['new']], ['wait', 'Σε αναμονή', ['acc', 'post']], ['appt', 'Ραντεβού', ['appt']]];
   const tabKey = () => 'pl.treqTab.' + ((PL.adapter.org.me || {}).id || '');
   const tabGet = () => { try { return localStorage.getItem(tabKey()) || ''; } catch (e) { return ''; } };
   const tabSet = (k) => { try { localStorage.setItem(tabKey(), k); } catch (e) { /* τίποτα */ } };
@@ -62,11 +70,10 @@
       const lead = T().isLead(), sel = { t: '', tab: tabGet() };   /* υπεύθυνος: φίλτρο τεχνικού ('' = όλοι) */
       const shut = new Set();                                    /* πόλεις ραντεβού που έκλεισε ο χρήστης */
       const paint = () => {
-        const A = T().list(), L = sel.t ? A.filter(([, r]) => r.tid === sel.t) : A, lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+        const A = T().list(), L = sel.t ? A.filter(([, r]) => r.tid === sel.t) : A;
         const G = {};
         TABS.forEach(([k, , st]) => { G[k] = L.filter(([, r]) => st.includes(r.st)); });
         G.appt.sort((a, b) => (a[1].appt < b[1].appt ? -1 : 1));
-        G.done = G.done.filter(([, r]) => (r.upd || '').slice(0, 10) >= lim);
         if (!TABS.some(([k]) => k === sel.tab)) sel.tab = G.new.length ? 'new' : 'appt';
         /* υπεύθυνος: ένα κουτί ανά τεχνικό (ανοιχτά · ραντεβού · νέα), πάτημα = μόνο αυτού */
         const techs = []; A.forEach(([, r]) => { if (!techs.some((t) => t.id === r.tid)) techs.push({ id: r.tid, name: r.tname || '' }); });
@@ -79,25 +86,79 @@
         const R = G[sel.tab], cards = (rows) => rows.map(([id, r]) => card(id, r)).join('');
         let body;
         if (!A.length) body = `<p class="mu">${lead ? 'Δεν υπάρχουν αιτήματα ακόμα.' : 'Δεν σου έχουν στείλει ακόμα αίτημα. Μόλις σου στείλει ένας πωλητής, θα έρθει εδώ.'}</p>`;
-        else if (!R.length) body = `<p class="mu trempty">${{ new: 'Κανένα νέο αίτημα.', appt: 'Κανένα κλεισμένο ραντεβού.', wait: 'Τίποτα σε αναμονή.', done: 'Κανένα ολοκληρωμένο τις τελευταίες 30 μέρες.' }[sel.tab]}</p>`;
+        else if (!R.length) body = `<p class="mu trempty">${{ new: 'Κανένα νέο αίτημα.', appt: 'Κανένα κλεισμένο ραντεβού.', wait: 'Τίποτα σε αναμονή.' }[sel.tab]}</p>`;
         else if (sel.tab === 'appt') {
           /* ραντεβού ανά πόλη (κανόνας Πασχάλη: ομαδοποίηση ανά πόλη), πόλεις με τη σειρά του πρώτου ραντεβού */
           const cities = []; R.forEach(([, r]) => { const k = (r.c && r.c.city) || ''; if (!cities.includes(k)) cities.push(k); });
           body = cities.map((k) => { const rows = R.filter(([, r]) => ((r.c && r.c.city) || '') === k);
             return `<details class="trcity"${shut.has(k) ? '' : ' open'} data-city="${esc(k)}"><summary>${IC.pin}<b>${esc(k || 'Χωρίς πόλη')}</b> (${rows.length})</summary>${cards(rows)}</details>`; }).join('');
-        } else body = (sel.tab === 'done' ? '<p class="mu trnote30">Τελευταίες 30 μέρες</p>' : '') + cards(R);
-        $('#trl').innerHTML = head + (A.length ? tabs : '') + `<div class="trtab t-${sel.tab}">${body}</div>`;
+        } else body = cards(R);
+        $('#trl').innerHTML = head + (A.length ? tabs : '') + `<div class="trtab t-${sel.tab}">${body}</div>` + (A.length ? T().doneRow() : '');
         T().markSeen();
       };
       paint();
       const offs = COLS.map((c) => S.on(c, paint));
       el.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && 'city' in d.dataset) { if (d.open) shut.delete(d.dataset.city); else shut.add(d.dataset.city); } }, true);
       el.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-trdone]')) { PL.nav.push('treqdone', { who: sel.t ? (T().techs().find((x) => x.id === sel.t) || {}).name : '' }); return; }
         const g = ev.target.closest('[data-tab]'); if (g) { sel.tab = g.dataset.tab; tabSet(sel.tab); paint(); return; }
         const k = ev.target.closest('[data-tk]'); if (k) { sel.t = sel.t === k.dataset.tk ? '' : k.dataset.tk; paint(); return; }
         const c = ev.target.closest('[data-tr]'); if (c) PL.nav.push('treq', { id: c.dataset.tr });
       });
       return () => offs.forEach((f) => f());
+    },
+  });
+
+  /* «Ολοκληρωμένα αιτήματα»: διαστήματα [κείμενο, από, έως (χωρίς αυτή τη μέρα)] */
+  const SPAN = { y12: ['12 μήνες', () => [u.addDays(u.today(), -365), '']], now: ['Φέτος', () => [u.today().slice(0, 4) + '-01-01', '']],
+    last: ['Πέρσι', () => { const y = +u.today().slice(0, 4); return [(y - 1) + '-01-01', y + '-01-01']; }], all: ['Όλα', () => ['', '']] };
+  const MN = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+  const PAGE = 40, got = {};   /* got[διάστημα] = {αίτημα: στοιχεία} όπως ήρθαν από τον server, για όσο είναι ανοιχτή η εφαρμογή */
+  const at = (r) => (r.rep && r.rep.at) || r.upd || r.sent || '';
+
+  PL.register('treqdone', {
+    title: 'Ολοκληρωμένα αιτήματα',
+    split: ['treq', 'client'],
+    aside: (el) => { el.innerHTML = '<p class="mu" style="margin-top:20px">Διάλεξε αίτημα από τη λίστα.</p>'; },
+    render(el, params) {
+      el.innerHTML = `<h2 class="pgh"><span class="pghi">${IC.rep}</span>Ολοκληρωμένα αιτήματα</h2><input id="tdq" type="search" placeholder="Πελάτης, σημείωμα ή σχόλιο…"><div class="fchips" id="tdf"></div><div id="tdl"></div>`;
+      const $ = (s) => el.querySelector(s), f = { q: params.q || '', who: params.who || '', city: '', span: params.q ? 'all' : 'y12' };
+      let show = PAGE, off = false, alive = true;
+      COLS.forEach((c) => S.use(c));
+      $('#tdq').value = f.q;
+      /* ο τεχνικός και ο υπεύθυνος: από ποιον πωλητή· ο πωλητής: ποιος τεχνικός */
+      const side = T().techSide() || T().isLead(), whoOf = (r) => (side && !params.who ? r.sname : r.tname) || '', whoLbl = side && !params.who ? 'Πωλητής' : 'Τεχνικός';
+      const rows = () => { const m = Object.assign({}, got[f.span]), [a, b] = SPAN[f.span][1]();
+        T().list().forEach(([id, r]) => { if (!T().open(r) && at(r) >= a && (!b || at(r) < b)) m[id] = r; else delete m[id]; });   // ό,τι έχει ήδη η συσκευή είναι το πιο φρέσκο
+        return Object.entries(m).sort((x, y) => (at(x[1]) < at(y[1]) ? 1 : -1)); };
+      const chip = (k, lbl, L, v, all) => (L.length > 1 || v ? `<label class="fchip${v && v !== 'y12' ? ' on' : ''}"><span>${esc(v ? (L.find((x) => x[0] === v) || [v, v])[1] : lbl)}</span> ▾<select data-f="${k}" aria-label="${lbl}">${all ? `<option value="">${all}</option>` : ''}${L.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></label>` : '');
+      const uniq = (L) => [...new Set(L.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el')).map((x) => [x, x]);
+      const paint = () => {
+        const A = rows(), q = u.nn(f.q), L = A.filter(([, r]) => { const c = r.c || {}; return (!f.who || whoOf(r) === f.who) && (!f.city || c.city === f.city) && (!q || u.nn([c.name, c.code, c.city, c.area, r.note, r.rep && r.rep.t, r.sname, r.tname].join(' ')).includes(q)); });
+        $('#tdf').innerHTML = chip('who', whoLbl, uniq(A.map(([, r]) => whoOf(r))), f.who, 'Όλοι') + chip('city', 'Πόλη', uniq(A.map(([, r]) => (r.c || {}).city)), f.city, 'Όλες οι πόλεις') + chip('span', 'Διάστημα', Object.entries(SPAN).map(([k, v]) => [k, v[0]]), f.span);
+        const cnt = {}; L.forEach(([, r]) => { const m = at(r).slice(0, 7); cnt[m] = (cnt[m] || 0) + 1; });
+        let mo = '';
+        $('#tdl').innerHTML = (off ? '<p class="mu">Χωρίς σύνδεση φαίνονται μόνο τα πρόσφατα.</p>' : got[f.span] ? '' : '<p class="mu">Φορτώνω…</p>') + L.slice(0, show).map(([id, r]) => {
+          const c = r.c || {}, m = at(r).slice(0, 7), h = m === mo ? '' : `<h3>${MN[+m.slice(5) - 1] || ''} ${m.slice(0, 4)} <span class="mu">${cnt[m]} ${cnt[m] === 1 ? 'αίτημα' : 'αιτήματα'}</span></h3>`; mo = m;
+          return h + `<div class="card trdn" data-tr="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><span class="mu">${esc(u.fd(at(r).slice(0, 10)).slice(0, 5))}</span></div>` +
+            `<div class="mu">${esc(c.city)} · ${side ? 'από ' + esc(first(r.sname)) + (T().isLead() ? ' → ' + esc(first(r.tname)) : '') : esc(first(r.tname))}</div>` +
+            (r.note ? `<p>${esc(short(r.note, 160))}</p>` : '') + (r.st === 'cancel' ? '<p class="dn">Ακυρώθηκε</p>' : r.rep ? `<p><b class="up">Τι έγινε:</b> ${esc(short(r.rep.t, 220))}</p>` : '') + '</div>'; }).join('') +
+          (L.length > show ? `<button class="trmore" id="tdmore">Δείξε κι άλλα (${L.length - show})</button>` : '') + (!L.length && (off || got[f.span]) ? `<p class="mu trempty">${A.length ? 'Κανένα δεν ταιριάζει.' : 'Κανένα ολοκληρωμένο αίτημα σε αυτό το διάστημα.'}</p>` : '');
+      };
+      const load = async () => { off = false; if (got[f.span]) { paint(); return; } paint(); const k = f.span, [a, b] = SPAN[k][1]();
+        try { got[k] = Object.fromEntries(await PL.adapter.org.treqDone(a, b)); } catch (e) { off = true; }
+        if (alive && k === f.span) paint(); };
+      load();
+      const offs = COLS.map((c) => S.on(c, paint));
+      $('#tdq').addEventListener('input', (e) => { f.q = e.target.value; show = PAGE; paint(); });
+      $('#tdf').addEventListener('change', (e) => { f[e.target.dataset.f] = e.target.value; show = PAGE; if (e.target.dataset.f === 'span') load(); else paint(); });
+      el.addEventListener('click', (ev) => {
+        if (ev.target.id === 'tdmore') { show += PAGE; paint(); return; }
+        const c = ev.target.closest('[data-tr]'); if (!c) return;
+        const id = c.dataset.tr; if (!T().get(id)) S.put('treq', id, got[f.span][id]);   // παλιό αίτημα: στη μνήμη, για να ανοίξει η σελίδα του
+        PL.nav.push('treq', { id });
+      });
+      return () => { alive = false; offs.forEach((x) => x()); };
     },
   });
 
