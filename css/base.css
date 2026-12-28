@@ -1402,22 +1402,17 @@ main {
 #nav .nsep {
   display: none;
 }
-/* Ανοιχτό πρόγραμμα στο κινητό (απόφαση Πασχάλη 28/12/2026, js/nvo.js): το κουμπί γεμίζει χρώμα, γράφει πόλη και πρόοδο */
+/* Ανοιχτό πρόγραμμα στο κινητό (απόφαση Πασχάλη 28/12/2026, js/nvo.js): το κουμπί γίνεται πράσινο και το σήμα του γράφει πόσοι μένουν·
+   ίδιο μέγεθος με το πλαίσιο της ενότητας όπου βρίσκεσαι (.npill), για να μη στριμώχνονται τα άλλα πέντε */
 #nav .nb.go {
-  margin: -2px 2px;
-  padding: 6px 7px 4px;
+  margin: -2px;
+  padding: 3px .22em 5px;
   border-radius: 20px;
   background: var(--go);
   color: #fff;
 }
 #nav .nb.go span {
-  width: 100%;
-  max-width: calc(58 * var(--uc));
-  line-height: calc(12.6 * var(--uc));   /* σταθερό ύψος και όταν μικραίνει το όνομα (PL.u.fit) */
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: .93em;   /* η λέξη να μην ακουμπάει στις στρογγυλές γωνίες */
 }
 #nav .nb.go .bdg {
   background: #fff;

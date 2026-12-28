@@ -412,12 +412,12 @@
     allowed: (page) => { const t = MORE.find((x) => x[0] === page); return !t || ok(t); },
     /* σήμα με αριθμό σε κουμπί της μπάρας (χωρίς tab: Ημερολόγιο, εκκρεμότητες που περιμένουν) */
     setBadge(v, tab) { tab = tab || 'tasks'; badge[tab] = v; const b = $('#nav .nb[data-a="' + tab + '"] .bdg'); if (b) { b.textContent = v > 99 ? '99+' : v; b.style.display = v ? 'block' : 'none'; } },
-    /* κουμπί με ζωντανή κατάσταση: γεμάτο χρώμα, δικό του κείμενο, σήμα και πάτημα· st = {label, badge, aria, tap} ή null (όπως ήταν).
-       Το χρησιμοποιεί το «Πρόγραμμα» στο κινητό όσο υπάρχει ανοιχτό πρόγραμμα (js/nvo.js) */
+    /* κουμπί με ζωντανή κατάσταση: γεμάτο χρώμα, σήμα και δικό του πάτημα· κείμενο και μέγεθος μένουν ίδια. st = {badge, aria, tap} ή null
+       (όπως ήταν). Το χρησιμοποιεί το «Πρόγραμμα» στο κινητό όσο υπάρχει ανοιχτό πρόγραμμα (js/nvo.js) */
     live(tab, st) {
-      live[tab] = st; const b = $('#nav .nb[data-a="' + tab + '"]'), t = MORE.find((x) => x[0] === tab); if (!b) return;
-      const label = st ? st.label : t[1], sig = b.querySelector('.bdg'), had = b.classList.contains('go');
-      const sp = b.querySelector('span'); b.classList.toggle('go', !!st); sp.textContent = label; PL.u.fit(sp); b.setAttribute('aria-label', st ? st.aria : t[2]);
+      live[tab] = st; const b = $('#nav .nb[data-a="' + tab + '"]'); if (!b) return;
+      const sig = b.querySelector('.bdg'), had = b.classList.contains('go');
+      b.classList.toggle('go', !!st); b.setAttribute('aria-label', st ? st.aria : MORE.find((x) => x[0] === tab)[2]);
       sig.textContent = st ? st.badge : ''; sig.style.display = st ? 'block' : 'none';
       if (had !== !!st) pill(true);   // άλλαξαν τα πλάτη των κουμπιών
     },

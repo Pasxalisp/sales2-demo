@@ -107,8 +107,10 @@
 
   /* ---- προγράμματα ---- */
   E.allDone = (p) => (p.stops || []).length > 0 && p.stops.every((x) => x.done);
-  E.activeList = () => Object.entries(S.all('plans')).filter(([, p]) => !p.closed && !E.allDone(p)).sort((a, b) => (b[1].created < a[1].created ? -1 : 1));
-  E.doneList = () => Object.entries(S.all('plans')).filter(([, p]) => (p.closed || E.allDone(p)) && !(p.mode === 'free' && !(p.stops || []).some((x) => x.done))).sort((a, b) => (b[1].created < a[1].created ? -1 : 1));
+  /* το πιο καινούριο πρώτο· της ίδιας μέρας, με την ώρα που φτιάχτηκε (το id τους είναι 'pl' + χρόνος) */
+  const newest = (a, b) => String(b[1].created || '').localeCompare(String(a[1].created || '')) || (+b[0].slice(2) || 0) - (+a[0].slice(2) || 0);
+  E.activeList = () => Object.entries(S.all('plans')).filter(([, p]) => !p.closed && !E.allDone(p)).sort(newest);
+  E.doneList = () => Object.entries(S.all('plans')).filter(([, p]) => (p.closed || E.allDone(p)) && !(p.mode === 'free' && !(p.stops || []).some((x) => x.done))).sort(newest);
   E.modeLbl = (m) => (m === 'new' ? ' · μη επισκεφθέντες' : m === 'rest' ? ' · υπόλοιποι' : m === 'free' ? ' · εκτός προγράμματος' : '');
   E.savePlan = async (id, p) => { const doc = JSON.parse(JSON.stringify(p)); delete doc.id; delete doc.saved; await db().set('plans/' + id, doc); S.put('plans', id, doc); return doc; };
   E.deletePlan = async (id) => { await db().remove('plans/' + id); S.drop('plans', id); };
