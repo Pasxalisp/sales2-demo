@@ -61,7 +61,6 @@
     mic: S('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>'),
     users: S('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 010 5.6M18 14.8c1.8.6 3 2.2 3 4.7"/>'),
     route: S('<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6"/>'),
-    euro: S('<path d="M17 6.5A6 6 0 007 9.5v5a6 6 0 0010 3"/><path d="M4 11h8M4 14h8"/>'),
     wrench: S('<path d="M14.5 5.5a4 4 0 005 5L10 20a2.1 2.1 0 01-3-3z"/><path d="M14.5 5.5l3 3"/>'),
     box: S('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>'),
     chart: S('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
@@ -177,8 +176,13 @@
     /* ίδια σελίδα με άλλο περιεχόμενο (π.χ. από το ένα ανοιχτό πρόγραμμα στο άλλο): μπαίνει στη θέση της, το «Πίσω» δεν μακραίνει·
        αν δεν είναι ήδη ανοιχτή, ανοίγει κανονικά */
     swap(id, params) { const i = stack.map((e) => e.id).lastIndexOf(id); if (i < 1) { PL.nav.push(id, params); return; } stack.length = i; stack.push({ id, params: params || {} }); show(''); },
-    /* από τη μία καρτέλα στην άλλη όταν είναι δύο σελίδες (Τζίρος ↔ FLASH): η νέα παίρνει τη θέση αυτής που φαίνεται, το «Πίσω» μένει ίδιο */
-    turn(id, params) { if (lazyFirst(id, () => PL.nav.turn(id, params))) return; stack[stack.length - 1] = { id, params: params || {} }; show(''); },
+    /* από τη μία καρτέλα στην άλλη όταν κάθε μία είναι σελίδα (Υπόλοιπα | Τζίρος | FLASH): η νέα μπαίνει στη θέση της e και το «Πίσω» μένει
+       ίδιο (στο τάμπλετ κλείνει και η λεπτομέρεια που ήταν ανοιχτή δεξιά) */
+    turn(e, id) {
+      if (lazyFirst(id, () => PL.nav.turn(e, id))) return;
+      const i = stack.indexOf(e); if (i < 1 || (PL.nav.guard && PL.nav.guard('back'))) return;
+      stack.length = i; stack.push({ id, params: {} }); show('');
+    },
     current: () => stack[stack.length - 1],
     depth: () => stack.length,
     trail: () => stack.map((s) => s.id),
@@ -201,7 +205,8 @@
      Μπαίνει πρώτο μέσα στη σελίδα και ξαναμπαίνει όταν η σελίδα ξαναγράψει όλο το περιεχόμενό της.
      Δεν μπαίνει στην Αρχική ή όταν δεν έχει τίποτα από τα δύο· noTop: η σελίδα έχει δικό της «Πίσω» (Υπαγόρευση).
      topTitle: ο τίτλος στη μέση της ίδιας γραμμής, ανάμεσα στο «‹ Πίσω» και το «•••», και κρύβεται το h2 (για να κερδίζει χώρο:
-     «Η κάρτα μου», Εκκρεμότητες · Ημερολόγιο). */
+     «Η κάρτα μου», Εκκρεμότητες · Ημερολόγιο). topTabs: στη θέση του τίτλου καρτέλες, κάθε μία είναι σελίδα (Υπόλοιπα | Τζίρος | FLASH)·
+     το «‹» μένει χωρίς κείμενο, για να χωράνε. */
   const backName = (b) => (b.id === 'client' && PL.model && PL.model.byId(b.params.id) ? PL.model.byId(b.params.id).name : PL.pageTitle(b.id));
   /* οι επιλογές του «•••» μιας σελίδας: ό,τι δίνει η ίδια (nova) και στο τέλος «Οδηγίες» αν υπάρχουν (js/help.js) */
   function moreOf(e) {
@@ -215,15 +220,15 @@
     const def = pages[e.id], i = stack.indexOf(e), prev = i > 0 ? stack[i - 1] : null, nova = moreOf(e);
     if (def.noTop || (!prev && !(nova && nova.length))) return null;
     const nav = document.createElement('div');
-    const tabs = def.topTabs && def.topTabs();   // καρτέλες στη θέση του τίτλου: κάθε μία είναι σελίδα (Τζίρος | FLASH)
-    nav.className = 'pnav' + (def.topTitle ? ' ptt' : '');
+    const tabs = def.topTabs && def.topTabs();
+    nav.className = 'pnav' + (def.topTitle ? ' ptt' : '') + (tabs ? ' pts' : '');
     nav.innerHTML = (prev ? `<button class="pbk" data-a="pback">${SV('<path d="M15 5l-7 7 7 7"/>', 20, 2.2)}<span></span></button>` : '<span></span>') +
       (tabs ? `<div class="pti ptb">${PL.segs(tabs, e.id)}</div>` : def.topTitle ? `<b class="pti">${def.title}</b>` : '') +
       (nova && nova.length ? `<button class="pmo" data-a="pmore" aria-label="Περισσότερα">${SV('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', 20, 2.4)}</button>` : '');
     if (prev) { const t = backName(prev); nav.querySelector('.pbk span').textContent = t; nav.querySelector('.pbk').setAttribute('aria-label', 'Πίσω: ' + t); }
     nav.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.seg) { if (b.dataset.seg !== e.id) PL.nav.turn(b.dataset.seg); }
+      if (b.dataset.seg) { if (b.dataset.seg !== e.id) PL.nav.turn(e, b.dataset.seg); }
       else if (b.dataset.a === 'pback') PL.nav.backFrom(e);
       else { const items = moreOf(e); if (items.length === 1) items[0].fn(); else if (items.length) openMenu(items); }
     });
@@ -352,25 +357,31 @@
     techlist: () => p1('trs'),                     // «Χρειάζεται τεχνικό» και αιτήματα που στέλνει (αλλιώς: η λίστα του τεχνικού)
     semreg: () => p1('semr'),                      // δηλώσεις σε σεμινάρια
     semnew: () => { const o = PL.adapter && PL.adapter.org; return !(o && o.semOk) || o.semOk(); },
+    balances: () => p1('bal'),
     turnover: () => p1('tz'),
     flash: () => p1('fl'),
     flashall: () => PL.perm('fl') >= 2,
-    flashonly: () => p1('fl') && !p1('tz'),        // FLASH χωρίς «Τζίρο»: δικό του κουμπί (αλλιώς είναι καρτέλα μέσα στον «Τζίρο»)
     goal: () => p1('goal'),
     xl: () => p1('xl'),
   };
   PL.can = (k) => (CAN[k] ? !!CAN[k]() : true);
-  /* Τζίρος και FLASH: δύο σελίδες, ένα κουμπί· αλλάζεις από τη μία στην άλλη στην κορυφή. Με δικαίωμα μόνο στη μία: απλός τίτλος */
-  PL.salesTabs = () => { const L = [['charts', 'Τζίρος', 'turnover'], ['flash', 'FLASH', 'flash']].filter((x) => PL.can(x[2])); return L.length > 1 ? L.map((x) => x.slice(0, 2)) : null; };
+  /* Υπόλοιπα, Τζίρος, FLASH: ένα κουμπί («Υπόλοιπα», ιδέα Πασχάλη 28/12/2026· ως τότε Τζίρος και FLASH ήταν κουμπιά στο Πελατολόγιο) και
+     καρτέλες στην κορυφή των τριών σελίδων. Καθεμία με το δικαίωμά της: το κουμπί ανοίγει την πρώτη που επιτρέπεται· με μία μόνο, απλός τίτλος. */
+  const MONEY = [['balances', 'Υπόλοιπα', 'balances'], ['charts', 'Τζίρος', 'turnover'], ['flash', 'FLASH', 'flash']];
+  PL.moneyPages = () => MONEY.filter((x) => PL.can(x[2])).map((x) => x.slice(0, 2));
+  PL.moneyTabs = () => { const L = PL.moneyPages(); return L.length > 1 ? L : null; };
   /* δύο ή τρεις καρτέλες στην κορυφή μιας σελίδας (.segs, base.css), L = [[κλειδί, κείμενο, πλήθος;]]· πάτημα: [data-seg] */
   PL.segs = (L, cur) => `<div class="segs" role="tablist">${L.map(([k, t, n]) => `<button role="tab" class="${k === cur ? 'on' : ''}" aria-selected="${k === cur}" data-seg="${k}">${t}${n == null ? '' : ` <b>${n}</b>`}</button>`).join('')}</div>`;
-  /* κουμπιά της κάτω μπάρας: [σελίδα, κείμενο, aria-label, εικονίδιο]· ο τεχνικός έχει «Αιτήματα» στη θέση των «Υπόλοιπα» */
+  /* κουμπιά της κάτω μπάρας: [σελίδα, κείμενο, aria-label, εικονίδιο]· στη θέση των «Υπόλοιπα»: η πρώτη σελίδα από τις τρεις
+     (PL.moneyPages), και ο τεχνικός, που δεν έχει καμία, «Αιτήματα» */
   const TREQS = ['treqs', 'Αιτήματα', 'Αιτήματα τεχνικού', '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 13.5h4l2.5 3h4l2.5-3h4"/>'];
-  const tabs = () => TABS.map((t) => (t[0] === 'balances' && !PL.can('money') ? TREQS : t));
+  const tabs = () => { const m = PL.moneyPages()[0]; return TABS.map((t) => (t[0] !== 'balances' || (m && m[0] === t[0]) ? t : m ? [m[0], m[1], m[1], t[3]] : TREQS)); };
+  /* το κουμπί όπου ανήκει μια σελίδα που δεν είναι η ίδια στην μπάρα: το ανοιχτό πρόγραμμα στο «Πρόγραμμα», Τζίρος και FLASH στα «Υπόλοιπα» */
+  const ownBtn = (id) => (id === 'planview' ? 'plan' : MONEY.some((x) => x[0] === id) ? (PL.moneyPages()[0] || [id])[0] : id);
   const TABS = [
     ['home', 'Αρχική', 'Αρχική', '<path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/>'],
     ['clients', 'Πελάτες', 'Πελατολόγιο', '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"/>'],
-    ['balances', 'Υπόλοιπα', 'Υπόλοιπα', '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9a2 2 0 0 0-1.8-1h-.5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h.5a2 2 0 0 0 1.8-1"/><path d="M7.5 10.5h4M7.5 13.5h4"/>'],
+    ['balances', 'Υπόλοιπα', 'Υπόλοιπα, Τζίρος και FLASH', '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9a2 2 0 0 0-1.8-1h-.5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h.5a2 2 0 0 0 1.8-1"/><path d="M7.5 10.5h4M7.5 13.5h4"/>'],
     ['tech', 'Ενέργειες', 'Ενέργειες', '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 12 12M20 4 8.1 15.9M14.8 14.8 20 20"/>'],
     ['tasks', 'Ημερολόγιο', 'Εκκρεμότητες · Ημερολόγιο', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
   ];
@@ -381,8 +392,6 @@
      με PL.labActs {page: 'rail', item: [σελίδα, κείμενο, aria-label, εικονίδιο]} (ομάδα 1). */
   const MORE = [
     ['plan', 'Πρόγραμμα', 'Πρόγραμμα', '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M9 15.5l2 2 4-4"/>', 1, 'plans'],
-    ['charts', 'Τζίρος', 'Τζίρος και FLASH', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 1, 'turnover'],
-    ['flash', 'FLASH', 'FLASH', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>', 1, 'flashonly'],
     ['products', 'Προϊόντα', 'Προϊόντα', '<path d="M10 2h4v3h-4z"/><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>', 1, 'products'],
     ['deals', 'Συμφωνίες', 'Συμφωνίες', '<path d="M3 12l4-4 4 3 3-3 7 6"/><path d="M7 8 3 12l5 5 2-2"/><path d="M21 14l-6 5-3-2"/><path d="M12 17l-2-2"/>', 1, 'deals'],
     ['card', 'Κάρτα', 'Η κάρτα μου (QR)', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 2],
@@ -419,9 +428,8 @@
        «Πίσω» και ενέργειες είναι πάνω στη σελίδα («‹ …» και «•••»). Πατημένη φαίνεται η ενότητα όπου βρίσκεσαι:
        η πιο πρόσφατη σελίδα της στοίβας που είναι στην μπάρα (π.χ. καρτέλα από το Πελατολόγιο → «Πελάτες»). */
     update() {
-      /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: 6· πλαϊνή: όλα)· το ανοιχτό
-         πρόγραμμα (planview) ανήκει στο «Πρόγραμμα», το FLASH στον «Τζίρο» */
-      const T = PL.WIDE.matches ? rail() : phone(), sec = [...stack].reverse().map((e) => (e.id === 'planview' ? 'plan' : e.id === 'flash' && PL.can('turnover') ? 'charts' : e.id)).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
+      /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: 6· πλαϊνή: όλα) */
+      const T = PL.WIDE.matches ? rail() : phone(), sec = [...stack].reverse().map((e) => ownBtn(e.id)).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
       /* τα κουμπιά φτιάχνονται μία φορά (όλα της πλαϊνής· όσα δεν είναι ενότητες, .nx, φαίνονται μόνο στην πλαϊνή, εκτός από το «Πρόγραμμα»)·
          σε κάθε αλλαγή σελίδας αλλάζει μόνο ποιο είναι πατημένο (και γλιστράει το πλαίσιο) */
       if (!nav.querySelector('.nb')) {

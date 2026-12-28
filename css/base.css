@@ -361,7 +361,7 @@ input.sw:disabled {
   opacity: 0;
   cursor: pointer;
 }
-/* καρτέλες στην κορυφή σελίδας (PL.segs, 28/12/2026): Ανοιχτά | Ολοκληρωμένα, Τζίρος | FLASH */
+/* καρτέλες στην κορυφή σελίδας (PL.segs, 28/12/2026): Ανοιχτά | Ολοκληρωμένα, Υπόλοιπα | Τζίρος | FLASH */
 .segs {
   display: grid;
   grid-auto-flow: column;
@@ -439,10 +439,24 @@ main>.page>h2:first-of-type {
   -webkit-box-orient: vertical;
   pointer-events: none;
 }
-/* καρτέλες στη θέση του τίτλου (topTabs) */
-.pnav .ptb {
-  display: flex;
+/* καρτέλες στη θέση του τίτλου (topTabs): πιάνουν όλο το πλάτος ανάμεσα στο «‹» και το «•••»· τα γράμματα μικραίνουν μόνο όσο χρειάζεται για να
+   χωράνε τρεις (στενό κινητό με μεγάλα γράμματα, στενή στήλη στο τάμπλετ) */
+.pnav.pts {
+  container-type: inline-size;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.pnav.pts .pbk {
   justify-content: center;
+  width: 34px;
+  height: 38px;
+  padding: 0;
+}
+.pnav.pts .pbk span {
+  display: none;
+}
+.pnav .ptb {
+  display: block;
   overflow: visible;
   pointer-events: auto;
 }
@@ -455,13 +469,24 @@ main>.page>h2:first-of-type {
 }
 .pnav .segs button {
   min-height: 34px;
-  padding: 4px clamp(8px,4vw,20px);
+  padding: 4px clamp(4px, 3cqi, 10px);
   border: 0;
   border-radius: 10px;
+  font-size: min(calc(15 * var(--u)), 4.6cqi);
 }
 .pnav .segs button:not(.on) {
   background: none;
   color: var(--mu);
+}
+/* Οριζόντια οθόνη: οι καρτέλες μένουν στο ίδιο σημείο, είτε η σελίδα είναι στήλη αριστερά (Υπόλοιπα) είτε ολόκληρη (Τζίρος, FLASH) */
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .pnav .segs {
+    width: max-content;
+    grid-auto-columns: auto;
+  }
+  main:not(.split)>.page>.pnav.pts {
+    padding-left: 18px;
+  }
 }
 .pnav.ptt .pbk {
   flex: none;
