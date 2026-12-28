@@ -99,9 +99,10 @@
   const treqEnd = (r) => r.st === 'done' || r.st === 'cancel';
   function treqHot(uid) {
     const T = TECHS.has((user(uid) || {}).role), lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), seen = new Set(), all = treqMine(uid);
+    const mine = ls.get(NS + ':' + uid) || {}, listed = (cid) => { const k = 'tech/' + cid, d = k in mine ? mine[k] : SEED[k]; return d && d.rid; };
     const L = all.sort((a, b) => ((a[1].sent || '') + (a[1].upd || '') < (b[1].sent || '') + (b[1].upd || '') ? 1 : -1)).filter(([rid, r]) => {
       const own = T || r.sid === uid, last = own && !seen.has(r.cid); if (own) seen.add(r.cid);
-      return !treqEnd(r) || (r.upd || r.sent || '') >= lim || last || (r.sid === uid && (docNow(uid, 'tech/' + r.cid) || {}).rid === rid); });
+      return !treqEnd(r) || (r.upd || r.sent || '') >= lim || last || (r.sid === uid && listed(r.cid) === rid); });
     const o = { 'treqstat/all': { old: all.length - L.length } }; L.forEach(([rid, r]) => { o['treq/' + rid] = r; }); return o;
   }
   const isTech = (id) => { const t = user(id); return !!t && t.role === 'tech' && t.active !== false; };
