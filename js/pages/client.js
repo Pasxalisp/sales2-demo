@@ -32,11 +32,11 @@
   function brandPart(c) {
     const B = S.get('brands', 'all'), d = B && B[c.i]; if (!d) return null;
     const r = Object.keys(d).filter((k) => Array.isArray(d[k]) && d[k].some((x) => Math.abs(+x || 0) >= 1)); if (!r.length) return null;
-    r.sort((a, b) => (M.EXB.includes(a) - M.EXB.includes(b)) || (d[b][1] - d[a][1]));
-    let A = 0, Bt = 0; r.forEach((k) => { if (!M.EXB.includes(k)) { A += +d[k][0] || 0; Bt += +d[k][1] || 0; } });
+    r.sort((a, b) => (M.isEx(a) - M.isEx(b)) || (d[b][1] - d[a][1]));
+    let A = 0, Bt = 0; r.forEach((k) => { if (!M.isEx(k)) { A += +d[k][0] || 0; Bt += +d[k][1] || 0; } });
     const gone = (k) => (+d[k][0] || 0) >= M.WORKED && (+d[k][1] || 0) < 1, L = r.filter(gone).map((k) => M.BRL[k] || k);
     return [L.length ? stopped(L) : n1(r.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th></tr>` +
-      r.map((k) => { const [a, b] = d[k].map((x) => +x || 0); return `<tr><td>${esc(M.BRL[k] || k)}${M.EXB.includes(k) ? ' <span class="mu">✕</span>' : ''}${gone(k) ? ' <span class="dn">σταμάτησε</span>' : a < 1 && b >= 1 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td></tr>`; }).join('') +
+      r.map((k) => { const [a, b] = d[k].map((x) => +x || 0); return `<tr><td>${esc(M.BRL[k] || k)}${M.isEx(k) ? ' <span class="mu">✕</span>' : ''}${gone(k) ? ' <span class="dn">σταμάτησε</span>' : a < 1 && b >= 1 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td></tr>`; }).join('') +
       `<tr><td><b>Γενικός τζίρος</b></td><td><b>${money(A)}</b></td><td class="${Bt >= A ? 'up' : 'dn'}"><b>${money(Bt)}</b></td></tr></table><div class="cbf">«Πέρσι» = ίδια περίοδος με φέτος · ✕ = δεν μετράει στον γενικό τζίρο · στοιχεία ${day(B._d || '')}</div>${tzNotes(c)}`];
   }
   function catPart(id) {

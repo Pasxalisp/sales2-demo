@@ -11,5 +11,7 @@
   const fd = (d) => (d ? String(d).split('-').reverse().join('/') : '');
   /* Αναζήτηση: χωρίς τόνους, πεζά, ς=σ. */
   const nn = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ς/g, 'σ').trim();
-  PL.u = { esc, money, eur, today, addDays, fd, nn, pad };
+  /* Λέξη που δεν χωράει στο κουμπί της: μικραίνει ως το 75%· αν ούτε έτσι χωρέσει, την κόβει το css με «…». */
+  const fit = (el) => { const st = el.style; st.cssText = 'width:max-content;max-width:none'; const t = el.getBoundingClientRect().width; st.cssText = ''; const w = el.getBoundingClientRect().width; if (w && t > w) st.fontSize = Math.max(75, Math.floor(100 * w / t)) + '%'; };
+  PL.u = { esc, money, eur, today, addDays, fd, nn, pad, fit };
 })();

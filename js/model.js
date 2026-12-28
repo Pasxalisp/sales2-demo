@@ -6,7 +6,8 @@
 (function () {
   const PL = window.PL, u = PL.u;
   const K = {
-    EXB: ['KERASILK', 'MOROCCANOIL'],                 // δεν μετράνε στον γενικό τζίρο
+    /* Kerasilk και Moroccanoil δεν μετράνε στον γενικό τζίρο, με όποια γραφή κι αν έρθουν από το orders (MOROCANOIL, με κενά…) */
+    isEx: (k) => /^(KERASILK|MOROC+AN+OIL)/.test(String(k || '').toUpperCase().replace(/[^A-Z]/g, '')),
     PR: ['Topchic', 'Colorance', 'Gloss tones', 'Elumen', 'Silklift', 'Subbrand', 'Dualsenses', 'Styling'],
     /* Μια κατηγορία/μάρκα «τη δούλευε» αν έκανε τουλάχιστον τόσα σε μια χρονιά· αλλιώς απλώς έτυχε να την πάρει και δεν γράφουμε «σταμάτησε». */
     WORKED: 150,
@@ -14,7 +15,7 @@
     CATL: { DS: 'Dualsenses', SS: 'Styling' },
     BRL: { GOLDWELL: 'Goldwell', KERASILK: 'Kerasilk', MOROCCANOIL: 'Moroccanoil', REUZEL: 'Reuzel', UPD: 'UPD', DUNKER: 'Dunker', BRAZILIANBONDBUILD3R: 'Brazilian Bond Builder', QIQI: 'QIQI', 'ΑΝΑΛΩΣΙΜΑ': 'Αναλώσιμα', KENZAI: 'Kenzai' },
   };
-  const EXB = K.EXB;
+  const isEx = K.isEx;
 
   function make(src) {
     const S = () => src;
@@ -40,7 +41,7 @@
       const BR = S().get('brands', 'all');
       if (BR) {
         const d = BR[c.i]; let t = 0;
-        if (d) for (const k in d) if (Array.isArray(d[k]) && !EXB.includes(k)) t += +d[k][1] || 0;
+        if (d) for (const k in d) if (Array.isArray(d[k]) && !isEx(k)) t += +d[k][1] || 0;
         return Math.round(t * 100) / 100;
       }
       return c.tz || 0;
@@ -125,7 +126,7 @@
     M.campOn = (x) => !!x && (!x.until || x.until >= u.today());
     M.campsInt = (id) => Object.values(S().all('campaigns')).filter((x) => M.campOn(x) && x.cust && x.cust[id] === 'int').map((x) => x.title || 'Καμπάνια');
 
-    /* Τζίρος (σελίδα «Τζίρος» και οθόνες ομάδας). Κλειδιά: 'ALL' = γενικός (όλες οι μάρκες εκτός EXB), 'Goldwell',
+    /* Τζίρος (σελίδα «Τζίρος» και οθόνες ομάδας). Κλειδιά: 'ALL' = γενικός (όλες οι μάρκες εκτός από όσες πιάνει το isEx), 'Goldwell',
        κατηγορίες Goldwell (CATN), 'B:ΜΑΡΚΑ'. Τα cats/all και brands/all είναι ΕΝΑ έγγραφο το καθένα: {πελάτης: {κλειδί: [πέρσι ίδια περ., φέτος, πέρσι όλο]}}. */
     M.catAll = () => S().get('cats', 'all') || {};
     M.brAll = () => S().get('brands', 'all') || {};
@@ -135,15 +136,15 @@
     M.hasBrands = () => Object.keys(M.brAll()).some((k) => k[0] !== '_');
     M.brandKeys = () => { const s = new Set(), B = M.brAll(); for (const id in B) { if (id[0] === '_') continue; for (const k in B[id]) if (Array.isArray(B[id][k])) s.add(k); } return [...s]; };
     M.turnKeys = () => { const CAT = M.catAll(), cn = M.CATN.filter((k) => Object.values(CAT).some((d) => d && Array.isArray(d[k])));
-      return [...(M.hasBrands() ? ['ALL'] : []), 'Goldwell', ...cn, ...M.brandKeys().filter((b) => b !== 'GOLDWELL').sort((a, b) => EXB.includes(a) - EXB.includes(b) || a.localeCompare(b)).map((b) => 'B:' + b)]; };
-    M.turnLabel = (k) => (k === 'ALL' ? 'Γενικός τζίρος' : k === 'Goldwell' ? 'Goldwell (σύνολο)' : k.startsWith('B:') ? (M.BRL[k.slice(2)] || k.slice(2)) + (EXB.includes(k.slice(2)) ? ' (εκτός γενικού)' : '') : (M.CATL[k] || k));
+      return [...(M.hasBrands() ? ['ALL'] : []), 'Goldwell', ...cn, ...M.brandKeys().filter((b) => b !== 'GOLDWELL').sort((a, b) => isEx(a) - isEx(b) || a.localeCompare(b)).map((b) => 'B:' + b)]; };
+    M.turnLabel = (k) => (k === 'ALL' ? 'Γενικός τζίρος' : k === 'Goldwell' ? 'Goldwell (σύνολο)' : k.startsWith('B:') ? (M.BRL[k.slice(2)] || k.slice(2)) + (isEx(k.slice(2)) ? ' (εκτός γενικού)' : '') : (M.CATL[k] || k));
     /* γραμμές ανά πελάτη για ένα κλειδί: [{id, name, city, a: πέρσι ίδια περ., b: φέτος, f: πέρσι όλο}] (city: προαιρετικό φίλτρο) */
     M.turnover = (k, city) => {
       const out = [], cityOk = (c) => !city || (c && c.city === city);
       if (k === 'ALL' || k.startsWith('B:')) {
         const B = M.brAll(), bk = k.slice(2);
         for (const id in B) { if (id[0] === '_') continue; const d = B[id] || {}, c = M.byId(id); if (!cityOk(c)) continue; let a = 0, b = 0, any = false;
-          for (const x in d) { if (!Array.isArray(d[x])) continue; if (k === 'ALL' ? EXB.includes(x) : x !== bk) continue; any = true; a += +d[x][0] || 0; b += +d[x][1] || 0; }
+          for (const x in d) { if (!Array.isArray(d[x])) continue; if (k === 'ALL' ? isEx(x) : x !== bk) continue; any = true; a += +d[x][0] || 0; b += +d[x][1] || 0; }
           if (any) out.push({ id, name: c ? c.name : id, city: c ? c.city : '', a, b, f: 0 }); }
         return out;
       }

@@ -397,7 +397,7 @@
     live(tab, st) {
       live[tab] = st; const b = $('#nav .nb[data-a="' + tab + '"]'), t = MORE.find((x) => x[0] === tab); if (!b) return;
       const label = st ? st.label : t[1], sig = b.querySelector('.bdg'), had = b.classList.contains('go');
-      b.classList.toggle('go', !!st); b.querySelector('span').textContent = label; b.setAttribute('aria-label', st ? st.aria : t[2]);
+      const sp = b.querySelector('span'); b.classList.toggle('go', !!st); sp.textContent = label; PL.u.fit(sp); b.setAttribute('aria-label', st ? st.aria : t[2]);
       sig.textContent = st ? st.badge : ''; sig.style.display = st ? 'block' : 'none';
       if (had !== !!st) pill(true);   // άλλαξαν τα πλάτη των κουμπιών
     },

@@ -4,8 +4,7 @@
    γραμμές «όνομα · μπάρες φέτος/πέρσι · ποσό · %», ανέβηκαν/έπεσαν σε δύο κουτιά (πράσινο/κόκκινο). Υπολογισμοί ίδιοι. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, esc = u.esc, eur = u.eur, db = () => PL.adapter.db;
-  const EXB = M.EXB;
-  const st = { k: '', chosen: false, city: '', gEdit: false, xOpen: false, xList: false };
+  const st = { k: '', chosen: false, city: '', gEdit: false, xOpen: false, xList: false, allC: false };
   /* κλειδιά, ετικέτες, ημερομηνία και γραμμές τζίρου: από το μοντέλο (M.turnKeys, M.turnLabel, M.turnDate, M.turnover) */
   const pc = (a, b) => (a > 0 ? (b - a) / a * 100 : null);
   const pTxt = (a, b) => { const p = pc(a, b); if (p == null) return b > 0 ? '<span class="up">▲ νέο</span>' : ''; return `<span class="${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲ +' : '▼ −'}${Math.abs(p).toFixed(0)}%</span>`; };
@@ -79,13 +78,13 @@
         h += `<div class="tzs" id="tzs"><div class="tzh"><div class="tzhl">${esc(M.turnLabel(k))}${city ? ' · ' + esc(city) : ''}</div><div class="tzhs">1/1 έως σήμερα</div><div class="hero">${eur(B)}</div>${pill ? `<div class="tzp${p != null && p < 0 ? ' dn' : ''}"><b>${pill}</b></div>` : ''}<div class="tzpa">από ${eur(A)} πέρσι την ίδια περίοδο</div><span class="tzhb">${IC.bars}</span></div><div class="tzg">${withGoal ? goalHtml() : lastHtml(B, F)}</div></div>`;
         if (k === 'ALL') h += `<p class="mu tznote">Όλες οι μάρκες εκτός Kerasilk & Moroccanoil (σύστημα ${esc(M.brAll()._d || '')})</p>`;
         if (withGoal) h += extraHtml(genTot().b);
-        if (k === 'ALL') { const cr = M.brandKeys().map((b) => { const x = M.turnover('B:' + b, city); return { b, a: sum(x, 'a'), v: sum(x, 'b') }; }).filter((x) => x.a > 0 || x.v > 0).sort((x, y) => (EXB.includes(x.b) - EXB.includes(y.b)) || (y.v - x.v)); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.v)));
-          h += `<div class="gcard" id="tzb">${head(IC.tag, 'Ανά μάρκα', 'Πάτα μια μάρκα για να τη δεις αναλυτικά · ✕ Kerasilk & Moroccanoil δεν μετράνε στον γενικό τζίρο')}${legend}${cr.map((x) => pair((M.BRL[x.b] || x.b) + (EXB.includes(x.b) ? ' ✕' : ''), x.a, x.v, mx, `data-gk="${esc(x.b === 'GOLDWELL' ? 'Goldwell' : 'B:' + x.b)}" data-tip="${esc(JSON.stringify({ n: M.BRL[x.b] || x.b, a: x.a, b: x.v }))}"`)).join('')}</div>`; }
+        if (k === 'ALL') { const cr = M.brandKeys().map((b) => { const x = M.turnover('B:' + b, city); return { b, a: sum(x, 'a'), v: sum(x, 'b') }; }).filter((x) => x.a > 0 || x.v > 0).sort((x, y) => (M.isEx(x.b) - M.isEx(y.b)) || (y.v - x.v)); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.v)));
+          h += `<div class="gcard" id="tzb">${head(IC.tag, 'Ανά μάρκα', 'Πάτα μια μάρκα για να τη δεις αναλυτικά · ✕ Kerasilk & Moroccanoil δεν μετράνε στον γενικό τζίρο')}${legend}${cr.map((x) => pair((M.BRL[x.b] || x.b) + (M.isEx(x.b) ? ' ✕' : ''), x.a, x.v, mx, `data-gk="${esc(x.b === 'GOLDWELL' ? 'Goldwell' : 'B:' + x.b)}" data-tip="${esc(JSON.stringify({ n: M.BRL[x.b] || x.b, a: x.a, b: x.v }))}"`)).join('')}</div>`; }
         if (k === 'Goldwell') { const cr = M.CATN.map((c) => { const x = M.turnover(c, city); return { c, a: sum(x, 'a'), b: sum(x, 'b') }; }).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.b)));
           h += `<div class="gcard" id="tzb">${head(IC.tag, 'Ανά κατηγορία', 'Πάτα μια κατηγορία για να τη δεις αναλυτικά')}${legend}${cr.map((x) => pair(M.turnLabel(x.c), x.a, x.b, mx, `data-gk="${esc(x.c)}" data-tip="${esc(JSON.stringify({ n: M.turnLabel(x.c), a: x.a, b: x.b }))}"`)).join('')}</div>`; }
         if (!city) { const m = {}; r.forEach((x) => { const c = x.city || '—'; m[c] = m[c] || { a: 0, b: 0, n: 0 }; m[c].a += x.a; m[c].b += x.b; if (x.b > 0) m[c].n++; });
-          const cr = Object.entries(m).map(([c, v]) => Object.assign({ c }, v)).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b).slice(0, 12), mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.b)));
-          h += `<div class="gcard" id="tzc">${head(IC.pin, 'Ανά πόλη', 'Οι 12 μεγαλύτερες · πάτα μια πόλη για να τη δεις αναλυτικά')}${legend}${cr.map((x) => pair(x.c, x.a, x.b, mx, `data-gc="${esc(x.c)}" data-tip="${esc(JSON.stringify({ n: x.c, a: x.a, b: x.b, cnt: x.n }))}"`)).join('')}</div>`; }
+          const cr = Object.entries(m).map(([c, v]) => Object.assign({ c }, v)).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b), nC = cr.length; if (!st.allC) cr.splice(12); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.b)));
+          h += `<div class="gcard" id="tzc">${head(IC.pin, 'Ανά πόλη', (st.allC || nC <= 12 ? 'Όλες οι πόλεις (' + nC + ')' : 'Οι 12 μεγαλύτερες από ' + nC) + ' · πάτα μια πόλη για να τη δεις αναλυτικά')}${legend}${cr.map((x) => pair(x.c, x.a, x.b, mx, `data-gc="${esc(x.c)}" data-tip="${esc(JSON.stringify({ n: x.c, a: x.a, b: x.b, cnt: x.n }))}"`)).join('')}${nC > 12 ? `<button class="gbtn" id="gcall">${st.allC ? 'Μόνο οι 12 μεγαλύτερες ▴' : 'Δείξε όλες (' + nC + ') ▾'}</button>` : ''}</div>`; }
         const dl = r.map((x) => Object.assign({ dd: x.b - x.a }, x)).filter((x) => Math.abs(x.dd) >= 1), up = dl.filter((x) => x.dd > 0).sort((x, y) => y.dd - x.dd).slice(0, 8), dn = dl.filter((x) => x.dd < 0).sort((x, y) => x.dd - y.dd).slice(0, 8), mx = Math.max(1, ...up.concat(dn).map((x) => Math.abs(x.dd)));
         const dvr = (x) => `<div class="dv" data-id="${esc(x.id)}" data-tip="${esc(JSON.stringify({ n: x.name, a: x.a, b: x.b, city: x.city }))}"><div class="gnm">${esc(x.name)}</div><div class="dvt"><div class="dvb" style="width:${Math.abs(x.dd) / mx * 100}%"></div></div><div class="gval">${x.dd > 0 ? '+' : '−'}${eur(Math.abs(x.dd))}</div></div>`;
         h += `<div class="gcard" id="tzd">${head(IC.trend, 'Ποιοι ανέβηκαν, ποιοι έπεσαν', 'Διαφορά φέτος − πέρσι ίδια περίοδο · πάτα για την καρτέλα')}${up.length || dn.length ? `<div class="dvw">${up.length ? `<div class="dvx dvu"><p>▲ Ανέβηκαν περισσότερο</p>${up.map(dvr).join('')}</div>` : ''}${dn.length ? `<div class="dvx dvd"><p>▼ Έπεσαν περισσότερο</p>${dn.map(dvr).join('')}</div>` : ''}</div>` : '<p class="mu">Δεν υπάρχουν δεδομένα.</p>'}</div>`;
@@ -117,6 +116,7 @@
           if (t.id === 'gxadd') { st.xOpen = true; paint(); const i = $('#gxa'); if (i) i.focus(); }
           else if (t.id === 'gxcancel') { st.xOpen = false; paint(); }
           else if (t.id === 'gxlist') { st.xList = !st.xList; paint(); }
+          else if (t.id === 'gcall') { st.allC = !st.allC; paint(); }
           else if (t.dataset && t.dataset.xdel) {
             const id = t.dataset.xdel, x = S.get('extra', id); if (!x) return;
             if (!(await D.confirm('Να διαγραφεί η λιανική πώληση ' + eur(+x.amount || 0) + (x.cname ? ' (' + x.cname + ')' : '') + ';'))) return;
