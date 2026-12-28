@@ -822,28 +822,6 @@ html.big .cal {
   background: color-mix(in srgb, var(--rd) 13%, transparent);
   font-weight: 700;
 }
-/* καρτέλα: αλλαγή γιορτής· μικρό κουμπί με αόρατο select από πάνω (ανοίγει τη λίστα του κινητού) */
-.ndbtn {
-  position: relative;
-  display: inline-block;
-  margin-top: 4px;
-  padding: 4px 10px;
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--tx);
-  font-size: calc(13.5 * var(--u));
-}
-.ndbtn select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 /* σήμα προσωρινού πελάτη (δεν έχει περάσει στο orders), δίπλα στο όνομα σε κάθε σελίδα */
 .notord {
   display: inline-block;
