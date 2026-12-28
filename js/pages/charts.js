@@ -24,7 +24,7 @@
   const sum = (r, f) => r.reduce((s, x) => s + x[f], 0);
 
   const genTot = () => { if (M.hasBrands()) { const r = M.turnover('ALL', ''); return { b: sum(r, 'b'), has: true }; } const gw = M.turnover('Goldwell', ''), ks = M.turnover('Kerasilk', ''); return { b: sum(gw, 'b') - sum(ks, 'b'), has: false }; };
-  const D = PL.dlg, money = u.money;
+  const D = PL.dlg, money = u.money, nb = (n) => eur(n).replace(' ', '&nbsp;');   // nb: ποσό που δεν σπάει σε δύο γραμμές
   const legend = '<div class="glg"><span><i style="background:var(--g2)"></i>Φέτος</span><span><i style="background:var(--g1)"></i>Πέρσι, ίδια περίοδος</span></div>';
   /* γραμμή: όνομα · μπάρες (φέτος σκούρα πάνω, πέρσι ανοιχτή κάτω) · ποσό φέτος (και πέρσι από κάτω) · % */
   const pair = (name, a, b, mx, data) => { const w = (v) => Math.max(0, v) / mx * 100;
@@ -51,7 +51,7 @@
     const y = M.turnYear(), L = Object.entries(S.all('extra')).map(([id, x]) => Object.assign({ id }, x)).filter((x) => String(x.date || '').startsWith(String(y))).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const T = L.reduce((s, x) => s + (+x.amount || 0), 0);
     const form = st.xOpen ? `<div class="gxf"><input id="gxa" type="text" inputmode="decimal" placeholder="Ποσό €"><input id="gxdt" type="date" value="${u.today()}"><input id="gxc" class="w" list="dcl" placeholder="Πελάτης (προαιρετικό)"><input id="gxn" class="w" placeholder="Τι πούλησες (προαιρετικό)"><button class="pri" id="gxsave">Αποθήκευση</button><button id="gxcancel">Άκυρο</button><div id="gxst" class="mu w" style="font-size:calc(13*var(--u))"></div></div>` : '';
-    return `<div class="gcard tzx"><div class="row" style="flex-wrap:wrap"><span style="font-size:calc(13*var(--u));flex:1;min-width:150px">${T ? `<b>Λιανικές ${y}:</b> ${money(T)} <span class="mu">(${L.length}) · μαζί: <b style="color:var(--tx)">${eur(B + T)}</b></span>` : '<span class="mu">Τζίρος λιανικών πωλήσεων</span>'}</span><span style="display:flex;gap:6px">${L.length ? `<button class="gbtn" id="gxlist">${st.xList ? 'Κλείσιμο' : 'Λίστα'}</button>` : ''}<button class="gbtn" id="gxadd">${IC.plus}Προσθήκη</button></span></div>${form}${st.xList && L.length ? `<div class="gxl">${L.map((x) => `<div class="row"><span>${esc((x.date || '').split('-').reverse().join('/'))} · <b>${money(+x.amount || 0)}</b>${x.cname ? ' · ' + esc(x.cname) : ''}${x.note ? ' · <span class="mu">' + esc(x.note) + '</span>' : ''}</span><button class="gxd" data-xdel="${esc(x.id)}" aria-label="Διαγραφή">${IC.trash}</button></div>`).join('')}</div>` : ''}</div>`;
+    return `<div class="gcard tzx"><div class="row" style="flex-wrap:wrap"><span style="font-size:calc(13*var(--u));flex:1;min-width:150px">${T ? `<b>Λιανικές ${y}:</b> ${nb(T)} <span class="mu">(${L.length}) · μαζί:&nbsp;<b style="color:var(--tx)">${nb(B + T)}</b></span>` : '<span class="mu">Τζίρος λιανικών πωλήσεων</span>'}</span><span style="display:flex;gap:6px">${L.length ? `<button class="gbtn" id="gxlist">${st.xList ? 'Κλείσιμο' : 'Λίστα'}</button>` : ''}<button class="gbtn" id="gxadd">${IC.plus}Προσθήκη</button></span></div>${form}${st.xList && L.length ? `<div class="gxl">${L.map((x) => `<div class="row"><span>${esc((x.date || '').split('-').reverse().join('/'))} · <b>${money(+x.amount || 0)}</b>${x.cname ? ' · ' + esc(x.cname) : ''}${x.note ? ' · <span class="mu">' + esc(x.note) + '</span>' : ''}</span><button class="gxd" data-xdel="${esc(x.id)}" aria-label="Διαγραφή">${IC.trash}</button></div>`).join('')}</div>` : ''}</div>`;
   }
 
   PL.register('charts', {

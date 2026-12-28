@@ -2,11 +2,12 @@
    Φορτώνεται με τη σειρά: base → home → dictate → clients → client → plans → balances → tech → products → deals (charts, card: όταν ανοίξουν οι σελίδες τους). */
 /* εμφάνιση 28/11/2026: τίτλος με εικονίδιο, κάρτα συνόλων, φίλτρα, κάρτα πελάτη (κόκκινη όταν έχει υπέρβαση), κουτάκι ενημέρωσης */
 .bsum { background: color-mix(in srgb, var(--ac) 13%, var(--card)); border: 1px solid color-mix(in srgb, var(--ac) 22%, transparent); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
-.bsg { display: flex; align-items: flex-start; }
-.bsg > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* τα δύο ποσά δίπλα-δίπλα· αν δεν χωράνε (μεγάλα ποσά ή γράμματα) το δεύτερο πάει από κάτω. Η γραμμή ανάμεσά τους είναι το αριστερό περίγραμμα
+   του καθενός· όποιο είναι πρώτο στη σειρά του την έχει έξω από το κουτί (left, overflow), οπότε δεν φαίνεται */
+.bsg { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: 8px; overflow: hidden; }
+.bsg > div { position: relative; left: -15px; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; padding: 0 14px; border-left: 1px solid color-mix(in srgb, var(--ac) 25%, transparent); }
 .bsg span { font-size: calc(14 * var(--u)); color: var(--tx); }
 .bsg b { font-size: calc(26 * var(--u)); font-weight: 800; letter-spacing: -.3px; white-space: nowrap; }
-.bsg .bsr { border-left: 1px solid color-mix(in srgb, var(--ac) 25%, transparent); padding-left: 14px; }
 .bsg .bsr b { font-size: calc(21 * var(--u)); }
 .bsb { margin-top: 6px; font-size: calc(14 * var(--u)); }
 .bsf { margin-top: 8px; font-size: calc(13.5 * var(--u)); color: var(--mu); }
