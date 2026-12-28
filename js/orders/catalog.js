@@ -4,7 +4,7 @@
    Το πρόγραμμα ΠΟΤΕ δεν στέλνει τίποτα στο orders· ο πωλητής την περνάει μόνος του (μόνο ανάγνωση στο σύστημα της εταιρείας). */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, nn = u.nn, db = () => PL.adapter.db;
-  const VAT = 0.24, r2 = (x) => Math.round(x * 100) / 100;
+  const r2 = (x) => Math.round(x * 100) / 100;
   /* Η σειρά του orders (όχι αλφαβητική): κατηγορίες και επιλογές της κεφαλίδας. */
   const CATS = ['GOLDWELL', 'KERASILK', 'Moroccanoil', 'REUZEL', 'UPD', 'DUNKER', 'BRAZILIANBONDBUILD3R', 'QIQI', 'KENZAI', 'ΑΝΑΛΩΣΙΜΑ'];
   const SAL = ['ΓΕΝΙΚΟΙ ΟΡΟΙ', 'ΕΛΕΥΘΕΡΑ', 'ΣΥΜΦΩΝΙΑ'];
@@ -28,7 +28,9 @@
   const myName = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.name) || ''; };
   const mark = (o, ev) => { o.log = (Array.isArray(o.log) ? o.log : []).concat([{ ev, at: new Date().toISOString(), by: myName() }]); };
   /* αλλαγή κατάστασης από τον πωλητή (ΣΕ ΕΞΕΛΙΞΗ ↔ ΟΛΟΚΛΗΡΩΘΗΚΕ), μαζί με την εγγραφή στο ιστορικό */
-  const setSt = (o, st) => { const was = status(o); if (was === st || st === 'locked' || was === 'locked') return; o.st = st; mark(o, st === 'ready' ? 'ready' : 'back'); };
+  const setSt = (o, st) => { const was = status(o); if (was === st || st === 'locked' || was === 'locked') return;
+    if (st === 'ready') o.vat = rate(o); else delete o.vat;   // η ολοκληρωμένη κρατά το ΦΠΑ της
+    o.st = st; mark(o, st === 'ready' ? 'ready' : 'back'); };
   /* οι γραμμές που δείχνει το «Ιστορικό»: ό,τι καταγράφηκε, με τη σειρά· βήματα που έγιναν πριν από το ιστορικό «χωρίς καταγραφή»·
      όσα δεν έγιναν ακόμα «όχι ακόμα». Για παλιές παραγγελίες η καταχώρηση βγαίνει από το ts (γράφεται από την πρώτη μέρα). */
   function history(o) {
@@ -88,8 +90,11 @@
   /* Γραμμή: {c κωδικός, n περιγραφή, k κατηγορία, g υποομάδα, p τιμή, q ποσότητα, gf δώρα, d έκπτωση %}. Τα δώρα δεν χρεώνονται. */
   const lineFrom = (x, q, gf) => ({ c: x[0], n: x[1], k: x[2], g: x[3], p: +x[4] || 0, q: q == null ? 1 : q, gf: gf || 0, d: 0 });
   const lineNet = (l) => (+l.q || 0) * (+l.p || 0) * (1 - (+l.d || 0) / 100);
-  const sums = (L) => { let q = 0, g = 0, n = 0, dv = 0; (L || []).forEach((l) => { q += +l.q || 0; g += +l.gf || 0; n += lineNet(l); dv += (+l.q || 0) * (+l.p || 0) * (+l.d || 0) / 100; });
-    n = r2(n); return { q, g, n, dv: r2(dv), v: r2(n * VAT), t: r2(n * (1 + VAT)) }; };
+  /* ΦΠΑ % της παραγγελίας (28/12/2026): του πελάτη, τη μέρα της παραγγελίας (js/vat.js)· από την ολοκλήρωση κρατά το δικό της (o.vat,
+     setSt), για να μην αλλάξει αν αλλάξει μετά ο πελάτης. Μόνο για να φαίνεται το σύνολο· το τιμολόγιο το βγάζει το λογιστήριο. */
+  const rate = (o) => (status(o) !== 'draft' && o.vat != null ? +o.vat : PL.vat.of(M.byId(o.cid), o.date).r);
+  const sums = (o) => { const r = rate(o); let q = 0, g = 0, n = 0, dv = 0; (o.lines || []).forEach((l) => { q += +l.q || 0; g += +l.gf || 0; n += lineNet(l); dv += (+l.q || 0) * (+l.p || 0) * (+l.d || 0) / 100; });
+    n = r2(n); return { q, g, n, dv: r2(dv), v: r2(n * r / 100), t: r2(n * (1 + r / 100)) }; };
   const catOf = (l) => l.k || ((byCode(l.c) || [])[2]) || '';
   const sortLines = (L) => { const ci = (k) => { const i = CATS.indexOf(k); return i < 0 ? 99 : i; };
     return [...(L || [])].sort((a, b) => ci(catOf(a)) - ci(catOf(b)) || cmp(catOf(a), catOf(b)) || cmp(a.g || '', b.g || '') || cmp(a.n || '', b.n || '')); };
@@ -101,12 +106,12 @@
 
   /* Κείμενο για το orders: με τη σειρά που τα περνάει ο πωλητής στο παράθυρο «Είδη» (Κατηγορία › Υποομάδα). */
   function toText(o) {
-    const c = M.byId(o.cid) || {}, s = sums(o.lines), g = {};
+    const c = M.byId(o.cid) || {}, s = sums(o), g = {};
     sortLines(o.lines).forEach((l) => { const k = catOf(l) + ' › ' + (l.g || ''); (g[k] = g[k] || []).push(`  ${l.c}  ${l.n}  ×${+l.q || 0}${+l.gf ? '  +' + l.gf + ' δώρα' : ''}${+l.d ? '  έκπτ. ' + l.d + '%' : ''}`); });
     return `Πελάτης: ${c.code || o.code || ''} | ${c.name || o.name || ''}\nΗμερ/νία: ${u.fd(o.date)} · Είδος: ${o.sal} · Πληρωμή: ${o.pay} · Καμπάνια: ${o.camp}` +
       (o.note ? '\nΠαρατηρήσεις: ' + o.note : '') + (o.appr ? '\nΈγκριση εταιρείας: ΝΑΙ — ' + (o.why || '') : '') +
       '\n\n' + (Object.entries(g).map(([k, v]) => k + '\n' + v.join('\n')).join('\n') || '—') +
-      `\n\nΚαθαρή αξία ${u.money(s.n)}${s.dv ? ' (έκπτωση ' + u.money(s.dv) + ')' : ''} · ΦΠΑ ${u.money(s.v)} · Σύνολο ${u.money(s.t)}`;
+      `\n\nΚαθαρή αξία ${u.money(s.n)}${s.dv ? ' (έκπτωση ' + u.money(s.dv) + ')' : ''} · ΦΠΑ ${rate(o)}% ${u.money(s.v)} · Σύνολο ${u.money(s.t)}`;
   }
 
   /* Νέα παραγγελία: γράφεται στη βάση ΜΟΝΟ όταν ο πωλητής πατήσει «Αποθήκευση παραγγελίας». */
@@ -123,5 +128,5 @@
     if (ex && await PL.dlg.confirm('Υπάρχει ήδη παραγγελία ΣΕ ΕΞΕΛΙΞΗ για «' + c.name + '». Να ανοίξει αυτή;', 'Ναι, άνοιξέ τη', 'Όχι, νέα παραγγελία')) { PL.nav.push('order', { id: ex[0] }); return; }
     PL.nav.push('order', { cid });
   }
-  PL.orders = { CATS, SAL, PAY, ST, status, badge, EV, LOG_FROM, setSt, history, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
+  PL.orders = { CATS, SAL, PAY, ST, status, badge, EV, LOG_FROM, setSt, history, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, rate, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
 })();

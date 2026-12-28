@@ -205,6 +205,7 @@
     Object.assign(out, treqHot(uid));
     Object.entries(semAll()).forEach(([id, x]) => { out['seminars/' + id] = semView(uid, x, semMine(uid)); });
     if (u.tmate) out['settings/techmate'] = { tid: u.tmate };
+    if (orgDoc().vat) out['vat/all'] = orgDoc().vat;   // ποσοστά ΦΠΑ που άλλαξε ο διαχειριστής (js/vat.js)
     const sent = treqMine(uid).filter(([, r]) => r.sid === uid), tids = new Set(sent.map(([, r]) => r.tid));
     mine.forEach((cid) => { tids.forEach((tid) => { const n = techNotes(tid, cid); if (n && (n.entries || []).length) out['tnotes/' + cid] = { tid, tname: (user(tid) || {}).name || '', entries: n.entries }; }); });
     return out;
@@ -255,11 +256,11 @@
   /* ---- χρήστες (org) ---- */
   const putUser = (o, x) => { const d = Object.assign({}, x); delete d.id; o.users = Object.assign({}, o.users, { [x.id]: d }); };
   /* ---- ιστορικό: λίστα και αναίρεση ---- */
-  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων' };
+  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', vat: 'ΦΠΑ' };
   /* όνομα για τη λίστα: σεμινάριο → τίτλος, αίτημα → πελάτης, χρήστης → όνομα */
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : ''; };
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : e.kind === 'vat' ? 'ΦΠΑ ανά περιοχή' : ''; };
   /* Αν το ίδιο έγγραφο/σεμινάριο/αίτημα/χρήστης άλλαξε ξανά μετά (και η νεότερη αλλαγή δεν έχει αναιρεθεί), η αναίρεση σταματά με `later`· με force προχωρά. */
   function undo(id, force) {
     const L = ls.get(NS + ':audit') || [], e = L.find((z) => z.id === id);
@@ -276,6 +277,7 @@
       ls.set(NS + ':shared', sh);
     } else if (e.kind === 'user') { const o = orgDoc(); now = user(e.ref); putUser(o, e.before ? Object.assign({ id: e.ref }, e.before) : Object.assign({ id: e.ref }, e.after, { active: false })); ls.set(NS + ':org', o); }
     else if (e.kind === 'rperms') { const o = orgDoc(); now = o.rperms || {}; o.rperms = e.before || {}; ls.set(NS + ':org', o); }
+    else if (e.kind === 'vat') { const o = orgDoc(); now = o.vat || null; if (e.before) o.vat = e.before; else delete o.vat; ls.set(NS + ':org', o); tellMine('vat/all', o.vat || null); }
     const L2 = ls.get(NS + ':audit') || []; const i = L2.findIndex((z) => z.id === id); if (i >= 0) L2[i].undone = true; ls.set(NS + ':audit', L2);
     audit({ kind: e.kind, ref: e.ref, uid: e.uid, path: e.path, op: 'undo', before: now, after: e.before === undefined ? null : e.before, of: id });
   }
@@ -315,14 +317,22 @@
       /* όλα πίσω στα αρχικά */
       reset() { if (!me || !me.admin) throw new Error('Τα δικαιώματα ρόλων τα αλλάζει μόνο ο διαχειριστής.'); const o = orgDoc(), before = o.rperms || {}; if (!Object.keys(before).length) return; delete o.rperms; ls.set(NS + ':org', o); audit({ kind: 'rperms', ref: 'roles', op: 'edit', before, after: {} }); },
     },
-    /* ---- στοιχεία πελάτη (διαχειριστής, διόρθωση λάθους) και υπόλοιπα (+ λογιστήριο) ---- */
+    /* ---- στοιχεία πελάτη («Αλλάζει στοιχεία πελάτη», μόνο σε πελάτες που βλέπει και μόνο τα πεδία του PL_PERMS.CLIENT_FIELDS· ίδιο με
+       το client_fix της βάσης) και υπόλοιπα («Διορθώνει υπόλοιπα») ---- */
     fixClient(uid, cid, patch) {
-      if (!me || (patch.client && lv(me.id, 'cle') < 1) || (patch.balance && lv(me.id, 'bale') < 1)) throw new Error('Αλλαγές στα στοιχεία πελάτη κάνει μόνο ο διαχειριστής· στα υπόλοιπα και το λογιστήριο.');
+      if (!me || (patch.client && (lv(me.id, 'cle') < 1 || !(me.admin || uid === me.id || ids(me.id, 'cl').has(uid)))) || (patch.balance && lv(me.id, 'bale') < 1)) throw new Error(NOPE);
       const src = source(uid, uid), o = ls.get(NS + ':' + uid) || {};
       const put = (p, d) => { audit({ kind: 'doc', uid, path: p, op: docNow(uid, p) ? 'edit' : 'new', before: docNow(uid, p) }); o[p] = d; };
-      if (patch.client) { const c = src.get('clients', cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); put('clients/' + cid, Object.assign({}, c, patch.client)); }
+      if (patch.client) { const c = src.get('clients', cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); const n = P.clientFix(c, patch.client, me.name); if (n) put('clients/' + cid, n); }
       if (patch.balance) put('balances/' + cid, Object.assign({}, src.get('balances', cid) || {}, patch.balance));
       ls.set(NS + ':' + uid, o);
+      if (uid === me.id) ['clients/' + cid, 'balances/' + cid].forEach((p) => { if (p in o) tellMine(p, o[p]); });
+    },
+    /* ---- ποσοστά ΦΠΑ ανά περιοχή (js/vat.js): μόνο ο διαχειριστής· d = {v: [πίνακες]} ---- */
+    saveVat(d) {
+      if (!me || !me.admin) throw new Error('Τα ποσοστά ΦΠΑ τα αλλάζει μόνο ο διαχειριστής.');
+      const o = orgDoc(), before = o.vat || null; if (same(before, d)) return;
+      o.vat = d; ls.set(NS + ':org', o); audit({ kind: 'vat', ref: 'all', op: 'edit', before, after: d }); tellMine('vat/all', d);
     },
     /* ---- ιστορικό («Ιστορικό αλλαγών») ---- */
     history: {
@@ -365,7 +375,7 @@
     async put(path, d) {
       const c = col(path), v = d === undefined ? null : d;
       if (P.serverOnly(path)) throw new Error('Τα νούμερα από το orders τα γράφει μόνο η ενημέρωση από την εταιρεία.');
-      if (P.lockPerm(path)) throw new Error('Τα στοιχεία πελάτη αλλάζουν μόνο από το λογιστήριο ή τον διαχειριστή (για διόρθωση λάθους).');
+      if (P.lockPerm(path)) throw new Error('Στοιχεία και υπόλοιπα πελατών αλλάζουν μόνο από τα «Στοιχεία πελατών».');
       if (c === 'seminars') { semPut(me.id, idOf(path), v); return; }
       if (c === 'treq') {
         const sh = shared(), prev = treqAll()[idOf(path)] || null, ok = treqOk(prev, v, me.id);
@@ -385,6 +395,7 @@
           Object.entries(JSON.parse(e.newValue || '{}') || {}).forEach(([p, d]) => { if (!same(was[p], d)) cb(p, d); });
           return;
         }
+        if (e.key === NS + ':org') { const v = (s) => (JSON.parse(s || '{}') || {}).vat || null; if (!same(v(e.oldValue), v(e.newValue))) cb('vat/all', v(e.newValue)); return; }
         if (e.key !== NS + ':shared') return;
         const T = TECHS.has(me.role), cids = new Set();
         Object.entries(treqHot(me.id)).forEach(([p, r]) => { cb(p, r); if (r.cid) { cids.add(r.cid); if (T) cb('clients/' + r.cid, techClient(r.cid, r)); } });

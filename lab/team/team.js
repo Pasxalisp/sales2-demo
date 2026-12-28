@@ -414,65 +414,6 @@
     },
   });
 
-  /* ---------- Διόρθωση πελάτη (28/11/2026, μόνο διαχειριστής) ----------
-     Κανόνας Πασχάλη: τα στοιχεία πελάτη δεν τα αλλάζει κανείς· μόνο ο διαχειριστής για λάθος, και αυτόματα το λογιστήριο.
-     Πωλητής → πελάτης → στοιχεία (όνομα, διεύθυνση, πόλη, περιοχή, Τ.Κ., τηλέφωνα, ΑΦΜ) και υπόλοιπο. Στη δοκιμαστική και
-     «Κατάθεση» όπως θα την περνούσε το λογιστήριο: μειώνει το υπόλοιπο και ο πωλητής παίρνει ειδοποίηση (js/deposit.js). */
-  const FIXF = [['name', 'Επωνυμία'], ['addr', 'Διεύθυνση'], ['city', 'Πόλη'], ['area', 'Περιοχή'], ['zip', 'Τ.Κ.'], ['t1', 'Τηλέφωνο'], ['t2', 'Κινητό'], ['afm', 'ΑΦΜ']];
-  const fixSel = { uid: '', cid: '' };
-  PL.register('fixc', {
-    title: 'Διόρθωση πελάτη',
-    render(el) {
-      if (!me || PL.perm('cle') < 1 || !O.fixClient) return deny(el, 'Μόνο ο διαχειριστής.');
-      el.classList.add('tmpage');
-      const S0 = O.sellers().filter((x) => x.code).sort((a, b) => a.name.localeCompare(b.name, 'el'));
-      if (!S0.some((x) => x.id === fixSel.uid)) fixSel.uid = (S0[0] || {}).id || '';
-      const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`, m2 = (n) => (+n || 0).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const paint = () => {
-        const src = O.data(fixSel.uid), C = src ? Object.entries(src.all('clients')).map(([i, c]) => Object.assign({ i }, c)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'el')) : [];
-        if (!C.some((c) => c.i === fixSel.cid)) fixSel.cid = '';
-        const c = C.find((z) => z.i === fixSel.cid), b = c ? src.get('balances', c.i) || {} : {};
-        el.innerHTML = `<div class="tmhead"><h2>Διόρθωση πελάτη</h2><p class="mu">Τα στοιχεία των πελατών δεν τα αλλάζει κανείς άλλος. Εδώ μόνο για διόρθωση λάθους· τα υπόλοιπα τα ενημερώνει αυτόματα το λογιστήριο.</p></div>` +
-          `<div class="tmform"><label>Πωλητής<select id="fxu">${S0.map((x) => opt(x.id, x.name + ' · κωδ. ' + x.code, x.id === fixSel.uid)).join('')}</select></label>` +
-          `<label>Πελάτης<input id="fxq" list="fxl" placeholder="Γράψε όνομα ή κωδικό…" value="${esc(c ? c.name : '')}"><datalist id="fxl">${C.map((z) => `<option value="${esc(z.name)}">${esc(z.code || '')} · ${esc(z.city || '')}</option>`).join('')}</datalist></label></div>` +
-          (c ? `<section class="tmcard"><h3>${esc(c.name)} <small class="mu">${esc(c.code || '')}</small></h3><div class="tmform">` +
-            FIXF.map(([k, l]) => `<label>${esc(l)}<input data-fx="${k}" value="${esc(c[k] || '')}"></label>`).join('') +
-            `<p><button class="pri" id="fxsave">Αποθήκευση διόρθωσης</button></p></div></section>` +
-            `<section class="tmcard"><h3>Υπόλοιπο</h3><p class="fxbal"><b>${m2(b.amount)} €</b>${+b.over ? ` · υπέρβαση ${m2(b.over)} €` : ''}${b.d ? ` <span class="mu">· ${esc(u.fd(b.d))}</span>` : ''}</p>` +
-            `<div class="tmform"><label>Διόρθωση υπολοίπου (€)<input id="fxamt" inputmode="decimal" value="${esc(String(+b.amount || 0))}"></label><p><button id="fxbal">Αποθήκευση υπολοίπου</button></p>` +
-            (O.db ? '' : `<label>Δοκιμή: κατάθεση από το λογιστήριο (€)<input id="fxdep" inputmode="decimal" placeholder="π.χ. 500"></label><p><button id="fxdepb">Καταχώριση κατάθεσης</button></p><p class="mu">Στην κανονική έκδοση την περνά αυτόματα το λογιστήριο. Ο πωλητής παίρνει ειδοποίηση «κατάθεση».</p>`) +
-            '</div></section>' : (C.length ? '<p class="mu">Διάλεξε πελάτη.</p>' : '<p class="mu">Ο πωλητής δεν έχει πελάτες.</p>'));
-      };
-      paint();
-      const num = (v) => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
-      el.addEventListener('change', (ev) => {
-        if (ev.target.id === 'fxu') { fixSel.uid = ev.target.value; fixSel.cid = ''; paint(); }
-        else if (ev.target.id === 'fxq') { const src = O.data(fixSel.uid), v = ev.target.value.trim(), f = Object.entries(src.all('clients')).find(([, c]) => c.name === v || c.code === v); if (f) { fixSel.cid = f[0]; paint(); } }
-      });
-      el.addEventListener('click', async (ev) => {
-        const id = ev.target.id; if (!['fxsave', 'fxbal', 'fxdepb'].includes(id)) return;
-        const src = O.data(fixSel.uid), c = src && src.get('clients', fixSel.cid), b = (src && src.get('balances', fixSel.cid)) || {}; if (!c) return;
-        try {
-          if (id === 'fxsave') {
-            const p = {}; el.querySelectorAll('[data-fx]').forEach((i) => { if ((c[i.dataset.fx] || '') !== i.value.trim()) p[i.dataset.fx] = i.value.trim(); });
-            if (!Object.keys(p).length) { PL.dlg.toast('Δεν άλλαξε τίποτα'); return; }
-            if (!p.name && 'name' in p) { PL.dlg.toast('Η επωνυμία δεν μένει κενή'); return; }
-            if (!(await PL.dlg.confirm('Να διορθωθούν τα στοιχεία του «' + c.name + '»; Θα τα δει έτσι ο πωλητής.', 'Ναι, διόρθωση'))) return;
-            await O.fixClient(fixSel.uid, fixSel.cid, { client: p }); PL.dlg.toast('Διορθώθηκε');
-          } else {
-            const dep = id === 'fxdepb', v = num(el.querySelector(dep ? '#fxdep' : '#fxamt').value);
-            if (v == null || (dep && v <= 0)) { PL.dlg.toast('Γράψε ποσό'); return; }
-            const amount = dep ? Math.round(((+b.amount || 0) - v) * 100) / 100 : v, over = Math.max(0, Math.round(((+b.over || 0) - (dep ? v : (+b.amount || 0) - v)) * 100) / 100);
-            if (!dep && !(await PL.dlg.confirm('Να γίνει το υπόλοιπο του «' + c.name + '» ' + m2(amount) + ' €;', 'Ναι, διόρθωση'))) return;
-            await O.fixClient(fixSel.uid, fixSel.cid, { balance: { amount, over, d: u.today() } });
-            PL.dlg.toast(dep ? 'Κατάθεση ' + m2(v) + ' € · υπόλοιπο ' + m2(amount) + ' €' : 'Το υπόλοιπο διορθώθηκε');
-          }
-        } catch (e) { PL.dlg.toast(e.message || 'Δεν αποθηκεύτηκε'); }
-        paint();
-      });
-    },
-  });
-
   /* ---------- Αρχική: ποιος είναι μέσα ----------
      Η Αρχική είναι ίδια για όλους, μόνο πωλήσεις (απόφαση Πασχάλη 19/11). Ομάδες, χρήστες, χρήση, ιστορικό, σφάλματα: στη
      «Διαχείριση» (lab/admin). Εδώ μόνο ποιος είναι μέσα: στρογγυλό κουμπί με τα αρχικά του, δεξιά από το ⚙️ (απόφαση 21/11,

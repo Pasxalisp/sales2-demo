@@ -16,7 +16,7 @@
        του ρόλου: «Ομάδα» (Επισκόπηση, Ομάδες, Πωλητές) για υπεύθυνο/διευθυντή, κουμπί στην Αρχική. Όποιος έχει διαχειριστικά
        δικαιώματα βλέπει μόνο έναν σύνδεσμο «Διαχείριση ↗» (Ρυθμίσεις και μενού «Ομάδα»).
      · Διαχείριση (diaxeirisi.html / db-diaxeirisi.html, window.PL_ADMINAPP): ανοίγει κατευθείαν εδώ, χωρίς κάτω μπάρα, με
-       όλα: Παρακολούθηση + Χρήστες και ρόλοι, Δικαιώματα ρόλων, Διόρθωση πελάτη, Χρήση, Ιστορικό, Σφάλματα.
+       όλα: Παρακολούθηση + Χρήστες και ρόλοι, Δικαιώματα ρόλων, Στοιχεία πελατών, ΦΠΑ ανά περιοχή, Χρήση, Ιστορικό, Σφάλματα.
        Κλείδωμα με κωδικό στο άνοιγμα και μετά από 15′ χωρίς χρήση: lab/admin/lock.js. Οι κανόνες της βάσης δεν αλλάζουν.
    Εμφάνιση: lab/admin/admin.css. */
 (function () {
@@ -69,6 +69,7 @@
     chev: SV('<path d="M9 6l6 6-6 6"/>'),
     key: SV('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M14.5 8.5l2 2"/>'),
     fix: SV('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    vat: SV('<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="17" r="2.6"/>'),
     lock: SV('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   };
 
@@ -178,7 +179,7 @@
         sub: [{ k: 'useredit', p: { id: '' }, t: '+ Νέος χρήστης', cls: 'admnew' }].concat(U.map((x) => ({ k: 'useredit', p: { id: x.id }, t: x.name, r: x.admin ? 'διαχ.' : { director: 'διευθ.', lead: 'υπεύθ.', sales: '', tech: 'τεχν.', techlead: 'υπ. τεχν.', accounting: 'λογιστ.', office: 'γραμμ.', marketing: 'mkt' }[x.role] || '', off: !x.active }))) });
     }
     if (RPERM && PL.pages.roleperms) S.push({ k: 'roleperms', t: 'Δικαιώματα ρόλων', i: IC.key });
-    if (FIX && PL.pages.fixc) S.push({ k: 'fixc', t: 'Διόρθωση πελάτη', i: IC.fix });
+    if (FIX && PL.pages.fixc) S.push({ k: 'fixc', t: 'Στοιχεία πελατών', i: IC.fix }, { k: 'vatz', t: 'ΦΠΑ ανά περιοχή', i: IC.vat });   // lab/team/clients.js
     if (USE) S.push({ k: 'usage', t: 'Χρήση εφαρμογής', i: IC.usage });
     if (HIS) {
       if (O.history) S.push({ k: 'history', t: 'Ιστορικό αλλαγών', i: IC.clock });   // lab/history
@@ -251,7 +252,7 @@
 
   /* ---------- Το πρόγραμμα ---------- */
   const VIEWS = { overview, sellers: sellersView, teams: teamsView, member: sellerView, useredit: userView };
-  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'roleperms', 'fixc']);
+  const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'roleperms', 'fixc', 'vatz']);
   let swap = null;   // ανοιχτή Διαχείριση: άλλη σελίδα στη θέση της τωρινής, χωρίς να γεμίσει το «Πίσω» (προηγούμενος / επόμενος πωλητής)
 
   PL.register('admin', {

@@ -124,6 +124,10 @@ input[type=search],
 textarea {
   padding-right: 38px !important;
 }
+/* το ✕ καθαρισμού είναι ένα, δικό μας (js/gestures.js) */
+input[type=search]::-webkit-search-cancel-button {
+  display: none;
+}
 html {
   scroll-padding-top: env(safe-area-inset-top,0px);
   overflow-x: hidden;

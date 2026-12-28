@@ -81,7 +81,7 @@
   /* οι 6 πιο πρόσφατες παραγγελίες */
   function ordPart(id) {
     const A = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id).sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')) || String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))); if (!A.length) return null;
-    return [(A.length > 1 ? A.length + ' · τελευταία ' : '') + dm(A[0][1].date), A.slice(0, 6).map(([k, o]) => { const s = PL.orders.sums(o.lines);
+    return [(A.length > 1 ? A.length + ' · τελευταία ' : '') + dm(A[0][1].date), A.slice(0, 6).map(([k, o]) => { const s = PL.orders.sums(o);
       return `<div class="oi" data-oo="${esc(k)}"><span>${day(o.date)} · ${PL.orders.badge(o)}</span><span>${n1((o.lines || []).length, 'είδος', 'είδη')} · ${money(s.t)}</span></div>`; }).join('')];
   }
   /* προσωρινός: αν μοιάζει με κανονικό πελάτη (π.χ. πέρασε στο orders), πρόταση ένωσης· αλλιώς ένωση με το χέρι */
@@ -127,7 +127,7 @@
       (map ? `<a class="cat" href="${esc(map)}" target="_blank" rel="noopener" aria-label="Οδηγίες">${I.pin}<span>Οδηγίες</span></a>` : b('disabled', I.pin, 'Οδηγίες')) +
       /* ο τεχνικός: μόνο Κλήση και Οδηγίες (χωρίς Παραγγελία, SOS, λίστα τεχνικού, σεμινάριο, καμπάνια) */
       (PL.can('orders') ? b('id="ordb"', I.cart, 'Παραγγελία') : '') + '</div></div>' +
-      `<div class="cad"><span>${esc(c.addr)}${c.addr && c.city ? ', ' : ''}${esc(c.city)} ${esc(c.zip)}</span><span>κωδ. ${esc(c.prospect ? 'ΝΕΟΣ' : (c.codes || [c.code]).join(', '))}${c.afm ? ' · ΑΦΜ ' + esc(c.afm) : ''}${c.alt ? ' · επίσης: ' + esc(c.alt.join(' · ')) : ''}</span>` +
+      `<div class="cad"><span>${esc(c.addr)}${c.addr && c.city ? ', ' : ''}${esc(c.city)} ${esc(c.zip)}</span><span>κωδ. ${esc(c.prospect ? 'ΝΕΟΣ' : (c.codes || [c.code]).join(', '))}${c.afm ? ' · ΑΦΜ ' + esc(c.afm) : ''}${PL.can('money') && PL.vat.of(c).r !== +PL.vat.table().base ? ' · ΦΠΑ ' + PL.vat.of(c).r + '%' : ''}${c.alt ? ' · επίσης: ' + esc(c.alt.join(' · ')) : ''}</span>` +
       `<label class="cnd">🎉 <span>${ndLine(c, up, fx, T0)}</span> ✎<select id="ndsel" aria-label="Αλλαγή γιορτής"><option value="" selected disabled>Διάλεξε γιορτή</option>` +
       `${fx ? '<option value="*">↺ Αυτόματα, από το όνομα</option>' : ''}${fx !== '-' ? '<option value="-">🚫 Δεν γιορτάζει</option>' : ''}` +
       `${up.length > 1 ? `<optgroup label="Από το όνομα">${up.map(ndOpt).join('')}</optgroup>` : ''}` +

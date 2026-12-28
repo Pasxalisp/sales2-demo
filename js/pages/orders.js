@@ -19,7 +19,7 @@
           .filter((x) => (f === 'all' || O().status(x.o) === f) && (!q || u.nn((x.c ? x.c.name + ' ' + (x.c.code || '') : x.o.name || '')).includes(q)))
           .sort((a, b) => String(b.o.date || '').localeCompare(String(a.o.date || '')) || String(b.o.ts || '').localeCompare(String(a.o.ts || '')));
         el.querySelector('#obody').innerHTML = E.length ? `<div class="ol-tb"><table class="od-t ol-t"><thead><tr><th style="width:96px">Ημερ/νία</th><th>Πελάτης</th><th class="num" style="width:80px">Ποσότητα</th><th class="num" style="width:110px">Καθαρή αξία</th><th class="num" style="width:110px">Σύνολο</th><th style="width:150px">Κατάσταση</th></tr></thead><tbody>` +
-          E.map(({ k, o, c }) => { const s = O().sums(o.lines);
+          E.map(({ k, o, c }) => { const s = O().sums(o);
             return `<tr data-oo="${esc(k)}"><td>${esc(u.fd(o.date))}</td><td>${PL.prospects.tag(c)}${esc(c ? (c.code ? c.code + ' | ' : '') + c.name : o.name || '—')}</td><td class="num">${s.q}${s.g ? ' +' + s.g : ''}</td><td class="num">${u.money(s.n)}</td><td class="num"><b>${u.money(s.t)}</b></td><td>${O().badge(o)}</td></tr>`; }).join('') + '</tbody></table></div>'
           : `<p class="mu">${Object.keys(S.all('orders')).length ? 'Καμία παραγγελία με αυτά τα φίλτρα.' : 'Δεν υπάρχουν παραγγελίες ακόμα.'}</p>`;
       };

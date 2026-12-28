@@ -59,7 +59,7 @@
           const L = M.bal.ids(), n = L.filter(big).length, tot = L.reduce((a, id) => a + bv(id, 'amount'), 0);
           $('#hbs').textContent = n ? n + ' πελάτες · ' + PL.u.money(tot) : 'Ανοιχτά υπόλοιπα';
         }
-        if (S.loaded('deals')) {
+        if (S.loaded('deals') && $('#hdlc')) {   // χωρίς το δικαίωμα (π.χ. Λογιστήριο) δεν υπάρχει το πλακίδιο
           /* οι συμφωνίες είναι ΕΝΑ έγγραφο: deals/all = {πελάτης: {goal, ty, ly}, _d: ημερομηνία} */
           const L = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)), n = L.length;
           const tg = L.reduce((a, [, x]) => a + (x.goal || 0), 0), tt = L.reduce((a, [, x]) => a + (x.ty || 0), 0);

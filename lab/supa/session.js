@@ -186,12 +186,12 @@
     S.rperms = L; RM = toMatrix(L); saveSoon();
   }
   /* ιστορικό: ονόματα για τη λίστα (όπως το demo) */
-  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', import: 'εισαγωγή' };
+  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', vat: 'ΦΠΑ', import: 'εισαγωγή' };
   /* αλλαγή email: γράφεται στο ιστορικό χωρίς «Αναίρεση» (αλλάζει ξανά μόνο με κωδικό, από τον «Λογαριασμό» του χρήστη) */
   const mailEdit = (e) => e.kind === 'user' && !!e.before && !!e.after && e.before.email !== e.after.email;
   const label = (e) => { const x = e.after || e.before || {};
     return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων'
+      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : e.kind === 'vat' ? 'ΦΠΑ ανά περιοχή'
         : e.kind === 'import' ? 'Εισαγωγή από αρχείο · ' + (x.name || e.ref) + ' · ' + ((x.new || 0) + (x.replaced || 0)) + ' εγγραφές' : ''; };
 
   const org = {
@@ -238,17 +238,18 @@
       async save(changes) { await rolePermsCall({ changes: changes || {}, reset: false }); },
       async reset() { await rolePermsCall({ changes: {}, reset: true }); },
     },
-    /* ---- στοιχεία πελάτη (διαχειριστής, διόρθωση λάθους) και υπόλοιπα (+ λογιστήριο): στα έγγραφα του πωλητή ---- */
+    /* ---- στα έγγραφα του πωλητή: στοιχεία πελάτη (client_fix: η βάση ελέγχει δικαίωμα, ποιανού είναι ο πελάτης και ποια πεδία, και
+       δίνει πίσω τον πελάτη με το «τελευταία αλλαγή») και υπόλοιπο («Διορθώνει υπόλοιπα»). Γράφει πρώτα η βάση, μετά η συσκευή. ---- */
     async fixClient(uid, cid, patch) {
-      if (!me || (patch.client && lv('cle') < 1) || (patch.balance && lv('bale') < 1)) throw new Error('Αλλαγές στα στοιχεία πελάτη κάνει μόνο ο διαχειριστής· στα υπόλοιπα και το λογιστήριο.');
-      const x = users().find((z) => z.id === uid); if (!x) throw new Error('Δεν βρέθηκε ο πωλητής.');
-      const D = docsOf(x.uuid), now = (p) => (p in D ? D[p] : S.shared[p] || null), puts = [];
-      if (patch.client) { const c = now('clients/' + cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης.'); puts.push(['clients/' + cid, Object.assign({}, c, patch.client)]); }
-      if (patch.balance) puts.push(['balances/' + cid, Object.assign({}, now('balances/' + cid) || {}, patch.balance)]);
-      const was = puts.map(([p]) => [p, p in D, D[p]]);
-      puts.forEach(([p, d]) => { D[p] = d; }); bump(x.uuid); saveSoon();
-      const { error } = await sb.from('docs').upsert(puts.map(([path, data]) => ({ uid: x.uuid, path, data })));
-      if (error) { was.forEach(([p, had, d]) => { if (had) D[p] = d; else delete D[p]; }); bump(x.uuid); saveSoon(); throw why(error); }
+      const x = users().find((z) => z.id === uid); if (!me || !x) throw new Error('Δεν βρέθηκε ο πωλητής.');
+      const D = docsOf(x.uuid), put = (p, d) => { D[p] = d; bump(x.uuid); saveSoon(); if (x.uuid === me.uuid) tell(p); };
+      if (patch.client) { const { data, error } = await sb.rpc('client_fix', { owner: x.uuid, cid, patch: patch.client }); if (error) throw why(error); put('clients/' + cid, data); }
+      if (patch.balance) { const path = 'balances/' + cid, d = Object.assign({}, D[path] || {}, patch.balance), { error } = await sb.from('docs').upsert({ uid: x.uuid, path, data: d }); if (error) throw why(error); put(path, d); }
+    },
+    /* ---- ποσοστά ΦΠΑ ανά περιοχή (js/vat.js), κοινό έγγραφο vat/all: μόνο ο διαχειριστής (το ελέγχει η βάση, set_vat) ---- */
+    async saveVat(d) {
+      const { error } = await sb.rpc('set_vat', { doc: d }); if (error) throw why(error);
+      S.shared['vat/all'] = d; VER.shared++; saveSoon(); tell('vat/all');
     },
     /* ---- ιστορικό («Ιστορικό αλλαγών»): έγγραφα (doc_history) και κοινά (audit), με αναίρεση ---- */
     history: {

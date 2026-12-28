@@ -27,6 +27,7 @@
         const off = (i) => soon === true ? i > 0 : typeof soon === 'number' && i >= soon;
         return `<div class="rpit${dirty ? ' rpch' : ''}"><div class="rpt"><b>${esc(x.t)}</b>${dirty ? '<span class="rptag ch">άλλαξε</span>' : ''}${soon ? '<span class="rptag">σύντομα</span>' : ''}</div><p class="mu">${esc(x.d)}</p>` +
           `<div class="rpops" role="radiogroup" aria-label="${esc(x.t)}">${x.o.map((t, i) => `<button role="radio" aria-checked="${i === v}" class="${i === v ? 'on' : ''}" data-k="${esc(x.k)}" data-v="${i}"${off(i) ? ' disabled title="Σύντομα"' : ''}>${esc(t)}</button>`).join('')}</div>` +
+          (x.need && v && !val(r, x.need) ? `<p class="rpneed">Θέλει και «${esc(P.BY[x.need].t)}», αλλιώς δεν βλέπει κανέναν.</p>` : '') +
           (soon ? `<p class="mu rpsoon">${soon === true ? 'Δεν δουλεύει ακόμα· έρχεται με το επόμενο κομμάτι.' : esc(x.o.slice(soon).join(', ')) + ': σύντομα· μέχρι τότε μετράει «' + esc(x.o[soon - 1]) + '».'}</p>` : '') + '</div>';
       }
       /* όλοι οι ρόλοι σε έναν πίνακα (μόνο ανάγνωση) */

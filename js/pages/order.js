@@ -97,7 +97,7 @@
             <td class="od-og od-og1"><span class="od-stp"><button data-m="${esc(x[0])}" ${RO ? 'disabled' : ''} aria-label="λιγότερο">−</button><input inputmode="numeric" data-q="${esc(x[0])}" value="${+l.q || ''}" placeholder="0" ${RO ? 'disabled' : ''} aria-label="Ποσότητα"><button data-p="${esc(x[0])}" ${RO ? 'disabled' : ''} aria-label="περισσότερο">+</button></span></td>
             <td class="od-og">${sel('g', x[0], l.gf, RO || !+x[4], 'Δώρα')}</td></tr>`; }).join('')
           : `<tr><td colspan="${NC()}" class="od-empty">${only ? 'Ο πελάτης δεν έχει αγορές.' : q.trim() ? 'Δεν βρέθηκε είδος.' : 'Δεν υπάρχουν είδη σε αυτή την υποομάδα.'}</td></tr>`;
-        const ps = $('#odpks'); if (ps) ps.textContent = `· στο καλάθι ${cur.lines.length} είδη · ${money(O().sums(cur.lines).t)}`; };
+        const ps = $('#odpks'); if (ps) ps.textContent = `· στο καλάθι ${cur.lines.length} είδη · ${money(O().sums(cur).t)}`; };
       /* κάθε αλλαγή του καλαθιού: αναίρεση, ζωγράφισμα, αποθήκευση */
       const setQ = (c, q, g, d) => { snap(); let l = line(c); if (!l) { const x = O().byCode(c); if (!x) return; l = O().lineFrom(x, 0, 0); cur.lines.push(l); }
         if (q != null) l.q = Math.max(0, q); if (g != null) l.gf = Math.max(0, g); if (d != null) l.d = Math.min(100, Math.max(0, d));
@@ -105,7 +105,8 @@
       const changed = () => { paintItems(); paintCart(); paintHead(); paintUR(); save(); };
 
       /* ---- καλάθι ---- */
-      const paintCart = () => { const sa = O().sums(cur.lines), RO = ro(), win = page.classList.contains('win'), L = O().sortLines(cur.lines), c = cur.cid && M.byId(cur.cid);
+      const paintCart = () => { const sa = O().sums(cur), vr = O().rate(cur), RO = ro(), win = page.classList.contains('win'), L = O().sortLines(cur.lines), c = cur.cid && M.byId(cur.cid);
+        const vz = c && PL.vat.of(c, cur.date), vl = `ΦΠΑ ${vr}%` + (vz && vz.zone && vz.r === vr ? ' · ' + esc(c.city) : '');   // «ΦΠΑ 17% · ΧΙΟΣ»: φαίνεται γιατί δεν είναι το συνηθισμένο
         const last = id && c && Object.entries(S.all('orders')).filter(([k, o]) => o.cid === c.i && k !== id && (o.lines || []).length).sort((a, b) => String(b[1].date).localeCompare(String(a[1].date)))[0];
         const acts = RO ? `<button class="pri" id="odtx">Κείμενο για το orders</button>${O().status(cur) === 'ready' ? '<button class="od-s" id="odbk">Επαναφορά σε ΣΕ ΕΞΕΛΙΞΗ</button>' : ''}${O().status(cur) !== 'locked' ? '<button class="od-s dn" id="oddel">🗑 Διαγραφή</button>' : ''}`
           : `<button class="pri" id="oddone" ${cur.lines.length && id ? '' : 'disabled'}>Ολοκληρώθηκε</button>${last ? `<button class="od-s" id="odrep">Επανάληψη τελευταίας (${u.fd(last[1].date)})</button>` : ''}${id ? '<button class="od-s dn" id="oddel">🗑 Διαγραφή</button>' : ''}`;
@@ -113,7 +114,7 @@
         const row = (l) => { const s = O().stock(O().byCode(l.c)), w = s && (+l.q + +l.gf) > s.av;
           return `<div class="od-ci"><span class="od-nm">${esc(l.n)}</span><span class="num"><b>${+l.q || 0}</b>${+l.gf ? ' +' + l.gf + ' δ.' : ''}${+l.d ? ` <span class="od-r">−${l.d}%</span>` : ''}</span>${RO ? '<span></span>' : `<button class="od-x" data-rm="${esc(l.c)}" aria-label="αφαίρεση">✕</button>`}
             <span class="od-d">${esc(l.g || '')} · ${money(+l.p || 0)} · ${money(O().lineNet(l))}${w ? ` · <b class="od-r">πάνω από το διαθέσιμο (${s.av})</b>` : ''}</span>${RO || !+l.p ? '' : `<span class="od-ds">Έκπτ.% ${sel('cd', l.c, l.d, false, 'Έκπτωση %')}</span>`}</div>`; };
-        const trow = (l) => { const s = O().stock(O().byCode(l.c)), w = s && (+l.q + +l.gf) > s.av, n = Math.round(O().lineNet(l) * 100) / 100, v = Math.round(n * 24) / 100;
+        const trow = (l) => { const s = O().stock(O().byCode(l.c)), w = s && (+l.q + +l.gf) > s.av, n = Math.round(O().lineNet(l) * 100) / 100, v = Math.round(n * vr) / 100;
           return `<tr class="${w ? 'warn' : ''}"><td class="od-cd">${esc(l.c)}</td><td>${esc(l.n)}${w ? `<span class="od-wn">Στοκ ${s.st} · Δεσμευμένα ${s.res} · Αναμενόμενα ${s.exp}</span>` : ''}</td>
             <td>${RO ? `<b>${+l.q || 0}</b>` : `<span class="od-stp"><button data-cm="${esc(l.c)}" aria-label="λιγότερο">−</button><input inputmode="numeric" data-cq="${esc(l.c)}" value="${+l.q || ''}" placeholder="0" aria-label="Ποσότητα"><button data-cp="${esc(l.c)}" aria-label="περισσότερο">+</button></span>`}</td>
             <td>${RO ? +l.gf || 0 : sel('cg', l.c, l.gf, !+l.p, 'Δώρα')}</td><td>${RO ? +l.d || 0 : sel('cd', l.c, l.d, !+l.p, 'Έκπτωση %')}</td>
@@ -121,10 +122,10 @@
         $('#odcart').innerHTML = win
           ? `<h2>Καλάθι <span class="od-cnt">${cur.lines.length} είδη</span></h2><div class="od-wbar">${!RO && id ? '<button class="pri" id="odadd">+ Προσθήκη ειδών</button>' : ''}<span class="od-sp"></span>${alld}</div>
             ${cur.lines.length ? `<div class="od-scroll"><table class="od-t od-wt"><thead><tr><th style="width:96px">Κωδικός</th><th>Περιγραφή</th><th style="width:144px">Ποσότητα</th><th style="width:80px">Δώρα</th><th style="width:80px">Έκπτ.%</th><th class="num" style="width:84px">Τιμή</th><th class="num od-pw" style="width:96px">Καθ. αξία</th><th class="num od-pw" style="width:84px">ΦΠΑ</th><th class="num" style="width:96px">Σύνολο</th><th style="width:44px"></th></tr></thead><tbody>${L.map(trow).join('')}</tbody></table></div>` : `<p class="od-empty">${id ? 'Πάτα «+ Προσθήκη ειδών».' : 'Αποθήκευσε πρώτα την παραγγελία.'}</p>`}
-            <div class="od-wtot"><div><label>Ποσότητα</label><b>${sa.q}</b></div><div><label>Δώρα</label><b>${sa.g}</b></div><div><label>Σύνολο ποσοτήτων</label><b>${sa.q + sa.g}</b></div><div><label>Έκπτωση σε είδος</label><b>${sa.dv ? '−' + money(sa.dv) : money(0)}</b></div><div><label>Καθαρή αξία</label><b>${money(sa.n)}</b></div><div><label>ΦΠΑ 24%</label><b>${money(sa.v)}</b></div><div class="od-big"><label>Σύνολο</label><b>${money(sa.t)}</b></div></div>
+            <div class="od-wtot"><div><label>Ποσότητα</label><b>${sa.q}</b></div><div><label>Δώρα</label><b>${sa.g}</b></div><div><label>Σύνολο ποσοτήτων</label><b>${sa.q + sa.g}</b></div><div><label>Έκπτωση σε είδος</label><b>${sa.dv ? '−' + money(sa.dv) : money(0)}</b></div><div><label>Καθαρή αξία</label><b>${money(sa.n)}</b></div><div><label>${vl}</label><b>${money(sa.v)}</b></div><div class="od-big"><label>Σύνολο</label><b>${money(sa.t)}</b></div></div>
             <div class="od-act">${acts}</div>`
           : `<h2>Καλάθι <span class="od-cnt">${cur.lines.length} είδη</span></h2>${alld}${cur.lines.length ? L.map(row).join('') : `<p class="od-empty">${id ? 'Διάλεξε είδη από αριστερά.' : 'Αποθήκευσε πρώτα την παραγγελία.'}</p>`}
-            <div class="od-tot"><div class="od-fr"><span>Ποσότητα / Δώρα</span><b>${sa.q} / ${sa.g}</b></div>${sa.dv ? `<div class="od-fr"><span>Έκπτωση σε είδος</span><span>−${money(sa.dv)}</span></div>` : ''}<div class="od-fr"><span>Καθαρή αξία</span><b>${money(sa.n)}</b></div><div class="od-fr"><span>ΦΠΑ 24%</span><span>${money(sa.v)}</span></div><div class="od-fr od-big"><span>Σύνολο</span><b>${money(sa.t)}</b></div></div>
+            <div class="od-tot"><div class="od-fr"><span>Ποσότητα / Δώρα</span><b>${sa.q} / ${sa.g}</b></div>${sa.dv ? `<div class="od-fr"><span>Έκπτωση σε είδος</span><span>−${money(sa.dv)}</span></div>` : ''}<div class="od-fr"><span>Καθαρή αξία</span><b>${money(sa.n)}</b></div><div class="od-fr"><span>${vl}</span><span>${money(sa.v)}</span></div><div class="od-fr od-big"><span>Σύνολο</span><b>${money(sa.t)}</b></div></div>
             <div class="od-act">${acts}</div>`; };
 
       /* ---- παράθυρο μέσα στη σελίδα (μηνύματα, κείμενο) ---- */
@@ -140,7 +141,7 @@
         if (!O().apprOk(cur)) err.push('Ο πελάτης θέλει «Έγκριση εταιρείας» με αιτιολογία.');
         cur.lines.forEach((l) => { const s = O().stock(O().byCode(l.c)); if (s && (+l.q + +l.gf) > s.av) warn.push(`${l.n}: ζητάς ${+l.q + +l.gf}, διαθέσιμα ${s.av} (στοκ ${s.st}, δεσμευμένα ${s.res}, αναμενόμενα ${s.exp})`); });
         if (err.length) { hdOpen = true; paintHead(); dlg(`<h2>Δεν μπορεί να ολοκληρωθεί</h2><ul>${err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><div class="od-db"><button class="pri" data-x>Εντάξει</button></div>`); return; }
-        dlg(`<h2>Ολοκληρώθηκε η παραγγελία;</h2><p>${esc(c ? c.name : '')} · ${esc(cur.pay)} · ${cur.lines.length} είδη · ${money(O().sums(cur.lines).t)}</p>${warn.length ? `<p class="od-r"><b>Πρόβλημα με διαθέσιμες ποσότητες</b></p><ul class="f">${warn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+        dlg(`<h2>Ολοκληρώθηκε η παραγγελία;</h2><p>${esc(c ? c.name : '')} · ${esc(cur.pay)} · ${cur.lines.length} είδη · ${money(O().sums(cur).t)}</p>${warn.length ? `<p class="od-r"><b>Πρόβλημα με διαθέσιμες ποσότητες</b></p><ul class="f">${warn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
           <div class="od-db"><button class="od-s" data-x>Πίσω</button><button class="pri" id="odgo">${warn.length ? 'Ολοκληρώθηκε, παρ\' όλα αυτά' : 'Ναι, ολοκληρώθηκε'}</button></div>`);
         $('#odgo').onclick = () => { U = []; R = []; O().setSt(cur, 'ready'); closeD(); paintAll(); save(); showText(); }; };
 
