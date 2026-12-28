@@ -1,7 +1,8 @@
-/* «Τζίρος» (κουμπί στο Πελατολόγιο): τζίρος φέτος σε σχέση με πέρσι (ίδια περίοδο), φίλτρα μάρκας/κατηγορίας και πόλης,
-   στόχος χρονιάς με «πού πρέπει να είμαστε σήμερα» και λιανικές πωλήσεις (προσθήκη/διαγραφή).
-   Εμφάνιση 28/11/2026: σύνοψη σε δύο μισά (τζίρος | στόχος ή περσινό σύνολο), κουμπιά γρήγορης μετάβασης στις ενότητες,
-   γραμμές «όνομα · μπάρες φέτος/πέρσι · ποσό · %», ανέβηκαν/έπεσαν σε δύο κουτιά (πράσινο/κόκκινο). Υπολογισμοί ίδιοι. */
+/* «Τζίρος» (από την Αρχική και την πλαϊνή μπάρα· καρτέλα δίπλα στο FLASH): τζίρος φέτος σε σχέση με πέρσι (ίδια περίοδο), φίλτρα
+   μάρκας/κατηγορίας και πόλης, στόχος χρονιάς με «πού πρέπει να είμαστε σήμερα» και λιανικές πωλήσεις (προσθήκη/διαγραφή).
+   Εμφάνιση 28/11/2026: σύνοψη σε δύο μισά (τζίρος | στόχος ή περσινό σύνολο), κουμπιά γρήγορης μετάβασης στις ενότητες, ανέβηκαν/έπεσαν σε
+   δύο κουτιά (πράσινο/κόκκινο). 28/12/2026: πρώτα το νούμερο, μετά οι ενότητες· στο κινητό οι μπάρες κάτω από το όνομα, για να
+   διαβάζεται ολόκληρο· «Ποιος αγόρασε» στο τέλος. Υπολογισμοί ίδιοι. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, esc = u.esc, eur = u.eur, db = () => PL.adapter.db;
   const st = { k: '', chosen: false, city: '', gEdit: false, xOpen: false, xList: false, allC: false };
@@ -56,28 +57,31 @@
   PL.register('charts', {
     title: 'Τζίρος',
     topTitle: true,   /* ο τίτλος στη γραμμή του «‹ Πίσω» (εμφάνιση 28/11/2026) */
+    topTabs: PL.salesTabs,
     render(el) {
       el.classList.add('gv', 'tzv');
-      el.innerHTML = `<h2>Τζίρος</h2><button id="wbopen" class="tzq"><span>${IC.lens}</span>Ποιος αγόρασε… (προϊόν ανά περιοχή)</button><div class="gfl"><select id="gk" aria-label="Κατηγορία"></select><select id="gc" aria-label="Πόλη"></select></div><div class="tznav" id="tznav"></div><div id="gbody"></div><p class="mu" style="font-size:calc(13*var(--u))">Πάτα μια γραμμή για λεπτομέρειες. Πηγή: σύστημα παραγγελιών (<span id="gdt"></span>).</p><div class="gtip" id="gtip"></div><span id="dclh"></span>`;
+      el.innerHTML = `<h2>Τζίρος</h2><div class="fchips" id="gfl"></div><div id="gbody"></div><button id="wbopen" class="tzq"><span>${IC.lens}</span>Ποιος αγόρασε ένα προϊόν</button><p class="mu" style="font-size:calc(13*var(--u))">Πάτα μια γραμμή για λεπτομέρειες. Από το orders, στοιχεία <span id="gdt"></span>.</p><div class="gtip" id="gtip"></div><span id="dclh"></span>`;
       ['cats', 'brands', 'clients', 'prospects', 'extra', 'settings'].forEach((c) => S.use(c));
       const $ = (q) => el.querySelector(q);
       const fill = () => {
         const ks = M.turnKeys(); if (!st.chosen || !ks.includes(st.k)) st.k = ks[0] || 'Goldwell';
-        $('#gk').innerHTML = ks.map((k) => `<option value="${esc(k)}"${k === st.k ? ' selected' : ''}>${esc(M.turnLabel(k))}</option>`).join('');
         const cs = [...new Set(Object.keys(M.catAll()).concat(Object.keys(M.brAll())).filter((i) => i[0] !== '_').map((i) => (M.byId(i) || {}).city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el'));
-        $('#gc').innerHTML = '<option value="">Όλες οι πόλεις</option>' + cs.map((c) => `<option${c === st.city ? ' selected' : ''}>${esc(c)}</option>`).join('');
+        const chip = (id, lbl, now, on, opts) => `<label class="fchip${on ? ' on' : ''}"><span>${esc(now)}</span> ▾<select id="${id}" aria-label="${lbl}">${opts}</select></label>`;
+        $('#gfl').innerHTML = chip('gk', 'Μάρκα ή κατηγορία', M.turnLabel(st.k), st.k !== ks[0], ks.map((k) => `<option value="${esc(k)}"${k === st.k ? ' selected' : ''}>${esc(M.turnLabel(k))}</option>`).join('')) +
+          chip('gc', 'Πόλη', st.city || 'Όλες οι πόλεις', !!st.city, '<option value="">Όλες οι πόλεις</option>' + cs.map((c) => `<option${c === st.city ? ' selected' : ''}>${esc(c)}</option>`).join(''));
       };
       /* κουμπιά γρήγορης μετάβασης: μόνο για τις ενότητες που υπάρχουν με τα τωρινά φίλτρα */
       const NAV = () => [['tzs', IC.bars, 'Σύνοψη'], st.k === 'ALL' ? ['tzb', IC.tag, 'Μάρκες'] : st.k === 'Goldwell' ? ['tzb', IC.tag, 'Κατηγορίες'] : null, st.city ? null : ['tzc', IC.pin, 'Πόλεις'], ['tzd', IC.trend, 'Μεταβολές']].filter(Boolean);
       let navOn = 'tzs';
-      const navPaint = () => { $('#tznav').innerHTML = NAV().map(([id, ic, t]) => `<button data-tzj="${id}" class="${id === navOn ? 'on' : ''}">${ic}<span>${t}</span></button>`).join(''); };
+      const navPaint = () => { const n = $('#tznav'); if (n) n.innerHTML = NAV().map(([id, ic, t]) => `<button data-tzj="${id}" class="${id === navOn ? 'on' : ''}">${ic}<span>${t}</span></button>`).join(''); };
       const paint = () => {
         const k = st.k, city = st.city, r = M.turnover(k, city), A = sum(r, 'a'), B = sum(r, 'b'), F = sum(r, 'f'); let h = '';
         const withGoal = (k === 'ALL' || (k === 'Goldwell' && !M.turnKeys().includes('ALL'))) && !city;
         const p = pc(A, B), pill = p == null ? (B > 0 ? '▲ νέο' : '') : `${p >= 0 ? '▲ +' : '▼ −'}${Math.abs(p).toFixed(0)}%`;
-        h += `<div class="tzs" id="tzs"><div class="tzh"><div class="tzhl">${esc(M.turnLabel(k))}${city ? ' · ' + esc(city) : ''}</div><div class="tzhs">1/1 έως σήμερα</div><div class="hero">${eur(B)}</div>${pill ? `<div class="tzp${p != null && p < 0 ? ' dn' : ''}"><b>${pill}</b></div>` : ''}<div class="tzpa">από ${eur(A)} πέρσι την ίδια περίοδο</div><span class="tzhb">${IC.bars}</span></div><div class="tzg">${withGoal ? goalHtml() : lastHtml(B, F)}</div></div>`;
-        if (k === 'ALL') h += `<p class="mu tznote">Όλες οι μάρκες εκτός Kerasilk & Moroccanoil (σύστημα ${esc(M.brAll()._d || '')})</p>`;
+        h += `<div class="tzs" id="tzs"><div class="tzh"><div class="tzhl">${esc(M.turnLabel(k))}${city ? ' · ' + esc(city) : ''}</div><div class="tzhs">1/1 έως ${M.turnDate() ? esc(u.fd(M.turnDate())) : 'σήμερα'}</div><div class="hero">${eur(B)}</div>${pill ? `<div class="tzp${p != null && p < 0 ? ' dn' : ''}"><b>${pill}</b></div>` : ''}<div class="tzpa">από ${eur(A)} πέρσι την ίδια περίοδο</div><span class="tzhb">${IC.bars}</span></div><div class="tzg">${withGoal ? goalHtml() : lastHtml(B, F)}</div></div>`;
+        if (k === 'ALL') h += `<p class="mu tznote">Όλες οι μάρκες εκτός Kerasilk & Moroccanoil</p>`;
         if (withGoal) h += extraHtml(genTot().b);
+        h += '<div class="tznav" id="tznav"></div><div class="tz2">';
         if (k === 'ALL') { const cr = M.brandKeys().map((b) => { const x = M.turnover('B:' + b, city); return { b, a: sum(x, 'a'), v: sum(x, 'b') }; }).filter((x) => x.a > 0 || x.v > 0).sort((x, y) => (M.isEx(x.b) - M.isEx(y.b)) || (y.v - x.v)); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.v)));
           h += `<div class="gcard" id="tzb">${head(IC.tag, 'Ανά μάρκα', 'Πάτα μια μάρκα για να τη δεις αναλυτικά · ✕ Kerasilk & Moroccanoil δεν μετράνε στον γενικό τζίρο')}${legend}${cr.map((x) => pair((M.BRL[x.b] || x.b) + (M.isEx(x.b) ? ' ✕' : ''), x.a, x.v, mx, `data-gk="${esc(x.b === 'GOLDWELL' ? 'Goldwell' : 'B:' + x.b)}" data-tip="${esc(JSON.stringify({ n: M.BRL[x.b] || x.b, a: x.a, b: x.v }))}"`)).join('')}</div>`; }
         if (k === 'Goldwell') { const cr = M.CATN.map((c) => { const x = M.turnover(c, city); return { c, a: sum(x, 'a'), b: sum(x, 'b') }; }).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.b)));
@@ -86,9 +90,9 @@
           const cr = Object.entries(m).map(([c, v]) => Object.assign({ c }, v)).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b), nC = cr.length; if (!st.allC) cr.splice(12); const mx = Math.max(1, ...cr.map((x) => Math.max(x.a, x.b)));
           h += `<div class="gcard" id="tzc">${head(IC.pin, 'Ανά πόλη', (st.allC || nC <= 12 ? 'Όλες οι πόλεις (' + nC + ')' : 'Οι 12 μεγαλύτερες από ' + nC) + ' · πάτα μια πόλη για να τη δεις αναλυτικά')}${legend}${cr.map((x) => pair(x.c, x.a, x.b, mx, `data-gc="${esc(x.c)}" data-tip="${esc(JSON.stringify({ n: x.c, a: x.a, b: x.b, cnt: x.n }))}"`)).join('')}${nC > 12 ? `<button class="gbtn" id="gcall">${st.allC ? 'Μόνο οι 12 μεγαλύτερες ▴' : 'Δείξε όλες (' + nC + ') ▾'}</button>` : ''}</div>`; }
         const dl = r.map((x) => Object.assign({ dd: x.b - x.a }, x)).filter((x) => Math.abs(x.dd) >= 1), up = dl.filter((x) => x.dd > 0).sort((x, y) => y.dd - x.dd).slice(0, 8), dn = dl.filter((x) => x.dd < 0).sort((x, y) => x.dd - y.dd).slice(0, 8), mx = Math.max(1, ...up.concat(dn).map((x) => Math.abs(x.dd)));
-        const dvr = (x) => `<div class="dv" data-id="${esc(x.id)}" data-tip="${esc(JSON.stringify({ n: x.name, a: x.a, b: x.b, city: x.city }))}"><div class="gnm">${esc(x.name)}</div><div class="dvt"><div class="dvb" style="width:${Math.abs(x.dd) / mx * 100}%"></div></div><div class="gval">${x.dd > 0 ? '+' : '−'}${eur(Math.abs(x.dd))}</div></div>`;
-        h += `<div class="gcard" id="tzd">${head(IC.trend, 'Ποιοι ανέβηκαν, ποιοι έπεσαν', 'Διαφορά φέτος − πέρσι ίδια περίοδο · πάτα για την καρτέλα')}${up.length || dn.length ? `<div class="dvw">${up.length ? `<div class="dvx dvu"><p>▲ Ανέβηκαν περισσότερο</p>${up.map(dvr).join('')}</div>` : ''}${dn.length ? `<div class="dvx dvd"><p>▼ Έπεσαν περισσότερο</p>${dn.map(dvr).join('')}</div>` : ''}</div>` : '<p class="mu">Δεν υπάρχουν δεδομένα.</p>'}</div>`;
-        $('#gbody').innerHTML = h; $('#gdt').textContent = M.turnDate() || '—';
+        const dvr = (x) => `<div class="dv" style="--w:${(Math.abs(x.dd) / mx * 100).toFixed(1)}%" data-id="${esc(x.id)}" data-tip="${esc(JSON.stringify({ n: x.name, a: x.a, b: x.b, city: x.city }))}"><div class="gnm">${esc(x.name)}</div><div class="gval">${x.dd > 0 ? '+' : '−'}${eur(Math.abs(x.dd))}</div></div>`;
+        h += `</div><div class="gcard" id="tzd">${head(IC.trend, 'Ποιοι ανέβηκαν, ποιοι έπεσαν', 'Διαφορά φέτος − πέρσι ίδια περίοδο · πάτα για την καρτέλα')}${up.length || dn.length ? `<div class="dvw">${up.length ? `<div class="dvx dvu"><p>▲ Ανέβηκαν περισσότερο</p>${up.map(dvr).join('')}</div>` : ''}${dn.length ? `<div class="dvx dvd"><p>▼ Έπεσαν περισσότερο</p>${dn.map(dvr).join('')}</div>` : ''}</div>` : '<p class="mu">Δεν υπάρχουν δεδομένα.</p>'}</div>`;
+        $('#gbody').innerHTML = h; $('#gdt').textContent = u.fd(M.turnDate()) || '—';
         $('#dclh').innerHTML = st.xOpen ? PL.dcl() : '';
         if (!NAV().some(([id]) => id === navOn)) navOn = 'tzs';
         navPaint();
@@ -100,20 +104,18 @@
         if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = NAV().slice(-1)[0][0];
         if (cur !== navOn) { navOn = cur; navPaint(); } };
       scEl.addEventListener('scroll', onScroll, { passive: true });
-      $('#tznav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tzj]'); if (!b) return; const s2 = el.querySelector('#' + b.dataset.tzj); if (!s2) return;
-        s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       const repaint = () => { if (!S.loaded('cats') || !S.loaded('settings')) return; if (st.gEdit || st.xOpen) return; fill(); paint(); };
       fill(); paint();
       const offs = ['cats', 'brands', 'clients', 'extra', 'settings'].map((c) => S.on(c, repaint));
-      $('#gk').onchange = (e) => { st.k = e.target.value; st.chosen = true; paint(); };
-      $('#gc').onchange = (e) => { st.city = e.target.value; paint(); };
+      $('#gfl').addEventListener('change', (e) => { if (e.target.id === 'gk') { st.k = e.target.value; st.chosen = true; } else st.city = e.target.value; fill(); paint(); });
       $('#wbopen').onclick = () => PL.nav.push('whobought');
       const tip = (ev, d) => { const t = $('#gtip'); t.innerHTML = `<b>${esc(d.n)}</b>${d.city ? '<br>' + esc(d.city) : ''}<br>Πέρσι ίδια περ.: ${eur(d.a)}<br>Φέτος: ${eur(d.b)}${d.cnt != null ? '<br>' + d.cnt + ' πελάτες με αγορές' : ''}`; t.style.display = 'block'; t.style.left = Math.min(ev.clientX + 12, innerWidth - 270) + 'px'; t.style.top = Math.max(ev.clientY - 70, 10) + 'px'; clearTimeout(tip.h); tip.h = setTimeout(() => { t.style.display = 'none'; }, 3500); };
       $('#gbody').addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'mouse') return; const t = ev.target.closest('[data-tip]'); if (!t) return; try { tip(ev, JSON.parse(t.dataset.tip)); } catch (e) { /* τίποτα */ } });
       $('#gbody').addEventListener('click', async (ev) => {
         const t = ev.target;
         try {
-          if (t.id === 'gxadd') { st.xOpen = true; paint(); const i = $('#gxa'); if (i) i.focus(); }
+          if (t.closest('[data-tzj]')) { const s2 = el.querySelector('#' + t.closest('[data-tzj]').dataset.tzj); if (s2) s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+          else if (t.id === 'gxadd') { st.xOpen = true; paint(); const i = $('#gxa'); if (i) i.focus(); }
           else if (t.id === 'gxcancel') { st.xOpen = false; paint(); }
           else if (t.id === 'gxlist') { st.xList = !st.xList; paint(); }
           else if (t.id === 'gcall') { st.allC = !st.allC; paint(); }

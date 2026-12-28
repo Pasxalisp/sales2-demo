@@ -70,22 +70,6 @@ main>.page>.pnav:first-child+header {
   align-items: center;
   gap: 10px;
 }
-.hmr {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-.hmb {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-.hmb .chip {
-  padding: 5px 11px;
-  border-color: var(--ac);
-  color: var(--ac);
-  font-weight: 600;
-  white-space: nowrap;
-}
 /* Οριζόντια οθόνη: η λίστα κυλά μέσα στη δική της στήλη (base.css), η κεφαλίδα κολλά στην κορυφή της στήλης. */
 @media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   main.split>.page:has(>header:first-child),

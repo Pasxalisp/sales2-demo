@@ -539,11 +539,6 @@
 .tca svg { display: block; width: 20px; height: 20px; margin: auto; }
 .tc p + .tca { margin-top: 10px; }
 .tadd input + input { border-top: 1px solid var(--bd); }
-/* «Ανοιχτά / Ολοκληρωμένα» στην κορυφή της Τεχνικής υποστήριξης (28/12/2026): ίδιες καρτέλες, χαμηλές, σε ουδέτερο χρώμα */
-.trcnts.row .trcnt { --sc: var(--ac); flex-direction: row; justify-content: center; gap: 8px; min-height: 42px; padding: 6px 10px; }
-.trcnts.row .trcnt:not(.on) { border-color: var(--bd); background: var(--card); color: var(--tx); }
-.trcnts.row span { font-size: calc(15 * var(--u)); font-weight: 600; }
-.trcnts.row b { font-size: calc(15 * var(--u)); opacity: .75; }
 .trcx { color: var(--rd); }
 /* «Ολοκληρωμένα»: φίλτρα και κάρτες ανά μήνα */
 .trdn p .mu { font-size: inherit; }

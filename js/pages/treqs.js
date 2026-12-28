@@ -47,8 +47,8 @@
       (r.note ? noteBox(short(r.note, 140)) : '') + '</div>';
   }
 
-  /* καρτέλες στην κορυφή της σελίδας, L = [[κλειδί, κείμενο, πλήθος]]· row = χαμηλές, κείμενο και αριθμός σε μία γραμμή (πωλητής) */
-  PL.treq.tabs = (L, cur, row) => `<div class="trcnts${row ? ' row' : ''}" role="tablist">${L.map(([k, t, n]) => `<button class="trcnt t-${k}${cur === k ? ' on' : ''}" role="tab" aria-selected="${cur === k}" data-tab="${k}"><span>${t}</span><b>${n}</b></button>`).join('')}</div>`;
+  /* τα στάδια του τεχνικού στην κορυφή, κουτάκια με χρώμα και μεγάλο αριθμό: L = [[κλειδί, κείμενο, πλήθος]] */
+  const stages = (L, cur) => `<div class="trcnts" role="tablist">${L.map(([k, t, n]) => `<button class="trcnt t-${k}${cur === k ? ' on' : ''}" role="tab" aria-selected="${cur === k}" data-tab="${k}"><span>${t}</span><b>${n}</b></button>`).join('')}</div>`;
 
   /* καρτέλες της λίστας: ένα στάδιο τη φορά, με το χρώμα του (πρόταση Πασχάλη 29/11), με αυτή τη σειρά: Νέα πράσινο ·
      Σε αναμονή πορτοκαλί · Ραντεβού χρυσό · Ολοκληρωμένα γκρι. Ανοίγει το στάδιο που άφησε ο χρήστης, αλλιώς τα Νέα αν υπάρχουν, αλλιώς τα Ραντεβού. */
@@ -94,7 +94,7 @@
           body = cities.map((k) => { const rows = R.filter(([, r]) => ((r.c && r.c.city) || '') === k);
             return `<details class="trcity"${shut.has(k) ? '' : ' open'} data-city="${esc(k)}"><summary>${IC.pin}<b>${esc(k || 'Χωρίς πόλη')}</b> (${rows.length})</summary>${cards(rows)}</details>`; }).join('');
         } else body = cards(R);
-        $('#trh').innerHTML = head + (A.length || n ? T().tabs(TABS.map(([k, t]) => [k, t, G[k].length]).concat([['done', 'Ολοκληρωμένα', n]]), sel.tab) : '') + (cx.length && sel.tab !== 'done' ? `<button class="shlink trcx" data-tab="done">Ακυρώθηκε: ${esc(short(cx.join(', '), 48))} ›</button>` : '');
+        $('#trh').innerHTML = head + (A.length || n ? stages(TABS.map(([k, t]) => [k, t, G[k].length]).concat([['done', 'Ολοκληρωμένα', n]]), sel.tab) : '') + (cx.length && sel.tab !== 'done' ? `<button class="shlink trcx" data-tab="done">Ακυρώθηκε: ${esc(short(cx.join(', '), 48))} ›</button>` : '');
         $('#trl').innerHTML = `<div class="trtab t-${sel.tab}">${body}</div>`;
         hist(sel.tab === 'done', sel.t ? (techs.find((t) => t.id === sel.t) || {}).name : '');
         T().markSeen();

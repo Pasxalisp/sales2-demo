@@ -69,7 +69,7 @@
         if (document.activeElement && document.activeElement.dataset.tn) { late = true; return; }   // γράφει: δεν αλλάζει η λίστα κάτω από το δάχτυλό του
         const L = Object.entries(S.all('tech')).filter(([id]) => M.byId(id)).sort((a, b) => ((a[1].d || '') < (b[1].d || '') ? -1 : 1));
         /* καρτέλες (με λογαριασμούς): τα ανοιχτά, και το ιστορικό όσων τελείωσαν — πάντα στην κορυφή, και όταν είναι άδειο */
-        const tab = on && params.tab === 'done' ? 'done' : 'open', tabs = on ? TR.tabs([['open', 'Ανοιχτά', L.length], ['done', 'Ολοκληρωμένα', TR.doneCount()]], tab, true) : '';
+        const tab = on && params.tab === 'done' ? 'done' : 'open', tabs = on ? PL.segs([['open', 'Ανοιχτά', L.length], ['done', 'Ολοκληρωμένα', TR.doneCount()]], tab) : '';
         if (tabs !== top) { top = tabs; $('#ttabs').innerHTML = tabs; }
         hist(tab === 'done');
         /* μετά ο συνεργαζόμενος τεχνικός· χωρίς αυτόν δεν μπαίνει πελάτης στη λίστα */
@@ -110,7 +110,7 @@
         const t = ev.target;
         try {
           if (t.id === 'tallb') { PL.nav.push('treqs'); return; }
-          const tb = t.closest('[data-tab]'); if (tb) { document.activeElement.blur(); params.tab = tb.dataset.tab; paint(); return; }
+          const tb = t.closest('[data-seg]'); if (tb) { document.activeElement.blur(); params.tab = tb.dataset.seg; paint(); return; }
           const more = t.closest('[data-tmore]');
           if (more) {
             const id = more.dataset.tmore;

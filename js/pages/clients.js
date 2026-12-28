@@ -10,8 +10,7 @@
   const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'brands', 'cats', 'xout', 'treq'];   // treq: οι κατηγορίες του τεχνικού έρχονται από τα αιτήματα
 
   const HEAD = `<header>
-<div class="row hmr"><h1 id="hm">Πελατολόγιο</h1>
-<span class="hmb"><button id="tzb" class="chip">📊 Τζίρος</button><button id="fsb" class="chip">📈 FLASH</button></span></div>
+<h1 id="hm">Πελατολόγιο</h1>
 <div style="display:flex;gap:6px;align-items:stretch">
 <button id="fb" class="chip" style="flex:none;padding:6px 10px;border-radius:10px">Φίλτρα ▾</button>
 <input id="q" type="search" placeholder="Όνομα ή τηλέφωνο…" style="flex:1;min-width:0">
@@ -105,10 +104,7 @@
         fb.textContent = 'Φίλτρα' + (parts.length ? ' (' + parts.length + ')' : '') + (st.open ? ' ▴' : ' ▾'); fb.title = parts.join(' · '); fb.classList.toggle('on', parts.length > 0);
       };
       let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
-      /* Τζίρος / FLASH και λήψη σε αρχείο μόνο με το δικαίωμά τους (ο τεχνικός κανένα) */
-      if (!PL.can('turnover')) $('#tzb').remove();
-      if (!PL.can('flash')) $('#fsb').remove();
-      if (!$('.hmb button')) $('.hmb').remove();
+      /* λήψη σε αρχείο μόνο με το δικαίωμά της (ο τεχνικός όχι) */
       if (!PL.can('xl') || !PL.can('money')) $('#exp').remove();
       draw();
       const offs = COLS.map((c) => S.on(c, redraw));
@@ -122,8 +118,6 @@
         else if (t.closest('[data-pick]')) { const v = t.closest('[data-pick]').dataset.pick; $('#qc').value = v; st.city = v; $('#cp').style.display = 'none'; draw(); }
         else if (t.closest('#vb')) { st.brief = !st.brief; try { localStorage.setItem(VK, st.brief ? 'brief' : ''); } catch (x) { /* ισχύει ως το κλείσιμο */ } draw(); }
         else if (t.id === 'fb') { st.open = !st.open; $('#fbox').hidden = !st.open; draw(); }
-        else if (t.id === 'tzb') PL.nav.push('charts');
-        else if (t.id === 'fsb') PL.nav.push('flash');
         else if (t.dataset.c !== undefined && t.classList.contains('chip')) { st.city = ''; st.yf = ''; $('#qc').value = ''; st.onlyT = false; st.out = false; draw(); }
         else if (t.dataset.xo) { st.out = !st.out; draw(); }
         else if (t.dataset.t) { st.onlyT = !st.onlyT; draw(); }

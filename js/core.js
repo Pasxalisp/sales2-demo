@@ -103,7 +103,7 @@
   /* ---- σελίδες & στοίβα πλοήγησης ---- */
   /* σήμα των καμπανιών (προσφορές): «%» σε πορτοκαλί κυκλάκι, μέσα σε κείμενο (.pct, base.css) */
   PL.pct = '<span class="pct">%</span>';
-  const pages = {};           // id -> { title, render(el,params)->cleanup?, nova?:()=>[{label,fn}] (ενέργειες του «•••»), hideBar?, split?:['ids σελίδων λεπτομέρειας'], aside?(el)->cleanup?, noTop?, topTitle? }
+  const pages = {};           // id -> { title, render(el,params)->cleanup?, nova?:()=>[{label,fn}] (ενέργειες του «•••»), hideBar?, split?:['ids σελίδων λεπτομέρειας'], aside?(el)->cleanup?, noTop?, topTitle?, topTabs?:()=>[[id σελίδας, κείμενο]] }
   const stack = [];           // [{id, params}]
   PL.pages = pages;
   PL.register = (id, def) => { pages[id] = def; };
@@ -177,6 +177,8 @@
     /* ίδια σελίδα με άλλο περιεχόμενο (π.χ. από το ένα ανοιχτό πρόγραμμα στο άλλο): μπαίνει στη θέση της, το «Πίσω» δεν μακραίνει·
        αν δεν είναι ήδη ανοιχτή, ανοίγει κανονικά */
     swap(id, params) { const i = stack.map((e) => e.id).lastIndexOf(id); if (i < 1) { PL.nav.push(id, params); return; } stack.length = i; stack.push({ id, params: params || {} }); show(''); },
+    /* από τη μία καρτέλα στην άλλη όταν είναι δύο σελίδες (Τζίρος ↔ FLASH): η νέα παίρνει τη θέση αυτής που φαίνεται, το «Πίσω» μένει ίδιο */
+    turn(id, params) { if (lazyFirst(id, () => PL.nav.turn(id, params))) return; stack[stack.length - 1] = { id, params: params || {} }; show(''); },
     current: () => stack[stack.length - 1],
     depth: () => stack.length,
     trail: () => stack.map((s) => s.id),
@@ -213,14 +215,16 @@
     const def = pages[e.id], i = stack.indexOf(e), prev = i > 0 ? stack[i - 1] : null, nova = moreOf(e);
     if (def.noTop || (!prev && !(nova && nova.length))) return null;
     const nav = document.createElement('div');
+    const tabs = def.topTabs && def.topTabs();   // καρτέλες στη θέση του τίτλου: κάθε μία είναι σελίδα (Τζίρος | FLASH)
     nav.className = 'pnav' + (def.topTitle ? ' ptt' : '');
     nav.innerHTML = (prev ? `<button class="pbk" data-a="pback">${SV('<path d="M15 5l-7 7 7 7"/>', 20, 2.2)}<span></span></button>` : '<span></span>') +
-      (def.topTitle ? `<b class="pti">${def.title}</b>` : '') +
+      (tabs ? `<div class="pti ptb">${PL.segs(tabs, e.id)}</div>` : def.topTitle ? `<b class="pti">${def.title}</b>` : '') +
       (nova && nova.length ? `<button class="pmo" data-a="pmore" aria-label="Περισσότερα">${SV('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', 20, 2.4)}</button>` : '');
     if (prev) { const t = backName(prev); nav.querySelector('.pbk span').textContent = t; nav.querySelector('.pbk').setAttribute('aria-label', 'Πίσω: ' + t); }
     nav.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.a === 'pback') PL.nav.backFrom(e);
+      if (b.dataset.seg) { if (b.dataset.seg !== e.id) PL.nav.turn(b.dataset.seg); }
+      else if (b.dataset.a === 'pback') PL.nav.backFrom(e);
       else { const items = moreOf(e); if (items.length === 1) items[0].fn(); else if (items.length) openMenu(items); }
     });
     const put = () => { if (el.firstChild !== nav) el.prepend(nav); };
@@ -351,10 +355,15 @@
     turnover: () => p1('tz'),
     flash: () => p1('fl'),
     flashall: () => PL.perm('fl') >= 2,
+    flashonly: () => p1('fl') && !p1('tz'),        // FLASH χωρίς «Τζίρο»: δικό του κουμπί (αλλιώς είναι καρτέλα μέσα στον «Τζίρο»)
     goal: () => p1('goal'),
     xl: () => p1('xl'),
   };
   PL.can = (k) => (CAN[k] ? !!CAN[k]() : true);
+  /* Τζίρος και FLASH: δύο σελίδες, ένα κουμπί· αλλάζεις από τη μία στην άλλη στην κορυφή. Με δικαίωμα μόνο στη μία: απλός τίτλος */
+  PL.salesTabs = () => { const L = [['charts', 'Τζίρος', 'turnover'], ['flash', 'FLASH', 'flash']].filter((x) => PL.can(x[2])); return L.length > 1 ? L.map((x) => x.slice(0, 2)) : null; };
+  /* δύο ή τρεις καρτέλες στην κορυφή μιας σελίδας (.segs, base.css), L = [[κλειδί, κείμενο, πλήθος;]]· πάτημα: [data-seg] */
+  PL.segs = (L, cur) => `<div class="segs" role="tablist">${L.map(([k, t, n]) => `<button role="tab" class="${k === cur ? 'on' : ''}" aria-selected="${k === cur}" data-seg="${k}">${t}${n == null ? '' : ` <b>${n}</b>`}</button>`).join('')}</div>`;
   /* κουμπιά της κάτω μπάρας: [σελίδα, κείμενο, aria-label, εικονίδιο]· ο τεχνικός έχει «Αιτήματα» στη θέση των «Υπόλοιπα» */
   const TREQS = ['treqs', 'Αιτήματα', 'Αιτήματα τεχνικού', '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 13.5h4l2.5 3h4l2.5-3h4"/>'];
   const tabs = () => TABS.map((t) => (t[0] === 'balances' && !PL.can('money') ? TREQS : t));
@@ -372,6 +381,8 @@
      με PL.labActs {page: 'rail', item: [σελίδα, κείμενο, aria-label, εικονίδιο]} (ομάδα 1). */
   const MORE = [
     ['plan', 'Πρόγραμμα', 'Πρόγραμμα', '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/><path d="M9 15.5l2 2 4-4"/>', 1, 'plans'],
+    ['charts', 'Τζίρος', 'Τζίρος και FLASH', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 1, 'turnover'],
+    ['flash', 'FLASH', 'FLASH', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>', 1, 'flashonly'],
     ['products', 'Προϊόντα', 'Προϊόντα', '<path d="M10 2h4v3h-4z"/><path d="M9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>', 1, 'products'],
     ['deals', 'Συμφωνίες', 'Συμφωνίες', '<path d="M3 12l4-4 4 3 3-3 7 6"/><path d="M7 8 3 12l5 5 2-2"/><path d="M21 14l-6 5-3-2"/><path d="M12 17l-2-2"/>', 1, 'deals'],
     ['card', 'Κάρτα', 'Η κάρτα μου (QR)', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', 2],
@@ -409,8 +420,8 @@
        η πιο πρόσφατη σελίδα της στοίβας που είναι στην μπάρα (π.χ. καρτέλα από το Πελατολόγιο → «Πελάτες»). */
     update() {
       /* πατημένη: η πιο πρόσφατη σελίδα της στοίβας ανάμεσα στα κουμπιά που φαίνονται (κάτω μπάρα: 6· πλαϊνή: όλα)· το ανοιχτό
-         πρόγραμμα (planview) ανήκει στο «Πρόγραμμα» */
-      const T = PL.WIDE.matches ? rail() : phone(), sec = [...stack].reverse().map((e) => (e.id === 'planview' ? 'plan' : e.id)).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
+         πρόγραμμα (planview) ανήκει στο «Πρόγραμμα», το FLASH στον «Τζίρο» */
+      const T = PL.WIDE.matches ? rail() : phone(), sec = [...stack].reverse().map((e) => (e.id === 'planview' ? 'plan' : e.id === 'flash' && PL.can('turnover') ? 'charts' : e.id)).find((id) => T.some((t) => t[0] === id)) || 'home', nav = $('#nav');
       /* τα κουμπιά φτιάχνονται μία φορά (όλα της πλαϊνής· όσα δεν είναι ενότητες, .nx, φαίνονται μόνο στην πλαϊνή, εκτός από το «Πρόγραμμα»)·
          σε κάθε αλλαγή σελίδας αλλάζει μόνο ποιο είναι πατημένο (και γλιστράει το πλαίσιο) */
       if (!nav.querySelector('.nb')) {
