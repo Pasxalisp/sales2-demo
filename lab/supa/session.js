@@ -388,10 +388,11 @@
   /* η εκδοχή ενός εγγράφου μου στη μνήμη· at: η ώρα της βάσης, αν είναι δική της εκδοχή. undefined = δεν υπάρχει γραμμή στη βάση */
   const setMine = (path, d, at) => {
     if (rpcOf(path)) { if (d === null || d === undefined) delete S.views[path]; else S.views[path] = d; }
-    else { const D = docsOf(me.uuid); if (d === undefined) delete D[path]; else D[path] = d; if (at) S.at[path] = at; else if (at === '') delete S.at[path]; }
+    else { const D = docsOf(me.uuid); if (d === undefined) delete D[path]; else { if (!(path in D)) born++; D[path] = d; } if (at) S.at[path] = at; else if (at === '') delete S.at[path]; }
     if (touched) touched.add(path); bump(me.uuid);
   };
-  let touched = null;   // όσο τρέχει ένας συγχρονισμός: ποια έγγραφά μου άλλαξαν στο μεταξύ (η απάντησή του γι' αυτά είναι παλιά)
+  /* όσο τρέχει ένας συγχρονισμός: ποια έγγραφά μου άλλαξαν στο μεταξύ (η απάντησή του γι' αυτά είναι παλιά) και πόσα καινούργια μπήκαν */
+  let touched = null, born = 0;
 
   /* μήνυμα στον χρήστη (όταν η εφαρμογή έχει ξεκινήσει) */
   const say = (t) => { if (PL.dlg && PL.dlg.toast) PL.dlg.toast(t); };
@@ -453,7 +454,7 @@
       const w = job.rev === undefined ? { clash: true } : await write(path, job.data, job.rev);
       if (w.error) return stop(w.error, job);
       if (w.at) {
-        S.at[path] = w.at; if (touched) touched.add(path); saveSoon(); out.sent = true;
+        S.at[path] = w.at; if (touched) touched.add(path); if (job.rev === '') born++; saveSoon(); out.sent = true;
         const now = OUT[path]; if (now === job) { delete OUT[path]; saveOut(path); return out; }
         if (now) { now.base = copy(job.data); now.rev = w.at; now.tried = []; saveOut(path); }   // άλλαξε ξανά όσο ταξίδευε: η νεότερη πατά πάνω σε αυτήν
         continue;
@@ -606,7 +607,7 @@
     const first = !S.since && !total();
     const mineOnly = !S.team || !others();   // πριν φορτωθούν οι πωλητές, ή αν δεν βλέπω άλλους: η βάση μετρά και φέρνει μόνο τα δικά μου
     const scope = (q) => (mineOnly ? q.eq('uid', me.uuid) : q);
-    touched = new Set();
+    touched = new Set(); born = 0;
     const [prof, teams, rperms, views, shared, nShared, docs, nDocs, now] = await Promise.all([
       rows('profiles', '*', (q) => q.order('demo_id')),
       rows('teams', 'id,name', (q) => q.order('id')),
@@ -644,18 +645,17 @@
     };
     if (mineOnly) Object.keys(S.docs).forEach((x) => { if (x !== me.uuid) { delete S.docs[x]; bump(x); } });   // δεν βλέπω πια άλλους: φεύγουν και από τη συσκευή
     docs.forEach(take); S.since = newest(latest(docs, S.since), now);
-    /* ο αριθμός δεν συμφωνεί με τη βάση (κάτι σβήστηκε εντελώς, νέος πωλητής στην ομάδα…): ξαναέρχονται όλα. Αν όμως γράφτηκε κάτι από εδώ όσο
-       ρωτούσαμε, η απάντηση είναι απλώς παλιά: ξαναρωτάμε. */
-    const mine0 = S.docs[me.uuid] || {}, unsent = Object.keys(OUT).filter((p) => OUT[p].rev === '' && p in mine0).length;
-    if (!first && (mineOnly ? Object.keys(mine0).length : total()) - unsent !== nDocs) {
-      if (touched.size) again = true;
-      else {
-        const all = await rows('docs', 'uid,path,data,updated_at', (q) => scope(q).order('uid').order('path')), there = new Set(all.filter((r) => r.uid === me.uuid).map((r) => r.path));
-        S.docs = { [me.uuid]: S.docs[me.uuid] || {} };
-        const D = docsOf(me.uuid); Object.keys(D).forEach((p) => { if (!there.has(p) && !OUT[p] && !touched.has(p)) { delete D[p]; delete S.at[p]; bump(me.uuid); mineChanged.add(p); } });
-        all.forEach(take);
-      }
+    /* Ο αριθμός συμφωνεί με τη βάση; (όσα δικά μου δεν έχουν σταλεί ή μπήκαν όσο ρωτούσαμε μπορεί να μην τα μέτρησε ακόμα). Αν όχι, ίσως κάποιος έγραψε
+       ανάμεσα στις δύο ερωτήσεις: ξαναρωτάμε σε λίγο. Ίδια διαφορά και τη δεύτερη φορά: κάτι σβήστηκε εντελώς ή μπήκε νέος πωλητής, και ξαναέρχονται όλα. */
+    const mine0 = S.docs[me.uuid] || {}, have = mineOnly ? Object.keys(mine0).length : total(), open = born + Object.keys(OUT).filter((p) => OUT[p].rev === '' && p in mine0).length;
+    const gap = first || (nDocs >= have - open && nDocs <= have) ? 0 : nDocs - have;
+    if (gap && gap === lastGap) {
+      const all = await rows('docs', 'uid,path,data,updated_at', (q) => scope(q).order('uid').order('path')), there = new Set(all.filter((r) => r.uid === me.uuid).map((r) => r.path));
+      S.docs = { [me.uuid]: S.docs[me.uuid] || {} };
+      const D = docsOf(me.uuid); Object.keys(D).forEach((p) => { if (!there.has(p) && !OUT[p] && !touched.has(p)) { delete D[p]; delete S.at[p]; bump(me.uuid); mineChanged.add(p); } });
+      all.forEach(take);
     }
+    lastGap = gap === lastGap ? 0 : gap; if (lastGap) setTimeout(sync, 3000);
     touched = null;
     if (!first) mineChanged.forEach(tell);
     if (!S.team && !others()) S.team = true;
@@ -673,7 +673,7 @@
 
   /* ένας συγχρονισμός τη φορά· όποιος ζητηθεί στο μεταξύ γίνεται αμέσως μετά. live: μόνο αφού η βάση επιβεβαιώσει τη συνεδρία.
      Αν δεν έφυγαν όλες οι αλλαγές μου, ό,τι άλλαξε αλλού έρχεται ούτως ή άλλως, και ξαναδοκιμάζουν μόνες τους. */
-  let live = false, syncing = null, again = false, lastSync = 0, retryT = 0, fails = 0;
+  let live = false, syncing = null, again = false, lastSync = 0, retryT = 0, fails = 0, lastGap = 0;   // lastGap: πόσα έγγραφα διέφεραν από τη βάση στον προηγούμενο συγχρονισμό
   const STUCK = 'Ο server δεν απαντά κανονικά. Οι αλλαγές σου είναι φυλαγμένες στη συσκευή και στέλνονται μόνες τους μόλις γίνει.';
   function sync() {
     if (!live) return Promise.resolve();
