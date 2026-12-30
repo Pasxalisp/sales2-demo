@@ -76,7 +76,7 @@
         '<div class="chips lmf" id="lmf"></div><div class="lmw"><div id="lmap"><p class="mu" style="padding:16px">Φορτώνω τον χάρτη…</p></div><div class="lmside" id="lmside"></div></div><div class="lmleg" id="lmleg"></div>';
       const $ = (s) => el.querySelector(s);
       COLS.forEach((c) => S.use(c));
-      let map = null, layer = null, here = null, alive = true;
+      let map = null, layer = null, here = null, alive = true, zooming = false;
       $('#lmleg').innerHTML = KINDS.map((k) => `<span><i style="background:${k[2]}"></i>${k[1]}</span>`).join('') + '<span><i class="lmx"></i>θέση κατά προσέγγιση</span>';
 
       /* όσοι «Έκλεισε» δεν υπάρχουν στον χάρτη· όσοι «Δεν ενδιαφέρεται» φαίνονται με δικό τους χρώμα */
@@ -142,6 +142,7 @@
         if (!alive) return;
         $('#lmap').innerHTML = '';
         map = L.map($('#lmap'), { zoomControl: true, attributionControl: true }).setView([40.9, 24.3], 7);
+        map.on('zoomstart', () => { zooming = true; }).on('zoomend', () => { zooming = false; });
         /* δρόμοι: OpenStreetMap (χωρίς κλειδί)· αν δεν φορτώνουν, Esri (επίσης χωρίς κλειδί) */
         let bad = 0;
         const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
@@ -165,7 +166,8 @@
             () => { $('#lmside').innerHTML = '<p class="mu">Δεν δόθηκε η τοποθεσία. Επίτρεψέ την στις ρυθμίσεις του browser για αυτή τη σελίδα.</p>'; }, { enableHighAccuracy: true, timeout: 15000 });
         }
       });
-      return () => { alive = false; offs.forEach((f) => f()); ro.disconnect(); if (map) map.remove(); };
+      /* ο χάρτης σβήνει αφού τελειώσει η κίνηση του ζουμ (αλλιώς η βιβλιοθήκη ψάχνει κάτι που δεν υπάρχει πια) */
+      return () => { alive = false; offs.forEach((f) => f()); ro.disconnect(); const m = map; map = null; if (m) { if (zooming) m.once('zoomend', () => m.remove()); else m.remove(); } };
     },
   });
 
