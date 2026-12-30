@@ -114,9 +114,6 @@ button.tmrow.off { opacity: .55; }
 .tmrb > b { display: block; font-size: calc(16 * var(--u)); }
 .tmchev { color: var(--mu); font-size: calc(24 * var(--u)); line-height: 1; flex: none; }
 .tmteamh { display: flex; align-items: center; gap: 12px; }
-.tmrl { padding: 7px 0; border-bottom: 1px solid var(--bd); display: flex; flex-direction: column; gap: 2px; }
-.tmrl:last-child { border-bottom: 0; }
-.tmrl span { color: var(--mu); font-size: calc(14 * var(--u)); }
 
 /* ---- κατάσταση: «Χρειάζεται προσοχή», πωλητές με χρώμα (πράσινο / κίτρινο / κόκκινο) ---- */
 .tmalert { background: color-mix(in srgb, var(--rd) 9%, var(--card)); border-color: color-mix(in srgb, var(--rd) 35%, var(--bd)); }

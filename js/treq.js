@@ -145,7 +145,7 @@
   /* Μία φορά στην εκκίνηση και σε κάθε αλλαγή: σήμα στη μπάρα και μήνυμα για ό,τι άλλαξε ο άλλος (μόνο όσα θέλει στις Ρυθμίσεις) */
   let told = '';
   function watch() {
-    if (!PL.treq.on()) return;
+    if (!PL.treq.on() || window.PL_ADMINAPP) return;   // στη Διαχείριση δεν ανοίγουν αιτήματα: χωρίς σήμα και μήνυμα
     S.use('settings'); S.use('treqstat'); S.use('treq').then(() => {
       const tell = () => {
         PL.treq.badge();

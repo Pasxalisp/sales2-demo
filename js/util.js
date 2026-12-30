@@ -20,5 +20,7 @@
   const canon = (x) => JSON.stringify(x === undefined ? null : x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, z) => { o[z] = v[z]; return o; }, {}) : v));
   /* Λέξη που δεν χωράει στο κουμπί της: μικραίνει ως το 75%· αν ούτε έτσι χωρέσει, την κόβει το css με «…». */
   const fit = (el) => { const st = el.style; st.cssText = 'width:max-content;max-width:none'; const t = el.getBoundingClientRect().width; st.cssText = ''; const w = el.getBoundingClientRect().width; if (w && t > w) st.fontSize = Math.max(75, Math.floor(100 * w / t)) + '%'; };
-  PL.u = { esc, money, eur, iso, today, addDays, fd, MONTHS, MONTHS_OF, many, custs, canon, nn, pad, fit };
+  /* βαριά αναζήτηση όσο γράφεις: τρέχει μία φορά, μόλις σταματήσεις για λίγο (ms) */
+  const calm = (f, ms) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(f, ms || 160); }; };
+  PL.u = { esc, money, eur, iso, today, addDays, fd, MONTHS, MONTHS_OF, many, custs, canon, nn, pad, fit, calm };
 })();

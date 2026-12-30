@@ -32,7 +32,7 @@
       el.addEventListener('click', (ev) => { const r = ev.target.closest('[data-xid]'); if (r) PL.nav.push('visit', { id: r.dataset.xid }); });
       return () => offs.forEach((f) => f());
     },
-    nova: () => PL.menu('Εκτός προγράμματος', [{ e: '🆕', label: 'Νέο κομμωτήριο', d: '', fn: () => PL.dictation.open('Νέο κομμωτήριο ' + (trips().base || '') + ': ') }]),
+    nova: () => PL.menu('Εκτός προγράμματος', [{ e: '🆕', label: 'Νέο κομμωτήριο', d: '', fn: () => (PL.can('dictate') ? PL.dictation.open('Νέο κομμωτήριο ' + (trips().base || '') + ': ') : PL.nav.push('newcust', { city: trips().base || '' })) }]),
     render(el) {
       el.id = 'xvsh';
       el.innerHTML = `<h2 style="color:#b5651d;margin:4px 0 6px">🚶 Επισκέψεις εκτός προγράμματος</h2><div id="xvtop"></div>
@@ -94,7 +94,7 @@
       };
       start();
       const offs = ['settings', 'clients', 'prospects', 'plans', 'visits', 'sos', 'balances', 'deals'].map((c) => S.on(c, () => { if (!asking && !apEdit) render(); }));
-      $('#xvq').addEventListener('input', (e) => { XV.q = e.target.value; render(); });
+      const soon = u.calm(render); $('#xvq').addEventListener('input', (e) => { XV.q = e.target.value; soon(); });
       el.addEventListener('click', async (e) => {
         const t = e.target; let b;
         if ((b = t.closest('[data-xvc]'))) { XV.city = b.dataset.xvc; XV.area = ''; XV.zip = ''; render(); return; }

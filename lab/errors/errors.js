@@ -32,7 +32,7 @@
         if (err) { el.innerHTML = head + `<p class="warn">${esc(err)}</p><button id="erretry">Ξαναδοκίμασε</button>`; return; }
         if (!L) { el.innerHTML = head + '<p class="mu">Φορτώνω…</p>'; return; }
         const w7 = L.filter((r) => Date.now() - new Date(r.at) < 7 * DAY), G = groups(L);
-        const kpi = `<div class="uskpi"><div><span>Τελευταίες 7 μέρες</span><b>${w7.length}</b><small>σε ${new Set(w7.map((r) => r.uid)).size} χρήστες</small></div>` +
+        const kpi = `<div class="uskpi"><div><span>Τελευταίες 7 μέρες</span><b>${w7.length}</b><small>σε ${PL.u.many(new Set(w7.map((r) => r.uid)).size, 'χρήστη', 'χρήστες')}</small></div>` +
           `<div><span>Διαφορετικά σφάλματα</span><b>${G.length}</b><small>συνολικά ${L.length}</small></div>` +
           `<div><span>Τελευταίο</span><b>${L.length ? esc(ago(L[0].at)) : '—'}</b><small>${L.length ? esc(L[0].who) : ''}</small></div></div>`;
         if (!L.length) { el.innerHTML = head + '<p class="errok">👍 Κανένα σφάλμα. Η εφαρμογή δουλεύει χωρίς προβλήματα σε όλες τις συσκευές.</p>'; return; }

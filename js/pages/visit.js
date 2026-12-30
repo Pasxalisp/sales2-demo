@@ -11,14 +11,14 @@
 
   PL.register('visit', {
     title: 'Επίσκεψη',
-    nova: (p) => PL.menu('Επίσκεψη', [{ e: '🎙', label: 'Υπαγόρευση', d: 'πες τι έγινε στον πελάτη', fn: () => { const c = M.byId(p.id); if (c) PL.dictation.open('Στον πελάτη ' + c.name + ' (' + c.city + '): '); } }]),
+    nova: (p) => (!PL.can('dictate') ? null : PL.menu('Επίσκεψη', [{ e: '🎙', label: 'Υπαγόρευση', d: 'πες τι έγινε στον πελάτη', fn: () => { const c = M.byId(p.id); if (c) PL.dictation.open('Στον πελάτη ' + c.name + ' (' + c.city + '): '); } }])),
     render(el, params) {
       const { pid, id } = params, free = !pid;
       COLS.forEach((c) => S.use(c));
       el.innerHTML = '<div id="vstop"></div><div class="shbox"><h3>Τι έγινε σήμερα</h3><div class="shrow" id="vpr" style="margin:0">' +
         PRODUCTS.map((x) => `<button class="chip" data-vp="${esc(x)}">${esc(x)}</button>`).join('') +
         '</div><input id="vp" type="text" placeholder="Προϊόντα που συζητήθηκαν" style="margin-top:8px"><textarea id="vt" placeholder="Τι συζητήσατε…"></textarea><input id="vo" type="text" placeholder="Να πω την επόμενη φορά…">' +
-        `<div class="shrow"><button class="pri" id="vsave" style="flex:1">Αποθήκευση και ✓ ${free ? 'Επίσκεψη' : 'Έγινε'}</button><button id="vdict">🎙 Υπαγόρευση</button></div><div class="mu" id="vmsg"></div></div><div id="vbot"></div>`;
+        `<div class="shrow"><button class="pri" id="vsave" style="flex:1">Αποθήκευση και ✓ ${free ? 'Επίσκεψη' : 'Έγινε'}</button>${PL.can('dictate') ? '<button id="vdict">🎙 Υπαγόρευση</button>' : ''}</div><div class="mu" id="vmsg"></div></div><div id="vbot"></div>`;
       const $ = (s) => el.querySelector(s);
       const base = () => (S.get('settings', 'trips') || {}).base;
       const plan = () => (free ? null : S.get('plans', pid));

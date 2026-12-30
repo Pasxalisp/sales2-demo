@@ -61,7 +61,7 @@
         if (!S.loaded('items')) { box.innerHTML = '<p class="mu">Φορτώνω…</p>'; return; }
         if (!r) { box.innerHTML = '<p class="mu">Γράψε ένα προϊόν. Καταλαβαίνω και τα παρατσούκλια: βαφή, ρεφλέ, ντεκαπάζ, οξυζενέ, πλεξ, λουτήρα.</p>'; $('#wbn').textContent = ''; return; }
         const N = Object.keys(r.names).sort((a, b) => r.names[b] - r.names[a]), tq = r.rows.reduce((s, x) => s + x.qc, 0), tp = r.rows.reduce((s, x) => s + x.qp, 0);
-        box.innerHTML = `<div class="sum"><b>${r.rows.length}</b> πελάτες${st.sel.size ? ' σε ' + esc([...st.sel].join(', ')) : ''} · φέτος <b>${tq}</b> τεμ. · πέρσι ${tp} τεμ.</div>` +
+        box.innerHTML = `<div class="sum"><b>${r.rows.length}</b> ${r.rows.length === 1 ? 'πελάτης' : 'πελάτες'}${st.sel.size ? ' σε ' + esc([...st.sel].join(', ')) : ''} · φέτος <b>${tq}</b> τεμ. · πέρσι ${tp} τεμ.</div>` +
           (N.length ? `<div class="it">Είδη που ταιριάζουν: ${N.slice(0, 8).map(esc).join(' · ')}${N.length > 8 ? ' · +' + (N.length - 8) + ' ακόμα' : ''}</div>` : '') +
           (r.rows.length ? r.rows.slice(0, 200).map((x) => { const stp = x.qp && !x.qc;
             return `<div class="wr" data-open="${esc(x.c.i)}"><div><div class="n">${esc(x.c.name)}</div><div class="c">${esc(x.c.city)}${x.c.area ? ' · ' + esc(x.c.area) : ''} · ${esc(x.c.code || '')}</div></div><div class="q">φέτος <b>${x.qc}</b><br>πέρσι ${x.qp}${x.tc ? '<br>' + u.money(Math.round(x.tc * 100) / 100) : ''}</div>${!PL.WIDE.matches && (x.its.length > 1 || N.length > 1) ? `<div class="d">${x.its.map((i) => esc(i.n) + ' (' + (+i.qc || 0) + '/' + (+i.qp || 0) + ')').join(' · ')}</div>` : ''}${stp ? '<div class="d stop">⚠️ Πέρσι το έπαιρνε, φέτος όχι</div>' : ''}</div>`; }).join('') : '<p class="mu">Κανένας πελάτης δεν το πήρε φέτος ή πέρσι στις περιοχές αυτές.</p>');
@@ -69,7 +69,8 @@
       };
       renderC(); render();
       const offs = ['items', 'clients'].map((c) => S.on(c, () => { renderC(); render(); }));
-      el.addEventListener('input', (e) => { if (e.target.id === 'wbq') { st.q = e.target.value; render(); } else if (e.target.id === 'wbcq') renderC(); });
+      const soon = u.calm(render);   // ψάχνει σε όλα τα είδη όλων των πελατών: όταν σταματήσει το γράψιμο, όχι σε κάθε γράμμα
+      el.addEventListener('input', (e) => { if (e.target.id === 'wbq') { st.q = e.target.value; soon(); } else if (e.target.id === 'wbcq') renderC(); });
       el.addEventListener('change', (e) => { if (e.target.id === 'wbs') { st.sort = e.target.value; render(); } });
       el.addEventListener('click', (e) => {
         const t = e.target, b = t.closest('[data-c]'), o = t.closest('[data-open]');

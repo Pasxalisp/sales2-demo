@@ -62,7 +62,7 @@ ${st.p === String(cur) && gap > 0 ? `<div class="flwarn${gap > x.pend ? '' : ' o
         } else h += `<p class="mu">Δεν υπάρχουν ακόμα στοιχεία για αυτόν τον μήνα. Έρχονται με την επόμενη ενημέρωση από το orders.</p>`;
         /* μήνας προς μήνα: πωλήσεις (μπάρα) και στόχος (γραμμή)· πάτημα = αυτός ο μήνας */
         h += `<div class="flmon">${MS.map((z) => `<button class="flm${st.p === String(z.m) ? ' on' : ''}${z.m > cur ? ' fut' : ''}" data-flp="${z.m}" aria-pressed="${st.p === String(z.m)}" aria-label="${u.MONTHS[z.m - 1]}"><span class="flc"><i class="${z.t > 0 && z.s >= z.t ? 'ok' : ''}" style="height:${z.s / mx * 100}%"></i><b style="bottom:${z.t / mx * 100}%"></b></span><span class="fll">${MN[z.m - 1]}</span></button>`).join('')}</div>
-<div class="flmf"><span class="mu">Στόχος σε <b>${past.filter((z) => z.s >= z.t).length}</b> από ${past.length} μήνες</span><button class="chip${Y ? ' on' : ''}" data-flp="${Y ? cur : 'Y'}" aria-pressed="${Y}">Όλο το ${F.y}</button></div></div>`;
+<div class="flmf"><span class="mu">Στόχος σε <b>${past.filter((z) => z.s >= z.t).length}</b> από ${u.many(past.length, 'μήνα', 'μήνες')}</span><button class="chip${Y ? ' on' : ''}" data-flp="${Y ? cur : 'Y'}" aria-pressed="${Y}">Όλο το ${F.y}</button></div></div>`;
         if (x) { const gap = x.target - x.sales;
           h += `<div class="fl2"><div class="gcard"><div class="flgrid">
 ${cell(IC.goal, gap > 0 ? 'Λείπουν για το 100%' : 'Πάνω από τον στόχο', money(Math.abs(gap)), gap > 0 ? 'dn' : 'up')}

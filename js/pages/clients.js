@@ -31,10 +31,9 @@
   PL.register('clients', {
     title: 'Πελατολόγιο',
     split: ['client'],   /* σε οριζόντια οθόνη: η καρτέλα ανοίγει δεξιά (core.js) */
-    nova: () => (!PL.can('dictate') ? null : PL.menu('Πελατολόγιο', [
-      { e: '👤', label: 'Νέος πελάτης', d: 'κομμωτήριο που δεν υπάρχει στη λίστα', fn: () => PL.dictation.open('Νέος πελάτης: ') },
-      { e: '📝', label: 'Νέα σημείωση σε πελάτη', d: 'πες τι συζητήσατε, μπαίνει στην καρτέλα', fn: () => PL.dictation.open('Στον πελάτη ') },
-    ])),
+    nova: () => (!PL.can('newcust') ? null : PL.menu('Πελατολόγιο', [
+      { e: '👤', label: 'Νέος πελάτης', d: 'κομμωτήριο που δεν υπάρχει στη λίστα', fn: () => (PL.can('dictate') ? PL.dictation.open('Νέος πελάτης: ') : PL.nav.push('newcust', { city: st.city })) },
+    ].concat(PL.can('dictate') ? [{ e: '📝', label: 'Νέα σημείωση σε πελάτη', d: 'πες τι συζητήσατε, μπαίνει στην καρτέλα', fn: () => PL.dictation.open('Στον πελάτη ') }] : []))),
     render(el) {
       el.innerHTML = HEAD;
       const $ = (s) => el.querySelector(s);

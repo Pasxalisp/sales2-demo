@@ -172,6 +172,12 @@ button {
 .pvx button {
   --tapx: 4px;
 }
+/* το τετραγωνάκι μέσα σε ετικέτα μένει πάνω από την περιοχή της */
+.fsauto input,
+.tmck input {
+  position: relative;
+  z-index: 1;
+}
 a.btn {
   display: inline-block;
   text-decoration: none;
@@ -1779,7 +1785,7 @@ main {
 #ntoast {
   position: fixed;
   left: 50%;
-  bottom: calc(86px + var(--navb));
+  bottom: calc(86px + var(--navb));   /* πάνω από την κάτω μπάρα και από τα κουμπιά που μένουν στο κάτω άκρο (.rpbar, .smbar) */
   transform: translateX(-50%);
   z-index: 60;
   background: var(--tx);
@@ -2187,6 +2193,10 @@ html.big .sha > :last-child:nth-child(odd) {
   }
   #ntoast {
     bottom: 24px;
+  }
+  /* σελίδα με κουμπί που μένει στο κάτω άκρο («Αποθήκευση αλλαγών», «Προσθήκη»): το μήνυμα από πάνω του */
+  body:has(.rpbar, .smbar) #ntoast {
+    bottom: 98px;
   }
   body:has(main.split) #fs {
     display: none;

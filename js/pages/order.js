@@ -6,7 +6,7 @@
    Ποτέ αποστολή στο orders. params: {id} υπάρχουσα · {cid} νέα για πελάτη · {} νέα (διαλέγεις πελάτη). */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, esc = u.esc, money = u.money, db = () => PL.adapter.db, O = () => PL.orders;
-  const VKEY = 'pl.orderView';
+  const VKEY = 'pl.orderView', NARROW = window.matchMedia('(max-width: 900px)');
   const getView = () => { try { return localStorage.getItem(VKEY) || 'win'; } catch (e) { return 'win'; } };   // αρχικά «Παράθυρο», μετά η τελευταία επιλογή
   const setView = (v) => { try { localStorage.setItem(VKEY, v); } catch (e) { /* τίποτα */ } };
   const N101 = [...Array(101).keys()];
@@ -21,7 +21,7 @@
   PL.register('order', {
     title: 'Παραγγελία',
     render(el, params) {
-      let id = params.id || null, cur = null, hdOpen = false, pkOpen = false, U = [], R = [], svT = null, dirty = false, busy = null, gone = false, saveErr = false, lastT = '';
+      let id = params.id || null, cur = null, hdOpen = false, U = [], R = [], svT = null, dirty = false, busy = null, gone = false, saveErr = false, lastT = '';
       ['orders', 'clients', 'prospects', 'ocat', 'items', 'balances', 'deals', 'brands'].forEach((c) => S.use(c));
       el.innerHTML = `<div class="odp">
         <div class="od-top"><h1 id="odt">Παραγγελία</h1><span id="odst"></span><button class="od-s od-hib" id="odhi" hidden aria-expanded="false">${ICH}Ιστορικό</button><span class="od-sv" id="odsv"></span>
@@ -84,7 +84,7 @@
         $('#odpk').innerHTML = `<div class="od-pkx"><b>Επιλογή ειδών</b><span class="mu" id="odpks"></span><button class="pri" id="odx">✕ Πίσω στο καλάθι</button></div>
           <div class="od-pkh"><div><label for="odkc">Κατηγορία</label><select id="odkc">${opts(ks, K)}</select></div><div><label for="odky">Υποομάδα</label><select id="odky">${opts(ys, Y)}</select></div>
             <div><label for="odq">Αναζήτηση σε όλα τα είδη</label><input id="odq" class="od-srch" placeholder="π.χ. βαφή 7n, silklift" autocomplete="off"></div>
-            <label class="od-only"><input type="checkbox" id="odo">Μόνο όσα παίρνει</label>${PL.adapter.ai ? '<button class="od-s" id="odtk">🎙 Πες τα</button>' : ''}</div>
+            <label class="od-only"><input type="checkbox" id="odo">Μόνο όσα παίρνει</label>${PL.adapter.ai.available() ? '<button class="od-s" id="odtk">🎙 Πες τα</button>' : ''}</div>
           <div class="od-tk" id="odtp" hidden><textarea id="odtt" rows="3" placeholder="π.χ. βαφή 7N 3, 6N 2, ντεκαπάζ strong 1, οξυζενέ 6% λίτρο 2, και δώρο μια ποδιά"></textarea><button class="pri" id="odtg">✨ Πρόσθεσε στην παραγγελία</button><div class="mu f pre" id="odts"></div></div>
           <div class="od-tb"><table class="od-t"><thead><tr><th style="width:96px">Κωδικός</th><th>Περιγραφή</th><th class="num od-ig" style="width:58px">Στοκ</th><th class="num od-ig od-xc" style="width:58px">Δεσμ.</th><th class="num od-ig od-xc" style="width:58px">Αναμ.</th><th class="num od-ig od-xc" style="width:58px">Διαθ.</th><th class="num od-ig" style="width:96px" title="Τεμάχια του πελάτη: πέρσι (ίδια περίοδο) → φέτος">Πέρσι→Φέτος</th><th class="num od-ig" style="width:84px">Τιμή</th><th class="od-og od-og1" style="width:144px">Ποσότητα</th><th class="od-og" style="width:80px">Δώρα</th></tr></thead><tbody id="odki"></tbody></table></div>`;
         paintItems(); };
@@ -161,7 +161,8 @@
       const togHist = (open) => { $('#odhp').hidden = !open; paintHist(); };
 
       /* ---- προβολή ---- */
-      const setMode = (v) => { setView(v); page.classList.toggle('win', v === 'win'); pkOpen = false; page.classList.remove('pko'); $('#odvw').querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (cur) { paintItems(); paintCart(); } };
+      /* δύο στήλες χωράνε πάνω από 900 στιγμές (ίδιο όριο στο orders.css)· πιο στενά πάντα «Παράθυρο», χωρίς διακόπτη */
+      const setMode = () => { const v = NARROW.matches ? 'win' : getView(); $('#odvw').hidden = NARROW.matches; page.classList.toggle('win', v === 'win'); page.classList.remove('pko'); $('#odvw').querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (cur) { paintItems(); paintCart(); } };
       const paintAll = () => { $('#odt').textContent = id ? 'Παραγγελία' : 'Νέα παραγγελία'; $('#odst').innerHTML = id ? PL.orders.badge(cur) : ''; paintHist(); paintHead(); paintPkHead(); paintCart(); paintUR(); paintSv(); };
 
       const boot = () => {
@@ -170,7 +171,7 @@
           cur = Object.assign(O().blank(), n); cur.lines = (cur.lines || []).map((l) => Object.assign({ gf: 0, d: 0 }, l)); }
         else if (!cur) cur = O().blank(params.cid);
         paintAll(); };
-      setMode(getView()); boot();
+      setMode(); boot(); NARROW.addEventListener('change', setMode);
       Promise.all(['orders', 'ocat', 'clients', 'items', 'balances'].map((c) => S.use(c))).then(() => { boot(); });
       const offs = [S.on('ocat', () => cur && paintPkHead()), S.on('orders', () => id && boot()), S.on('balances', () => cur && paintHead()), S.on('items', () => cur && paintItems())];
 
@@ -191,7 +192,7 @@
         const t = e.target.closest('button'); if (!t || !cur) { if (e.target.id === 'oddlg') closeD(); return; }
         try {
           if (t.dataset.x != null) closeD();
-          else if (t.dataset.v) setMode(t.dataset.v);
+          else if (t.dataset.v) { setView(t.dataset.v); setMode(); }
           else if (t.dataset.p) setQ(t.dataset.p, ((line(t.dataset.p) || {}).q || 0) + 1);
           else if (t.dataset.m) setQ(t.dataset.m, Math.max(0, ((line(t.dataset.m) || {}).q || 0) - 1));
           else if (t.dataset.cp) setQ(t.dataset.cp, ((line(t.dataset.cp) || {}).q || 0) + 1);
@@ -202,8 +203,8 @@
           else if (t.id === 'odhb') { hdOpen = !hdOpen; paintHead(); }
           else if (t.id === 'odcx') { cur.cid = ''; paintAll(); }
           else if (t.id === 'odsave') { if (!cur.cid || !O().apprOk(cur)) return; t.disabled = true; id = await O().create(cur); const d = S.get('orders', id); cur.ts = d.ts; cur.log = d.log; lastT = hms(); paintAll(); }
-          else if (t.id === 'odadd') { pkOpen = true; page.classList.add('pko'); paintItems(); }
-          else if (t.id === 'odx') { pkOpen = false; page.classList.remove('pko'); }
+          else if (t.id === 'odadd') { page.classList.add('pko'); paintItems(); }
+          else if (t.id === 'odx') page.classList.remove('pko');
           else if (t.id === 'odad') { const v = parseInt(el.querySelector('select[data-ad]').value, 10) || 0; snap(); cur.lines.forEach((l) => { if (+l.p) l.d = v; }); changed(); }
           else if (t.id === 'odrep') { const c = M.byId(cur.cid), last = Object.entries(S.all('orders')).filter(([k, o]) => o.cid === c.i && k !== id && (o.lines || []).length).sort((a, b) => String(b[1].date).localeCompare(String(a[1].date)))[0];
             snap(); last[1].lines.forEach((x) => { const m = line(x.c); if (m) { m.q += +x.q || 0; m.gf = (+m.gf || 0) + (+x.gf || 0); } else cur.lines.push(Object.assign({ gf: 0, d: 0 }, x)); }); changed(); }
@@ -224,7 +225,7 @@
         } catch (err) { const s = $('#odts'); if (s) s.textContent = 'Δεν έγινε: ' + ((err && err.message) || 'σφάλμα'); const g = $('#odtg'); if (g) g.disabled = false; const sv = $('#odsave'); if (sv) sv.disabled = false; }
       });
       const onKey = (e) => { if (e.key === 'Escape' && !$('#odhp').hidden) togHist(false); }; document.addEventListener('keydown', onKey);
-      return () => { if (dirty && !gone) flush(); offs.forEach((f) => f()); document.removeEventListener('keydown', onKey); };
+      return () => { if (dirty && !gone) flush(); offs.forEach((f) => f()); NARROW.removeEventListener('change', setMode); document.removeEventListener('keydown', onKey); };
     },
   });
 })();

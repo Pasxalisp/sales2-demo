@@ -245,13 +245,11 @@
             if (!name) { st.textContent = 'Γράψε όνομα.'; return; }
             t.disabled = true;
             const prg = (pc, msg) => { st.innerHTML = `<div class="pbw"><div class="pbt"><span>${msg}</span><span>${pc}%</span></div><div class="pbar"><i style="width:${pc}%"></i></div></div>`; };
-            prg(10, 'Αποθηκεύω το κομμωτήριο…');
+            prg(10, 'Αποθηκεύω το κομμωτήριο…'); const note = $('#pnt').value.trim();
             try {
-              const id = await PL.drafts.saving(el, E.newProspect({ name, city: canon($('#pnc').value || ''), addr: $('#pna').value.trim(), phone: $('#pnp').value.trim() }), 'pnn pnc pna pnp pnt pnh'), c = M.byId(id);
-              prg(45, 'Αποθηκεύω τη σημείωση…'); const note = $('#pnt').value.trim();
-              if (note) { try { await PL.notes.update(id, (d) => { d.code = d.code || 'ΝΕΟΣ'; d.entries.unshift({ d: u.today(), products: '', text: note, todo: '', next: '' }); }); } catch (e) { /* τίποτα */ } }
+              const id = await PL.drafts.saving(el, E.newProspect({ name, city: canon($('#pnc').value || ''), addr: $('#pna').value.trim(), phone: $('#pnp').value.trim(), note }), 'pnn pnc pna pnp pnt pnh');
               const stp = { id, why: 'Νέο κομμωτήριο' + (note ? ': ' + note : ''), say: [], done: false, added: true }, ht = $('#pnh').value; if (ht) { stp.appt = ht; stp.apptD = cur.created || u.today(); }
-              E.insertStop(cur, stp); void c;
+              E.insertStop(cur, stp);
               prg(75, 'Ενημερώνω το πρόγραμμα…'); await savePlan(); await E.setManual(id); prg(100, 'Έτοιμο'); await new Promise((r) => setTimeout(r, 350));
               st.innerHTML = ''; $('#plnew').hidden = true; renderPlan();
             } catch (e) { st.textContent = 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'; }

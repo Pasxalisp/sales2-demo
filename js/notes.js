@@ -40,7 +40,6 @@
     remove: (id, entry) => update(id, (d) => { const k = d.entries.findIndex((e) => same(e, entry)); if (k >= 0) d.entries.splice(k, 1); }),
     /* αλλάζει πεδία σε συγκεκριμένες καταγραφές (π.χ. ✓ Έγινε) */
     mark: (id, entries, patch) => update(id, (d) => { d.entries = d.entries.map((e) => (entries.some((x) => same(e, x)) ? Object.assign({}, e, patch) : e)); }),
-    setWorks: (id, works) => update(id, (d) => { d.works = works.slice(); }),
     /* «Σχόλια» μετά από επίσκεψη (Πρόγραμμα, Εκτός προγράμματος): αναδυόμενο με το πληκτρολόγιο ανοιχτό, μπαίνει ως καταγραφή
        στην καρτέλα. Αντί για την ερώτηση «Υπαγόρευση;» (Πασχάλης 29/11). Καλείται μέσα στο πάτημα.
        true = γράφτηκε, false = «Χωρίς σχόλια», null = ✕ (το τικ πατήθηκε κατά λάθος: ο καλών το βγάζει). */

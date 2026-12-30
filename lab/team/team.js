@@ -165,7 +165,7 @@
     const fl = (list.find(({ f }) => f.fl) || { f: {} }).f.fl, p = pct(t.sales, t.target), left = t.target - t.sales;
     return `<section class="tmcard tmsum">${donut(p, 96)}<div class="tmsumb"><div class="tmhero">${m0(t.sales)}</div>` +
       `<div class="mu">από ${m0(t.target)} στόχο${fl ? ' ' + esc(fl.month) : ''} · ${left > 0 ? 'λείπουν ' + m0(left) : 'πάνω από τον στόχο'}</div>` +
-      `<div class="tmmini"><span>Goldwell <b class="${yoyCls(t.ga, t.gb)}">${yoyTxt(t.ga, t.gb)}</b></span><span>${t.v30} επισκ. / 30 ημ.</span><span class="${t.due ? 'dn' : ''}">${t.due} εκκρεμότητες</span></div></div></section>`;
+      `<div class="tmmini"><span>Goldwell <b class="${yoyCls(t.ga, t.gb)}">${yoyTxt(t.ga, t.gb)}</b></span><span>${t.v30} επισκ. / 30 ημ.</span><span class="${t.due ? 'dn' : ''}">${u.many(t.due, 'εκκρεμότητα', 'εκκρεμότητες')}</span></div></div></section>`;
   }
   /* «Όλα τα νούμερα ανά πωλητή»: πίνακας με ένα νούμερο ανά στήλη */
   const nums = (list) => `<div class="tmheat tmnums"><table><thead><tr><th></th><th>FLASH</th><th>Goldwell</th><th>Επισκ. 30ημ.</th><th>Εκκρ.</th><th>Υπόλοιπα</th></tr></thead><tbody>` +

@@ -120,7 +120,7 @@
           say('<p class="mu" id="updpr">Γράφω…</p>');
           try {
             const r = await D().applyUpdate(upd, (d, t) => { const p = el.querySelector('#updpr'); if (p) p.textContent = 'Γράφω ' + d + ' / ' + t + '…'; });
-            if (!r.failed.length) { say(`<p style="margin-top:10px">✓ Έγινε: ${r.written} εγγραφές ενημερώθηκαν.</p>`); upd = null; }
+            if (!r.failed.length) { say(`<p style="margin-top:10px">✓ Έγινε: ${r.written === 1 ? '1 εγγραφή ενημερώθηκε' : r.written + ' εγγραφές ενημερώθηκαν'}.</p>`); upd = null; }
             else say(`<p class="mu" style="color:var(--rd);margin-top:10px">Γράφτηκαν ${r.written}, δεν γράφτηκαν ${r.failed.length}. Πάτα «Ξανά» (ό,τι γράφτηκε δεν διπλασιάζεται).</p><p><button class="pri" id="updre">Ξανά</button></p>`);
           } catch (er) { say(`<p class="mu" style="color:var(--rd)">Σφάλμα: ${esc((er && er.message) || String(er))}</p><p><button class="pri" id="updre">Ξανά</button></p>`); }
         };

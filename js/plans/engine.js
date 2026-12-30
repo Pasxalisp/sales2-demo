@@ -129,7 +129,9 @@
   /* Πόλη όπως γράφεται στο πελατολόγιο (ίδια με την παλιά: χωρίς τόνους, κεφαλαία, ή η υπάρχουσα γραφή). */
   const flat = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
   E.canonCity = (s) => { const t = flat(s), hit = M.clients().map((c) => c.city).find((c) => flat(c) === t); return hit || t; };
-  E.newProspect = async (x) => { const id = 'p' + Date.now(), doc = { name: x.name, city: x.city, addr: x.addr || '', phone: x.phone || '', created: u.today() }; await db().set('prospects/' + id, doc); return id; };
+  /* x.note: η πρώτη σημείωση, στην καρτέλα του (αν δεν γραφτεί, ο πελάτης μένει) */
+  E.newProspect = async (x) => { const id = 'p' + Date.now(), doc = { name: x.name, city: x.city, addr: x.addr || '', phone: x.phone || '', created: u.today() }; await db().set('prospects/' + id, doc);
+    if (x.note) { try { await PL.notes.update(id, (d) => { d.code = d.code || 'ΝΕΟΣ'; d.entries.unshift({ d: u.today(), products: '', text: x.note, todo: '', next: '' }); }); } catch (e) { PL.dlg.toast('Ο πελάτης μπήκε, η σημείωση δεν αποθηκεύτηκε'); } } return id; };
   /* Επισκέψεις εκτός προγράμματος: το πρόγραμμα της ημέρας 'free-ΗΜΕΡΟΜΗΝΙΑ' (ένα ανά μέρα). */
   E.freeId = () => 'free-' + u.today();
   E.openStop = (id) => { for (const [pid, p] of Object.entries(S.all('plans'))) { if (p.closed || p.mode === 'free') continue; const k = (p.stops || []).findIndex((s) => s.id === id); if (k >= 0) return [pid, p, k]; } return null; };

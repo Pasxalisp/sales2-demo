@@ -352,7 +352,8 @@
     campaigns: () => p1('cl'),                     // καμπάνιες στους πελάτες του (ενδιαφέρεται / την πήρε)
     campnew: () => p1('camp'),                     // νέα καμπάνια
     deals: () => p1('deal'),
-    dictate: () => p1('cl') && p1('nt'),
+    dictate: () => PL.adapter.ai.available() && p1('cl') && p1('nt'),   // μόνο όπου υπάρχει Claude (claude.ai)· αλλού οι ίδιες δουλειές γίνονται με φόρμες (newcust.js, taskedit.js)
+    newcust: () => p1('cl') && p1('nt'),
     notes: () => p1('nt'),
     techlist: () => p1('trs'),                     // «Χρειάζεται τεχνικό» και αιτήματα που στέλνει (αλλιώς: η λίστα του τεχνικού)
     semreg: () => p1('semr'),                      // δηλώσεις σε σεμινάρια
