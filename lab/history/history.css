@@ -15,3 +15,10 @@
 .hiso.dn { color: var(--rd); }
 .hisu { flex: none; margin: 0; padding: 3px 10px; font-size: calc(12.5 * var(--u)); border-radius: 99px; }
 .hisx { flex: none; font-size: calc(12 * var(--u)); color: var(--mu); }
+/* κινητό: το όνομα παίρνει όλο το πλάτος, είδος και «Αναίρεση» από κάτω */
+@media (max-width: 560px) {
+  .hisr { flex-wrap: wrap; row-gap: 6px; }
+  .hism { flex: 1 1 calc(100% - 60 * var(--u)); }
+  .hiso { margin-left: calc(44 * var(--u) + 10px); align-self: center; }
+  .hisu { margin-left: auto; }
+}
