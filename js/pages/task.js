@@ -29,7 +29,7 @@
       paint();
       const offs = COLS.map((c) => S.on(c, paint));
       /* η σημείωση (αν γράφτηκε) μπαίνει στην καρτέλα πριν το ✓ ή τη μετάθεση */
-      const saveNote = async () => { const x = PL.tasks.find(key), n = $('#tknote').value.trim(); if (x && x.c && n) { await PL.notes.add(x.c.i, { d: u.today(), products: '', text: n, todo: '', next: '' }); $('#tknote').value = ''; } };
+      const saveNote = async () => { const x = PL.tasks.find(key), n = $('#tknote').value.trim(); if (x && x.c && n) { await PL.drafts.saving(el, PL.notes.add(x.c.i, { d: u.today(), products: '', text: n, todo: '', next: '' }), 'tknote'); $('#tknote').value = ''; } };
       el.addEventListener('click', async (ev) => {
         const ed = ev.target.closest('[data-tkedit]'); if (ed) { PL.nav.push('taskedit', { id: ed.dataset.tkedit }); return; }
         const b = ev.target.closest('#tkdone,[data-tkm]'); if (!b) return;
@@ -38,7 +38,7 @@
           else if (b.dataset.tkm) {
             const d = b.dataset.tkm === 'd' ? $('#tkd').value : u.addDays(u.today(), +b.dataset.tkm);
             if (!d) { $('#tkmsg').textContent = 'Διάλεξε ημερομηνία.'; return; }
-            b.disabled = true; await saveNote(); await PL.tasks.move(key, d); D.toast('Μετατέθηκε για ' + u.fd(d)); PL.nav.back();
+            b.disabled = true; await saveNote(); await PL.drafts.saving(el, PL.tasks.move(key, d), 'tkd'); D.toast('Μετατέθηκε για ' + u.fd(d)); PL.nav.back();
           }
         } catch (x) { $('#tkmsg').textContent = 'Δεν αποθηκεύτηκε: ' + ((x && x.message) || x); b.disabled = false; }
       });

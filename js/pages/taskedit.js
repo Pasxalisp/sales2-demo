@@ -43,7 +43,7 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) { err('Διάλεξε μέρα.'); return; }
         $('#tesave').disabled = true; err('');
         try {
-          await PL.tasks.save(id, { t, cid, next, nt, w: $('#tewh').value.trim() });
+          await PL.drafts.saving(el, PL.tasks.save(id, { t, cid, next, nt, w: $('#tewh').value.trim() }));
           PL.tasks.select(next);
           D.toast('📌 ' + (id ? 'Αποθηκεύτηκε' : 'Νέα εκκρεμότητα') + ' · ' + u.fd(next) + (nt ? ' ' + nt : ''));
           PL.nav.back();

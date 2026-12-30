@@ -195,8 +195,8 @@
     const s = slot[k];
     if (s.top) s.top.disconnect();
     if (s.obs) s.obs.disconnect();
+    if (s.off) { try { s.off(); } catch (e) { console.error(e); } }   // πρώτα η σελίδα (η παραγγελία γράφει τότε ό,τι έμεινε), μετά τα μισογραμμένα
     if (s.dr) { try { s.dr.off(); } catch (e) { console.error(e); } }
-    if (s.off) { try { s.off(); } catch (e) { console.error(e); } }
     if (s.el) s.el.remove();
     slot[k] = { e: null, el: null, off: null, dr: null, obs: null };
   };
@@ -263,7 +263,7 @@
     on.forEach((x) => x.classList.add('sel'));
   }
   /* Κλείσιμο ή παρασκήνιο της εφαρμογής: φυλάγονται τα μισογραμμένα κείμενα των ανοιχτών σελίδων. */
-  const keepDrafts = () => ['L', 'R'].forEach((k) => { if (slot[k].dr) slot[k].dr.keep(); });
+  const keepDrafts = (closing) => ['L', 'R'].forEach((k) => { if (slot[k].dr) slot[k].dr.keep(closing); });
   /* Θέση στην εφαρμογή (Μ4): όταν η εφαρμογή κρύβεται φυλάγεται η στοίβα πλοήγησης· αν το iOS την κλείσει και ξανανοίξει μέσα σε
      RESUME_MS, επιστρέφει στην ίδια σελίδα και όχι στην Αρχική. Αν η εφαρμογή ξαναφανεί χωρίς να έχει κλείσει, το φυλαγμένο σβήνει.
      Σε οθόνη χωρίς στοίβα (π.χ. σελίδα εισόδου) σβήνει κι αυτό, ώστε μια νέα είσοδος να μη βρει παλιά θέση. */
@@ -283,7 +283,7 @@
     if (stack.length !== 1 || stack[0].id !== ROOT() || s.trail.some((e) => !pages[e.id])) return;   // στο μεταξύ πήγε αλλού ο χρήστης ή λείπει σελίδα: μένει η Αρχική
     stack.length = 0; s.trail.forEach((e) => stack.push({ id: e.id, params: e.params || {} })); show('');
   }
-  addEventListener('pagehide', () => { keepDrafts(); keepTrail(); });
+  addEventListener('pagehide', () => { keepDrafts(true); keepTrail(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { keepDrafts(); keepTrail(); } else dropTrail(); });
   /* how: 'push' (πιο μέσα), 'back' («Πίσω»), 'tab' (ενότητα της κάτω μπάρας, Αρχική), '' (σύρσιμο, στροφή οθόνης).
      Για τις κινήσεις: η σελίδα από δεξιά στο κινητό (js/slide.js) και η εμφάνιση της νέας σελίδας (js/enter.js). */

@@ -401,11 +401,11 @@
         try { if (tl) await O.saveUser(Object.assign({}, tl, { role: 'tech' })); } catch (e) { return err(e.message); }
         if (ACC && isNew) {   // με βάση: λογαριασμός στον server + προσωρινός κωδικός
           const b = ev.target; b.disabled = true; err('');
-          let r; try { r = await O.accounts.create(v); } catch (e) { b.disabled = false; return err(e.message); }
+          let r; try { r = await PL.drafts.saving(el, O.accounts.create(v)); } catch (e) { b.disabled = false; return err(e.message); }
           await PL.teamAcc.showTemp(v, r.temp);
           PL.dlg.toast('Ο χρήστης προστέθηκε'); PL.nav.back(); return;
         }
-        try { await O.saveUser(Object.assign({}, x, v)); } catch (e) { return err(e.message); }
+        try { await PL.drafts.saving(el, O.saveUser(Object.assign({}, x, v))); } catch (e) { return err(e.message); }
         PL.dlg.toast(isNew ? 'Ο χρήστης προστέθηκε' : 'Αποθηκεύτηκε');
         if (self) setTimeout(() => location.reload(), 900); else PL.nav.back();
       });
@@ -419,6 +419,8 @@
   const roleOf = (x) => (x.admin ? 'Διαχειριστής' : O.ROLES[x.role]) + (O.team(x.team) && !x.admin ? ' · ' + O.team(x.team).name : '');
   /* Έξοδος. Με βάση: από αυτή τη συσκευή ή από όλες (απόφαση 18/11, π.χ. αν χάθηκε το κινητό)· στο απλό demo: άλλος χρήστης */
   async function leave(everywhere) {
+    const n = O.unsent ? O.unsent() : 0;
+    if (n && !(await PL.dlg.confirm((n === 1 ? 'Μία αλλαγή σου δεν έχει σταλεί ακόμα. Μένει' : n + ' αλλαγές σου δεν έχουν σταλεί ακόμα. Μένουν') + ' σε αυτή τη συσκευή και στέλν' + (n === 1 ? 'εται' : 'ονται') + ' όταν ξαναμπείς από εδώ με σύνδεση. Να βγεις τώρα;', 'Ναι, έξοδος', 'Πίσω'))) return;
     const r = await O.logout(everywhere);
     if (r && r.error) PL.dlg.toast(r.error);
   }

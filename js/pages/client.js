@@ -248,7 +248,7 @@
             if (!p && !x && !o) { $('#svmsg').textContent = 'Γράψε κάτι πρώτα.'; return; }
             t.disabled = true;
             const entry = Object.assign({ d: u.today(), products: p, text: x, todo: o, next: n }, n && ntm ? { nt: ntm } : {});
-            await PL.notes.add(id, entry);
+            await PL.drafts.saving(el, PL.notes.add(id, entry), 'fp ft fo fn fnt');
             ['#fp', '#ft', '#fo', '#fn', '#fnt'].forEach((s) => { $(s).value = ''; }); paintForm();
             $('#svmsg').textContent = 'Αποθηκεύτηκε.'; t.disabled = false;
           }

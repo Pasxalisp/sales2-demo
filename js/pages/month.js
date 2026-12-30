@@ -25,7 +25,7 @@
         const sel = new Set(x.cities || []), cm = cityMap();
         return `<div class="ced" style="margin-top:8px">${SET.trips.map((t) => `<div class="trc" style="border-left-color:${t.color}"><b>${esc(t.name)}</b><br>${t.cities.filter((c) => cm[c]).map((c) => `<label><input type="checkbox" data-mocc="${esc(c)}" ${sel.has(c) ? 'checked' : ''}>${esc(c)} <span class="mu">(${MP.targets(c).length})</span></label>`).join('')}</div>`).join('')}
           <label style="margin-top:6px"><input type="checkbox" id="mooff" ${x.off ? 'checked' : ''}> Χωρίς επισκέψεις (γραφείο, ρεπό, σεμινάριο)</label>
-          <input id="monote" placeholder="Σημείωση (προαιρετικό)" value="${esc(x.note || '')}" style="margin-top:6px">
+          <input id="monote" data-dk="${k}" placeholder="Σημείωση (προαιρετικό)" value="${esc(x.note || '')}" style="margin-top:6px">
           <div class="dbt"><button class="pri" data-mosv="${k}">Αποθήκευση</button><button data-mocx="1">Άκυρο</button></div></div>`;
       };
       const setHtml = (SET) => {
@@ -94,7 +94,7 @@
           const ord = []; SET.trips.forEach((q) => q.cities.forEach((c) => { if (cs.includes(c)) ord.push(c); }));
           const tr = ord.length ? (MP.tripOf(SET, ord[0]) || {}).id : '', mon = MON(); mon.days = mon.days || {};
           if (!ord.length && !off && !note) delete mon.days[k]; else mon.days[k] = { trip: tr, cities: off ? [] : ord, off, note };
-          st.edit = ''; await saveMon(mon); paint();
+          st.edit = ''; await PL.drafts.saving(el, saveMon(mon), 'monote'); paint();
         } else if (t.dataset.mogo) {
           const x = MON().days[t.dataset.mogo]; if (!x || !(x.cities || []).length) return;
           const cm = cityMap(); PL.dayplan.st.sel = new Set(x.cities.filter((c) => cm[c])); PL.nav.push('dayplan', { auto: true });

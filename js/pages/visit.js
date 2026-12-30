@@ -64,7 +64,7 @@
           else if (b.id === 'vsave') {
             const pr = $('#vp').value.trim(), tx = $('#vt').value.trim(), todo = $('#vo').value.trim();
             b.disabled = true;
-            if (pr || tx || todo) await PL.notes.add(id, { d: u.today(), products: pr, text: tx, todo, next: '' });
+            if (pr || tx || todo) await PL.drafts.saving(el, PL.notes.add(id, { d: u.today(), products: pr, text: tx, todo, next: '' }));
             ['#vp', '#vt', '#vo'].forEach((s) => { $(s).value = ''; });
             if (!isDone()) await markDone();
             $('#vmsg').textContent = '';

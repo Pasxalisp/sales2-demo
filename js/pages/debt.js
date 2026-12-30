@@ -45,7 +45,7 @@
         const b = ev.target.closest('[data-dbd],#dbsave,#dbdel,#dbpaid'); if (!b) return;
         try {
           if (b.dataset.dbd) { $('#dbpay').value = quick(b.dataset.dbd); $('#dbpay').dispatchEvent(new Event('input', { bubbles: true })); }
-          else if (b.id === 'dbsave') { PL.balnotes.put(id, $('#dbtx').value.trim(), $('#dbpay').value || ''); D.toast('✓ Η ενημέρωση κρατήθηκε'); }
+          else if (b.id === 'dbsave') { await PL.drafts.saving(el, PL.balnotes.put(id, $('#dbtx').value.trim(), $('#dbpay').value || '')); D.toast('✓ Η ενημέρωση κρατήθηκε'); }
           else if (b.id === 'dbdel') {
             if (!(await D.confirm('Να σβηστεί η ενημέρωση για «' + ((M.byId(id) || {}).name || '') + '»;', 'Ναι, σβήσ\' την'))) return;
             await PL.balnotes.drop(id); $('#dbpay').value = ''; $('#dbtx').value = '';

@@ -48,7 +48,7 @@
   function noteHtml(id) {
     const n = note(id);
     if (PL.WIDE.matches && st.edit !== id) { const n0 = note(id); return n0 && (n0.pay || n0.t) ? `<div class="bnn">${n0.pay ? `<b>Πληρωμή:</b> <span class="${n0.pay < u.today() ? 'late' : ''}">${u.fd(n0.pay)}</span>${n0.t ? ' · ' : ''}` : ''}${esc(n0.t || '')}</div>` : ''; }   /* τάμπλετ: η ενημέρωση γίνεται στο φύλλο δεξιά */
-    if (st.edit === id) return `<div class="bned"><label>Θα πληρώσει στις</label><input type="date" id="bnpay" value="${esc((n && n.pay) || '')}"><label>Λόγος καθυστέρησης / σημειώσεις</label><textarea id="bntx" rows="3" placeholder="π.χ. Περιμένει να πληρωθεί από ασφαλιστικό, είπε μέχρι τέλος του μήνα">${esc((n && n.t) || '')}</textarea><div class="bnr"><button class="pri" data-bnsave="${esc(id)}">Αποθήκευση</button><button data-bncancel="1">Άκυρο</button>${n ? `<button data-bndel="${esc(id)}" style="margin-left:auto;color:var(--rd)">Διαγραφή σημείωσης</button>` : ''}</div></div>`;
+    if (st.edit === id) return `<div class="bned"><label>Θα πληρώσει στις</label><input type="date" id="bnpay" data-dk="${esc(id)}" value="${esc((n && n.pay) || '')}"><label>Λόγος καθυστέρησης / σημειώσεις</label><textarea id="bntx" data-dk="${esc(id)}" rows="3" placeholder="π.χ. Περιμένει να πληρωθεί από ασφαλιστικό, είπε μέχρι τέλος του μήνα">${esc((n && n.t) || '')}</textarea><div class="bnr"><button class="pri" data-bnsave="${esc(id)}">Αποθήκευση</button><button data-bncancel="1">Άκυρο</button>${n ? `<button data-bndel="${esc(id)}" style="margin-left:auto;color:var(--rd)">Διαγραφή σημείωσης</button>` : ''}</div></div>`;
     const btn = `<button class="bnb" data-bned="${esc(id)}">${PEN}<span>${n && (n.t || n.pay) ? 'Αλλαγή' : 'Ενημέρωση'}</span></button>`;
     if (!n || (!n.t && !n.pay)) return `<div class="bnrow"><span></span>${btn}</div>`;
     const late = n.pay && n.pay < u.today(), q = Q[id], tone = late ? 'late' : n.pay ? 'soon' : '';
@@ -99,7 +99,7 @@
         const be = t.closest('[data-bned]'); if (be) { st.edit = be.dataset.bned; paint(); setTimeout(() => { const x = $('#bntx'); if (x) x.focus(); }, 50); return; }
         if (t.dataset.bncancel) { st.edit = null; paint(); return; }
         if (t.dataset.bnsave) {
-          const id = t.dataset.bnsave; st.edit = null; put(id, $('#bntx').value.trim(), $('#bnpay').value || ''); return;
+          const id = t.dataset.bnsave; st.edit = null; PL.drafts.saving(el, put(id, $('#bntx').value.trim(), $('#bnpay').value || '')); return;
         }
         if (t.dataset.bndel) {
           const id = t.dataset.bndel;

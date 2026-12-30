@@ -41,7 +41,7 @@
          «✓ Αποθηκεύτηκε» βγαίνει μόνο όταν έχουν φύγει όλα (30/12/2026: το τελευταίο «+» χανόταν) */
       const flush = () => { clearTimeout(svT); if (busy || !id || !dirty || gone) return busy;
         busy = (async () => {
-          while (dirty && !gone) { dirty = false; try { await db().set('orders/' + id, cur); saveErr = false; lastT = hms(); } catch (e) { dirty = true; saveErr = true; break; } }
+          while (dirty && !gone) { dirty = false; try { await PL.drafts.saving(el, db().set('orders/' + id, cur), 'odd odk odn odw'); saveErr = false; lastT = hms(); } catch (e) { dirty = true; saveErr = true; break; } }
           busy = null; paintSv(); })();
         return busy; };
       const save = () => { if (!id) return; dirty = true; paintSv(); clearTimeout(svT); svT = setTimeout(flush, 250); };

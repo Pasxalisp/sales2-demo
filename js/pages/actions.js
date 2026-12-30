@@ -119,7 +119,7 @@
           if (!t) { $('#' + p + 'st').textContent = 'Γράψε τίτλο.'; return; }
           if (Object.values(all()).some((x) => K.on(x) && u.nn(x.title) === u.nn(t))) { $('#' + p + 'st').textContent = 'Υπάρχει ήδη ' + K.one + ' με αυτόν τον τίτλο.'; return; }
           const id = K.nid + Date.now();
-          try { await save(id, Object.assign({ title: t }, read(el, p), { notes: $('#' + p + 'n').value.trim(), created: u.today() }, K.blank())); PL.nav.push(K.page, { id }); }
+          try { await PL.drafts.saving(el, save(id, Object.assign({ title: t }, read(el, p), { notes: $('#' + p + 'n').value.trim(), created: u.today() }, K.blank()))); PL.nav.push(K.page, { id }); }
           catch (e) { $('#' + p + 'st').textContent = 'Δεν αποθηκεύτηκε.'; }
         };
         return () => offs.forEach((f) => f());
@@ -163,14 +163,14 @@
         const offs = COLS.map((c) => S.on(c, paint));
         /* άτομα ανά κομμωτήριο: − αριθμός + */
         function pplBox(x, cid) { const v = ppl(x, cid); return `<div class="acppl"><span>Άτομα</span><button data-${p}pp="${esc(cid)}" data-d="-1" aria-label="Λιγότερα"${v <= 1 ? ' disabled' : ''}>−</button><b>${v}</b><button data-${p}pp="${esc(cid)}" data-d="1" aria-label="Περισσότερα">+</button></div>`; }
-        const upd = async (fn) => { const x = Object.assign({}, all()[id]); fn(x); try { await save(id, x); } catch (e) { D.toast('Δεν αποθηκεύτηκε'); } paint(); };
+        const upd = async (fn, ids) => { const x = Object.assign({}, all()[id]); fn(x); try { await PL.drafts.saving(el, save(id, x), ids || '-'); }   /* ids: πεδία που γράφονται μαζί */  catch (e) { D.toast('Δεν αποθηκεύτηκε'); } paint(); };
         if (!RO) $('#' + p + 'pick').onclick = () => PL.nav.push('smpick', {
           title: 'Για: ' + (all()[id] || {}).title, inSet: () => new Set(K.ids(all()[id] || {})),
           onOk: async (ids) => { const x = Object.assign({}, all()[id]); ids.forEach((i) => { if (!K.get(x, i)) K.set(x, i, K.ST[0][0]); }); await save(id, x); },
         });
         if (MK) $('#' + p + 'esave').onclick = async () => {
           const t = $('#' + pe + 't').value.trim(); if (!t) { D.toast('Γράψε τίτλο'); return; }
-          await upd((x) => Object.assign(x, { title: t }, read(el, pe), { notes: $('#' + pe + 'n').value.trim() })); $('#' + p + 'edit').open = false; paint();
+          await upd((x) => Object.assign(x, { title: t }, read(el, pe), { notes: $('#' + pe + 'n').value.trim() }), [pe + 't', pe + 'n'].concat(K.fields.map((f) => pe + f.id)).join(' ')); $('#' + p + 'edit').open = false; paint();
         };
         el.addEventListener('click', async (ev) => {
           const x = all()[id]; if (!x) return;
@@ -185,7 +185,7 @@
             await upd((y) => K.set(y, d[p + 'rm'], null));
           } else if (t.id === p + 'addb') {
             const c = PL.dclId($('#' + p + 'add').value); if (!M.byId(c)) { D.toast('Διάλεξε πελάτη από τη λίστα'); return; }
-            await upd((y) => { if (!K.get(y, c)) K.set(y, c, K.ST[0][0]); }); $('#' + p + 'add').value = '';
+            await upd((y) => { if (!K.get(y, c)) K.set(y, c, K.ST[0][0]); }, p + 'add'); $('#' + p + 'add').value = '';
           } else if (t.id === p + 'del' && MK) {
             if (!(await D.confirm('Να διαγραφεί ' + K.the + ' «' + x.title + '»; Οι πελάτες δεν επηρεάζονται.'))) return;
             gone = true;

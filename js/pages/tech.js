@@ -104,7 +104,7 @@
       $('#tl').addEventListener('change', async (e) => {
         const id = e.target.dataset.tn, t = id && S.get('tech', id); if (!t || (t.note || '') === e.target.value.trim()) return;
         const doc = Object.assign({}, t, { note: e.target.value.trim() });
-        try { await db().set('tech/' + id, doc); } catch (x) { D.toast('Δεν αποθηκεύτηκε το σημείωμα'); }
+        try { await PL.drafts.saving(el, db().set('tech/' + id, doc), 'tn' + id); } catch (x) { D.toast('Δεν αποθηκεύτηκε το σημείωμα'); }
       });
       el.addEventListener('click', async (ev) => {
         const t = ev.target;
@@ -120,7 +120,7 @@
             const id = t.dataset.tsend, n = (el.querySelector('#tn' + id) || {}).value || '';
             if (!n.trim()) { D.toast('Γράψε πρώτα τι χρειάζεται ο πελάτης'); return; }
             t.disabled = true;
-            try { await PL.treq.send(id, n.trim()); D.toast('✓ Στάλθηκε στον τεχνικό ' + (PL.treq.mate() || {}).name + '. Θα βλέπεις κάθε βήμα.'); }
+            try { await PL.drafts.saving(el, PL.treq.send(id, n.trim()), 'tn' + id); D.toast('✓ Στάλθηκε στον τεχνικό ' + (PL.treq.mate() || {}).name + '. Θα βλέπεις κάθε βήμα.'); }
             catch (e) { t.disabled = false; D.toast((e && e.message) || 'Δεν στάλθηκε'); }
           }
           else if (t.dataset.tdone) await done(t.dataset.tdone);
@@ -132,7 +132,7 @@
             const id = PL.dclId($('#tadd').value);
             if (!M.byId(id)) { D.toast('Διάλεξε πελάτη από τη λίστα'); return; }
             const doc = { d: u.today(), note: $('#tnote0').value.trim() };
-            await db().set('tech/' + id, doc); $('#tadd').value = ''; $('#tnote0').value = ''; paint();
+            await PL.drafts.saving(el, db().set('tech/' + id, doc), 'tadd tnote0'); $('#tadd').value = ''; $('#tnote0').value = ''; paint();
           }
         } catch (e) { D.toast('Δεν αποθηκεύτηκε'); }
       });

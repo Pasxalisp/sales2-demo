@@ -54,7 +54,7 @@ ${F.map(([k, l]) => `<label>${l}</label><input id="cd_${k}" autocomplete="off">`
       $('#cdsave').onclick = async () => {
         const doc = {}; F.forEach(([k]) => { doc[k] = $('#cd_' + k).value.trim(); });
         if (!doc.name) { D.toast('Γράψε τουλάχιστον το όνομα'); return; }
-        try { await db().set('settings/card', doc); $('#cded').open = false; paint(); D.toast('Αποθηκεύτηκε'); }
+        try { await PL.drafts.saving(el, db().set('settings/card', doc)); $('#cded').open = false; paint(); D.toast('Αποθηκεύτηκε'); }
         catch (e) { D.toast('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
       };
       return off;
