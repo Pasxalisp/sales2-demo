@@ -46,13 +46,18 @@
   const table = (c) => tables[c] || (tables[c] = Object.entries(SEED).filter(([p]) => col(p) === c).map(([p, d]) => Object.assign({ id: idOf(p) }, d)));
   const TEAMS = table('teams');
   const orgDoc = () => ls.get(NS + ':org') || {};
-  const users = () => { const ch = orgDoc().users || {};
-    return table('users').map((x) => Object.assign({}, x, ch[x.id] || {}))
-      .concat(Object.entries(ch).filter(([id]) => !SEED['users/' + id]).map(([id, d]) => Object.assign({ id }, d))); };
-  const user = (id) => users().find((x) => x.id === id) || null;
+  let usersOf = { raw: null };   // ζητιούνται για κάθε πελάτη (δικαιώματα): ξαναχτίζονται μόνο αν άλλαξε το κείμενό τους στη συσκευή (30/12/2026)
+  function org0() {
+    let raw = ''; try { raw = localStorage.getItem(NS + ':org') || ''; } catch (e) { /* τίποτα */ }
+    if (usersOf.raw !== raw) { const o = orgDoc(), ch = o.users || {};
+      usersOf = { raw, rperms: o.rperms || {}, L: table('users').map((x) => Object.assign({}, x, ch[x.id] || {})).concat(Object.entries(ch).filter(([id]) => !SEED['users/' + id]).map(([id, d]) => Object.assign({ id }, d))) }; }
+    return usersOf;
+  }
+  const users = () => org0().L.map((x) => Object.assign({}, x));
+  const user = (id) => { const x = org0().L.find((z) => z.id === id); return x ? Object.assign({}, x) : null; };
 
   /* ---- δικαιώματα: ο πίνακας ρόλων (αλλαγές του διαχειριστή πάνω στα αρχικά) ---- */
-  const RM = () => orgDoc().rperms || {};
+  const RM = () => org0().rperms;
   const lv = (uid, k) => P.lvl(RM(), user(uid), k);
   /* ποιων χρηστών τα δεδομένα αφορά η έκταση ενός δικαιώματος (της ομάδας του / όλων)· «μόνο τα δικά του» = κανενός άλλου */
   function ids(uid, k) {
@@ -67,11 +72,16 @@
   const useOk = (uid) => { const x = user(uid); return !!x && lv(uid, 'use') >= 1; };
   const NOPE = 'Ο ρόλος σου δεν επιτρέπει αυτή την αλλαγή.';
 
-  /* ---- ιστορικό: ποιος άλλαξε τι, πότε και πώς ήταν πριν (για αναίρεση) ---- */
-  const AUDIT_MAX = 300;
-  function audit(e) {
-    const L = ls.get(NS + ':audit') || [], at = new Date().toISOString();
-    L.unshift(Object.assign({ id: at + '_' + Math.random().toString(36).slice(2, 7), at, by: me ? me.id : '' }, e));
+  /* ---- ιστορικό: ποιος άλλαξε τι, πότε και πώς ήταν πριν (για αναίρεση). Οι συνεχόμενες αλλαγές της ίδιας παραγγελίας ή προγράμματος από τον
+     ίδιο είναι μία γραμμή (n: πόσες, till: ως πότε)· ίδιος κανόνας με το private.doc_history_log της βάσης ---- */
+  const AUDIT_MAX = 300, IN_ROW = new Set(['orders', 'pdrafts', 'plans', 'month', 'route']);
+  function audit(e, after) {
+    const L = ls.get(NS + ':audit') || [], at = new Date().toISOString(), by = me ? me.id : '', min = (t) => (Date.parse(at) - Date.parse(t)) / 6e4;
+    if (e.kind === 'doc' && e.op === 'edit' && after && IN_ROW.has(col(e.path)) && (e.before || {}).st === after.st) {
+      const p = L.find((z) => z.kind === 'doc' && z.uid === e.uid && z.path === e.path);
+      if (p && p.by === by && (p.op === 'new' || p.op === 'edit') && !p.undone && min(p.till || p.at) < 30 && min(p.at) < 180) { p.n = (p.n || 1) + 1; p.till = at; ls.set(NS + ':audit', L); return; }
+    }
+    L.unshift(Object.assign({ id: at + '_' + Math.random().toString(36).slice(2, 7), at, by }, e));
     ls.set(NS + ':audit', L.slice(0, AUDIT_MAX));
   }
   const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
@@ -256,16 +266,20 @@
 
   /* ---- χρήστες (org) ---- */
   const putUser = (o, x) => { const d = Object.assign({}, x); delete d.id; o.users = Object.assign({}, o.users, { [x.id]: d }); };
-  /* ---- ιστορικό: λίστα και αναίρεση ---- */
-  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', vat: 'ΦΠΑ' };
-  /* όνομα για τη λίστα: σεμινάριο → τίτλος, αίτημα → πελάτης, χρήστης → όνομα */
-  const label = (e) => { const x = e.after || e.before || {};
-    return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : e.kind === 'vat' ? 'ΦΠΑ ανά περιοχή' : ''; };
+  /* ---- ιστορικό: λίστα (οι γραμμές που περιγράφει το lab/history/history.js, όπως το history_list της βάσης) και αναίρεση ---- */
+  const nameIn = (x) => (x && (x.name || x.title || x.cname || (x.c && x.c.name) || (x.cities || [])[0])) || '';
+  function histRow(e) {
+    const o = user(e.kind === 'user' ? e.ref : e.uid), b = user(e.by), d = e.kind === 'doc' ? cliOf(e.uid, idOf(e.path)) || docNow(e.uid, e.path) || e.before : e.after || e.before;
+    return { id: e.id, at: e.at, till: e.till || null, n: e.n || 1, many: 1, kind: e.kind, user: o ? o.id : '', owner: o ? o.name : '', by_name: b ? b.name : 'σύστημα', path: e.path || e.ref, op: e.op, undone: !!e.undone,
+      undo: e.op !== 'undo' && !e.undone, name: nameIn(d), info: null };
+  }
+  /* όσα βλέπει ο συνδεδεμένος: ο διαχειριστής όλα· οι άλλοι ό,τι βλέπουν και αλλού, και αλλαγές χρηστών μόνο με «Χρήστες» (ίδιο με doc_history_read και audit_sees) */
+  const histSees = (e) => me.admin || (e.kind === 'doc' ? sees(me.id, e.uid, e.path) : e.kind === 'seminar' ? true : e.kind === 'treq' ? treqSees(me.id, e.after || e.before || {}) : e.kind === 'user' && lv(me.id, 'usr') >= 1);
   /* Αν το ίδιο έγγραφο/σεμινάριο/αίτημα/χρήστης άλλαξε ξανά μετά (και η νεότερη αλλαγή δεν έχει αναιρεθεί), η αναίρεση σταματά με `later`· με force προχωρά. */
   function undo(id, force) {
     const L = ls.get(NS + ':audit') || [], e = L.find((z) => z.id === id);
-    if (!e) throw new Error('Δεν βρέθηκε η αλλαγή.');
+    if (!e || !histSees(e)) throw new Error('Δεν βρέθηκε η αλλαγή.');
+    if (!me.admin && ((e.kind === 'seminar' && !semOk(me.id)) || (e.kind === 'user' && ((e.before || {}).admin || (user(e.ref) || {}).admin)))) throw new Error(NOPE);
     if (e.undone) throw new Error('Έχει ήδη αναιρεθεί.');
     const later = force ? 0 : L.filter((z) => z.at > e.at && z.kind === e.kind && (e.kind === 'doc' ? z.uid === e.uid && z.path === e.path : z.ref === e.ref) && z.op !== 'undo' && !z.undone).length;
     if (later) throw Object.assign(new Error('Από τότε έχει αλλάξει ξανά (' + later + (later === 1 ? ' φορά' : ' φορές') + '). Αν αναιρέσεις αυτή την αλλαγή, θα χαθούν και οι νεότερες.'), { later: true });
@@ -302,6 +316,15 @@
     techs: () => users().filter((x) => x.active && x.role === 'tech').map((x) => ({ id: x.id, name: x.name })),
     /* ολοκληρωμένα και ακυρωμένα αιτήματα που βλέπω, από–έως (ΕΕΕΕ-ΜΜ-ΗΗ, '' = χωρίς όριο): [[id, αίτημα]] */
     treqDone: async (from, to) => treqMine(me.id).filter(([, r]) => treqEnd(r) && (r.upd || '') >= from && (!to || (r.upd || '') < to)),
+    /* ένωση προσωρινού με κανονικό πελάτη (js/prospects.js): τα αιτήματά μου και οι σημειώσεις των τεχνικών περνούν στον κανονικό (στη βάση: treq_move) */
+    async treqMove(from, to) {
+      const c = cliOf(me.id, to), sh = shared(); if (!c || !cliOf(me.id, from)) throw new Error(NOPE);
+      const L = Object.entries(treqAll()).filter(([, r]) => r.sid === me.id && r.cid === from), pick = {}; ['code', 'name', 'addr', 'city', 'area', 'zip', 't1', 't2'].forEach((k) => { pick[k] = c[k] || ''; });
+      new Set(L.map(([, r]) => r.tid)).forEach((tid) => { const a = techNotes(tid, from), b = techNotes(tid, to), o = ls.get(NS + ':' + tid) || {}; if (!a) return;
+        o['notes/' + to] = b ? Object.assign({}, b, { entries: b.entries.concat(a.entries || []).sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : 0)) }) : Object.assign({}, a, { name: c.name }); o['notes/' + from] = null; ls.set(NS + ':' + tid, o); });
+      L.forEach(([rid, r]) => { sh['treq/' + rid] = Object.assign({}, r, { cid: to, c: Object.assign({}, r.c, pick) }); audit({ kind: 'treq', ref: rid, op: 'edit', before: r, after: sh['treq/' + rid] }); });
+      if (L.length) { ls.set(NS + ':shared', sh); L.forEach(([rid]) => tellMine('treq/' + rid, sh['treq/' + rid])); }
+    },
     semOk: () => !!me && semOk(me.id),   // φτιάχνει σεμινάρια: από τον ρόλο («Δικαιώματα ρόλων»· ειδικά ανά χρήστη: καταργήθηκαν 1/12)
     /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής ---- */
     rolePerms: {
@@ -337,10 +360,12 @@
     },
     /* ---- ιστορικό («Ιστορικό αλλαγών») ---- */
     history: {
-      async list() {
+      people: () => (me && lv(me.id, 'his') >= 1 ? users().map((x) => ({ id: x.id, name: x.name })) : []),
+      async list(o) {
         if (!me || lv(me.id, 'his') < 1) return [];
-        return (ls.get(NS + ':audit') || []).map((e) => { const o = user(e.uid), b = user(e.by);
-          return Object.assign({}, e, { kind: e.kind || 'doc', user: e.uid || '', who: o ? o.name : '', byName: b ? b.name : 'σύστημα', label: label(e), kindName: KIND[e.kind] || '', undo: e.op !== 'undo' && !e.undone }); });
+        const f = window.PL.u.nn, has = (t) => f(t).includes(f(o.q));
+        return (ls.get(NS + ':audit') || []).filter(histSees).map(histRow).filter((r) => (!o.user || r.user === o.user) && (!o.upto || r.at < o.upto)
+          && (!o.q || has(r.name) || has(r.owner) || has(r.by_name) || (o.cols || []).includes(r.kind === 'doc' ? col(r.path) : r.kind))).slice(0, o.lim);
       },
       async undo(id, force) { if (!me || lv(me.id, 'his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».'); undo(id, force); },
     },
@@ -386,7 +411,7 @@
       const wp = P.writePerm(path); if (wp && lv(me.id, wp) < 1) throw new Error(NOPE);
       const before = docNow(me.id, path); if (same(before, v)) return;
       const o = ls.get(NS + ':' + me.id) || {}; o[path] = v; ls.set(NS + ':' + me.id, o);
-      audit({ kind: 'doc', uid: me.id, path, op: v === null ? 'del' : before === null ? 'new' : 'edit', before });
+      audit({ kind: 'doc', uid: me.id, path, op: v === null ? 'del' : before === null ? 'new' : 'edit', before }, v);
     },
     now: (p) => { const d = seedFor(me.id)[p]; return d === undefined ? null : d; },
     listen(cb) {

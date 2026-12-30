@@ -203,11 +203,11 @@
   function sellerView(box, D, params) {
     const r = D.L.find((z) => z.x.id === params.id);
     if (!r) { box.innerHTML = '<p class="mu">Δεν βρέθηκε ο πωλητής.</p>'; return null; }
-    const x = r.x, t = O.team(x.team), open = new Set();
+    const x = r.x, t = O.team(x.team), open = new Set(); let f = TF.full(x.id);
     const L = params.scope && params.scope !== '*' ? D.L.filter((z) => z.x.team === params.scope) : D.L, k = L.indexOf(r), prev = L[k - 1], next = L[k + 1];
     box.classList.add('tmpage', 'admtabbed');
     const paint = () => {
-      const S = TF.sections(r.f, r.st, x, open), T = SELLER_TABS.find((z) => z[0] === tabState.seller) || SELLER_TABS[0];
+      const S = TF.sections(f, r.st, x, open), T = SELLER_TABS.find((z) => z[0] === tabState.seller) || SELLER_TABS[0];
       box.innerHTML = `<div class="admwho"><span class="admav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span>` +
         `<div class="admwn"><h2>${esc(x.name)}</h2><p class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${u.custs(r.f.n)} · 🔒 μόνο ανάγνωση</p></div>` +
         `<span class="admstat ${r.st.lvl}">${dot(r.st.lvl)}${esc(LVT[r.st.lvl])}${r.f.fl ? ` · <b>${r.p}%</b>` : ''}</span>` +
@@ -215,7 +215,7 @@
         tabBar(SELLER_TABS, T[0]) + `<div class="tmgrid admtb">${T[2].map((key) => S[key]).join('')}</div>` +
         `<p class="mu tmfoot">Στοιχεία orders${r.f.fl ? ' · FLASH ' + esc(u.fd(r.f.fl.d)) : ''}.</p>`;
     };
-    paint();
+    paint(); TF.withItems(x.id, box, () => { f = TF.full(x.id); paint(); });
     box.addEventListener('click', (ev) => {
       const tb = ev.target.closest('[data-tab]'); if (tb) { tabState.seller = tb.dataset.tab; paint(); return; }
       const m = ev.target.closest('[data-more]'); if (m) { open.add(m.dataset.more); paint(); return; }
@@ -405,10 +405,10 @@
   if (!APP && LEADS) (PL.labActs = PL.labActs || []).push({ page: 'rail', item: ['admin', 'Ομάδα', 'Ομάδα', OVERVIEW] });
   if (!APP && LEADS) (PL.labActs = PL.labActs || []).push({ page: 'home', mount(root) {
     const host = root.querySelector('.hh'); if (!host) return null;
-    /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν */
-    const sub = () => { const D = LEADS && TF.ok() ? load() : { L: [], teams: [] };
-      const who = ALL ? (D.teams.length > 1 ? D.teams.length + ' ομάδες · ' : '') : 'Η ομάδα μου · ';
-      return TF.ok() ? (D.L.length ? `${who}${u.many(D.L.length, 'πωλητής', 'πωλητές')} · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…'; };
+    /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν. Υπολογίζει μόνο τον στόχο, όχι όλα τα νούμερα. */
+    const sub = () => { if (!TF.ok()) return 'φορτώνω…';
+      const L = O.sellers().map((x) => ({ f: { fl: TF.flash(x.id) } })), n = O.teams().filter((t) => O.sellers(t.id).length).length, who = ALL ? (n > 1 ? n + ' ομάδες · ' : '') : 'Η ομάδα μου · ';
+      return L.length ? `${who}${u.many(L.length, 'πωλητής', 'πωλητές')} · στόχος ${groupPct(L)}%` : ''; };
     const b = document.createElement('button'); b.className = 'admentry'; b.type = 'button';
     b.innerHTML = `<span class="admei">${IC.overview}</span><span class="admet"><b>Ομάδα</b><small>${esc(sub())}</small></span><span class="admec">${IC.chev}</span>`;
     if (!TF.ok()) O.teamReady.then(() => { const sm = b.querySelector('small'); if (b.isConnected && sm) sm.textContent = sub(); });

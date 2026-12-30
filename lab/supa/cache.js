@@ -2,7 +2,7 @@
    όταν συνδεθώ στο ίντερνετ, ενημερώνεται με τη βάση»). Απλή αποθήκη κλειδί → τιμή πάνω στο IndexedDB του browser
    (χωράει πολλά MB, όχι όπως το localStorage). Τι φυλάμε και πότε το αποφασίζει το lab/supa/session.js.
    Αν ο browser δεν δίνει IndexedDB (π.χ. ιδιωτική περιήγηση), όλα δουλεύουν κανονικά: απλώς δεν θυμάται τίποτα
-   (get → null, all → {}, set/del/write → τίποτα) και η εφαρμογή ανοίγει από τη βάση όπως πριν. */
+   (get → null, all → {}, set/del/write/clear → τίποτα) και η εφαρμογή ανοίγει από τη βάση όπως πριν. */
 window.PL_SUPA_STORE = (function () {
   const DB = 'sales2-db', STORE = 'kv';
   let opening = null;
@@ -41,6 +41,8 @@ window.PL_SUPA_STORE = (function () {
     write,
     set: (k, v) => write([[k, v]]),
     del: (k) => write([[k, undefined]]),
+    /* σβήνει όσα κλειδιά αρχίζουν από start */
+    clear: (start) => run('readwrite', (s) => { s.delete(IDBKeyRange.bound(start, start + '\uffff')); }, false),
     /* δίνει ο browser αποθήκη; (όχι σε ιδιωτική περιήγηση ή όταν τη σβήνει το σύστημα) */
     usable: () => open().then((db) => !!db),
   };

@@ -11,7 +11,7 @@
    θα τα δίνει ο server (π.χ. Supabase): org.me, teams(), team(id), sellers(tid), data(uid) → {all, get}, users(), saveUser(x), login/logout. */
 (function () {
   const PL = (window.PL = window.PL || {});
-  let db = null, user = null, sample = null, dl = null, uid = null, mode = 'local';
+  let db = null, sample = null, dl = null, uid = null, mode = 'local';
   const mem = new Map();            // path -> object   (μόνο για τοπική λειτουργία)
   const memWatch = new Set();       // {col, cb}
 
@@ -81,7 +81,7 @@
     try {
       if (window.claude && claude.use) {
         db = await claude.use('db');
-        user = await claude.use('user');
+        const user = await claude.use('user');
         sample = await claude.use('sample');
         dl = await claude.use('downloads');
         uid = user ? await user.id() : null;
@@ -102,7 +102,6 @@
     /* Ένας χρήστης χωρίς server (Sales 2.0 στο claude.ai): ο ίδιος περνά την ενημέρωση από το orders και κρατά αντίγραφο
        (Ρυθμίσεις → Δεδομένα, js/pages/data.js). Με λογαριασμούς ή στο δοκιμαστικό τα κάνει ο server. */
     solo: () => mode === 'cloud',
-    isAdmin: async () => (user ? !!(await user.isOwner()) : false),
 
     /* Κάθε εγγραφή ανακοινώνεται στο PL.bus ('write', διαδρομή) — π.χ. για τη μέτρηση χρήσης. */
     db: {

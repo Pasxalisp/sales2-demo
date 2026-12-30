@@ -22,9 +22,10 @@
     const M = Object.assign({}, K);
 
     /* Όλοι οι πελάτες: κανονικοί + προσωρινοί (prospects). */
+    const temp = (i, p) => ({ i, prospect: true, name: p.name || '', city: p.city || '', addr: p.addr || '', zip: '', code: '', t1: p.phone || '', t2: '', tz: 0 });
     M.clients = () => {
       const out = Object.entries(S().all('clients')).map(([i, c]) => Object.assign({ i }, c, { i }));
-      Object.entries(S().all('prospects')).forEach(([i, p]) => out.push({ i, prospect: true, name: p.name || '', city: p.city || '', addr: p.addr || '', zip: '', code: '', t1: p.phone || '', t2: '', tz: 0 }));
+      Object.entries(S().all('prospects')).forEach(([i, p]) => out.push(temp(i, p)));
       return out;
     };
     /* Εκτός πελατολογίου: «Έκλεισε το κομμωτήριο» / «Δεν ενδιαφέρεται» (συλλογή xout, γράφεται από το ✕ του προγράμματος
@@ -34,7 +35,7 @@
     M.OUTL = { closed: 'Έκλεισε το κομμωτήριο', no: 'Δεν ενδιαφέρεται' };
     M.out = (id) => { const x = S().get('xout', id); return x && M.OUTL[x.r] ? x.r : ''; };
     M.live = () => M.clients().filter((c) => !M.out(c.i));
-    M.byId = (id) => { const c = S().get('clients', id); return c ? Object.assign({}, c, { i: id }) : (M.clients().find((x) => x.i === id) || null); };
+    M.byId = (id) => { const c = S().get('clients', id), p = c ? null : S().get('prospects', id); return c ? Object.assign({}, c, { i: id }) : p ? temp(id, p) : null; };
 
     /* Γενικός τζίρος φέτος: όλες οι μάρκες εκτός Kerasilk & Moroccanoil (από brands/all). Αλλιώς ο αρχικός τζίρος της λίστας. */
     M.tz = (c) => {

@@ -37,45 +37,46 @@
     pw.type = show ? 'text' : 'password'; e.innerHTML = EYE[show ? 1 : 0]; e.setAttribute('aria-pressed', String(show)); e.setAttribute('aria-label', show ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού');
   });
 
-  /* ---------- νούμερα ενός πωλητή: από το μοντέλο, πάνω στα δεδομένα του ---------- */
+  /* ---------- νούμερα ενός πωλητή: από το μοντέλο, πάνω στα δεδομένα του ----------
+     flashOf: μήνας και στόχος (κουμπί «Ομάδα» της Αρχικής) · figures: ό,τι δείχνουν οι λίστες (χρώμα, ποσοστά, πίνακας)· fullOf: και όσα άλλα δείχνει
+     η σελίδα του. Χωριστά, ώστε με πολλούς πωλητές κάθε οθόνη να υπολογίζει μόνο όσα δείχνει (30/12/2026). */
+  const tot = (M, k) => { const r = M.turnover(k); return { a: sum(r, (x) => x.a), b: sum(r, (x) => x.b) }; };
+  const catTot = (M, L) => L.map((k) => Object.assign({ k, label: M.turnLabel(k) }, tot(M, k))).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b);
+  /* FLASH: ο τρέχων μήνας, οι μήνες ως τώρα, η θέση στην εταιρεία */
+  function flashOf(M) {
+    const F = M.flash(), FL = PL.flash; if (!F || !F.m || !F.me) return null;
+    const cur = FL.curM(F), rowsOf = (m) => (F.m[m] || []).map(FL.row), mine = (m) => rowsOf(m).find((x) => x.code === F.me) || null;
+    const L = rowsOf(cur), now = L.find((x) => x.code === F.me), ranked = L.filter((x) => x.target > 0).sort((a, b) => FL.ach(b) - FL.ach(a)); if (!now) return null;
+    /* πού «έπρεπε» να είναι σήμερα: ποσοστό του μήνα που πέρασε (με την ημερομηνία των στοιχείων FLASH) */
+    const dd = new Date(F.d + 'T12:00:00'), exp = dd.getMonth() + 1 === cur ? Math.round(dd.getDate() / new Date(dd.getFullYear(), cur, 0).getDate() * 100) : 100;
+    return { month: u.MONTHS_OF[cur - 1], cur, now, exp, rank: ranked.indexOf(now) + 1, of: ranked.length, months: Array.from({ length: cur }, (_, i) => mine(i + 1) || { target: 0, sales: 0, coll: 0 }), year: FL.yearRows(F).find((x) => x.code === F.me), d: F.d };
+  }
   function figures(M) {
-    const T = u.today(), d30 = ago(30), d60 = ago(60), F = M.flash(), FL = PL.flash;
-    const tot = (k) => { const r = M.turnover(k); return { a: sum(r, (x) => x.a), b: sum(r, (x) => x.b), rows: r }; };
-    const cls = M.clients().filter((c) => !c.prospect);
-    const gold = cls.map((c) => M.gold(c)).filter(Boolean);
-    const visits = M.visitDates(), last = {}; cls.forEach((c) => { last[c.i] = M.lastVisit(c.i); });
-    /* FLASH: ο τρέχων μήνας, οι μήνες ως τώρα, η θέση στην εταιρεία */
-    let fl = null;
-    if (F && F.m && F.me) {
-      const cur = FL.curM(F), rowsOf = (m) => (F.m[m] || []).map(FL.row), mine = (m) => rowsOf(m).find((x) => x.code === F.me) || null;
-      const now = mine(cur), ranked = rowsOf(cur).filter((x) => x.target > 0).sort((a, b) => FL.ach(b) - FL.ach(a)), yr = FL.yearRows(F).find((x) => x.code === F.me);
-      /* πού «έπρεπε» να είναι σήμερα: ποσοστό του μήνα που πέρασε (με την ημερομηνία των στοιχείων FLASH) */
-      const dd = new Date(F.d + 'T12:00:00'), exp = dd.getMonth() + 1 === cur ? Math.round(dd.getDate() / new Date(dd.getFullYear(), cur, 0).getDate() * 100) : 100;
-      if (now) fl = { month: u.MONTHS_OF[cur - 1], cur, now, exp, rank: ranked.indexOf(now) + 1, of: ranked.length, months: Array.from({ length: cur }, (_, i) => mine(i + 1) || { target: 0, sales: 0, coll: 0 }), year: yr, d: F.d };
-    }
-    const deals = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)).map(([k, x]) => Object.assign({ id: k, name: M.byId(k).name }, x, M.deal(x)));
-    const balIds = M.bal.ids();
-    const notes = []; cls.forEach((c) => M.entries(c.i).forEach((e) => { if (e && (e.text || e.todo || e.products)) notes.push({ name: c.name, city: c.city, d: e.d || '', text: e.text || '', products: e.products || '', todo: e.todo || '' }); }));
-    const [itRows] = M.itemRows(), items = M.itemAgg(itRows);
+    const T = u.today(), d30 = ago(30), v30 = M.visitDates().filter(([, d]) => d >= d30 && d <= T), balIds = M.bal.ids();
     return {
-      n: cls.filter((c) => !M.out(c.i)).length, fl,
-      all: tot('ALL'), gold: tot('Goldwell'), hasBrands: M.hasBrands(),
-      cats: M.CATN.map((k) => Object.assign({ k, label: M.turnLabel(k) }, tot(k))).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b),
-      brands: M.brandKeys().filter((b) => b !== 'GOLDWELL').map((b) => Object.assign({ k: 'B:' + b, label: M.turnLabel('B:' + b) }, tot('B:' + b))).filter((x) => x.a > 0 || x.b > 0).sort((x, y) => y.b - x.b),
+      n: M.live().filter((c) => !c.prospect).length, fl: flashOf(M), gold: tot(M, 'Goldwell'), cats: catTot(M, M.CATN), v30: v30.length, vc30: new Set(v30.map(([id]) => id)).size,
+      due: M.dueList().map((x) => ({ name: x.c ? x.c.name : '—', d: x.e.next, t: x.e.todo || x.e.nt || 'Επόμενη επαφή' })),
+      debt: sum(balIds, (id) => Math.max(0, M.bal.v(id, 'amount'))), over: sum(balIds, (id) => Math.max(0, M.bal.v(id, 'over'))),
+    };
+  }
+  function fullOf(M) {
+    const d60 = ago(60), cls = M.clients().filter((c) => !c.prospect), gold = cls.map((c) => M.gold(c)).filter(Boolean), visits = M.visitDates(), last = {}; cls.forEach((c) => { last[c.i] = M.lastVisit(c.i); });
+    const deals = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)).map(([k, x]) => Object.assign({ id: k, name: M.byId(k).name }, x, M.deal(x)));
+    const notes = []; cls.forEach((c) => M.entries(c.i).forEach((e) => { if (e && (e.text || e.todo || e.products)) notes.push({ name: c.name, city: c.city, d: e.d || '', text: e.text || '', products: e.products || '', todo: e.todo || '' }); }));
+    const items = M.itemAgg(M.itemRows()[0]);
+    return Object.assign(figures(M), {
+      all: tot(M, 'ALL'), brands: catTot(M, M.brandKeys().filter((b) => b !== 'GOLDWELL').map((b) => 'B:' + b)),
       buyTy: gold.filter((g) => g[1] > 0).length, buyLy: gold.filter((g) => g[0] > 0).length,
       newc: gold.filter((g) => g[0] <= 0 && g[1] > 0).length, lost: gold.filter((g) => g[0] > 0 && g[1] <= 0).length,
-      v30: visits.filter(([, d]) => d >= d30 && d <= T).length, vc30: new Set(visits.filter(([, d]) => d >= d30 && d <= T).map(([id]) => id)).size,
       weeks: Array.from({ length: 8 }, (_, w) => visits.filter(([, d]) => d > ago((8 - w) * 7) && d <= ago((7 - w) * 7)).length),
-      due: M.dueList().map((x) => ({ name: x.c ? x.c.name : '—', d: x.e.next, t: x.e.todo || x.e.nt || 'Επόμενη επαφή' })),
       notes: notes.sort((a, b) => (a.d < b.d ? 1 : -1)),
       cold: cls.filter((c) => !M.out(c.i)).map((c) => ({ c, g: M.gold(c) })).filter((x) => x.g && (+x.g[2] || 0) >= 800 && !(last[x.c.i] >= d60))
         .sort((a, b) => b.g[2] - a.g[2]).map((x) => ({ name: x.c.name, city: x.c.city, ly: +x.g[2], last: last[x.c.i] })),
       deals: deals.sort((a, b) => b.pct - a.pct), dg: sum(deals, (x) => x.goal), dt: sum(deals, (x) => x.ty),
-      debt: sum(balIds, (id) => Math.max(0, M.bal.v(id, 'amount'))), over: sum(balIds, (id) => Math.max(0, M.bal.v(id, 'over'))),
-      debtors: balIds.filter(M.bal.big).map((id) => ({ name: M.byId(id).name, a: M.bal.v(id, 'amount'), o: M.bal.v(id, 'over') })).sort((a, b) => b.a - a.a),
+      debtors: M.bal.ids().filter(M.bal.big).map((id) => ({ name: M.byId(id).name, a: M.bal.v(id, 'amount'), o: M.bal.v(id, 'over') })).sort((a, b) => b.a - a.a),
       itemsTop: items.filter((o) => o.tc > 0).sort((a, b) => b.tc - a.tc).slice(0, 8),
       itemsDrop: items.filter((o) => o.qp > o.qc).sort((a, b) => (b.qp - b.qc) - (a.qp - a.qc)).slice(0, 8),
-    };
+    });
   }
   /* Με βάση (db.html) τα δεδομένα των πωλητών έρχονται λίγο μετά το άνοιγμα (O.teamLoaded / O.teamReady, απόφαση 18/11).
      Μέχρι τότε η σελίδα γράφει «Φορτώνω…» και ζωγραφίζεται μόλις φτάσουν, αν είναι ακόμα ανοιχτή. Στο απλό demo είναι πάντα έτοιμα. */
@@ -88,9 +89,20 @@
     return () => { gone = true; if (typeof off === 'function') off(); };
   }
   const modelOf = (uid) => { const src = O.data(uid); return src ? PL.model.over(src) : null; };
-  const figOf = (uid) => { const M = modelOf(uid); return M ? figures(M) : null; };
-  /* για τα τεστ: τα νούμερα του συνδεδεμένου από τα ΔΙΚΑ του δεδομένα (PL.store) — πρέπει να είναι ίδια με όσα βλέπει ο υπεύθυνος */
-  PL.teamFigures = { own: () => figures(PL.model), of: figOf, ok: teamOk, after: afterTeam };
+  /* με βάση κάθε πωλητής λέει ποια εκδοχή των στοιχείων του έχω (ver): τα ίδια νούμερα δεν ξαναϋπολογίζονται σε κάθε οθόνη */
+  const FIG = {};
+  const figOf = (uid) => { const src = O.data(uid); if (!src) return null;
+    const v = src.ver ? src.ver() + ' ' + u.today() : '', x = FIG[uid]; if (v && x && x.v === v) return x.f;
+    const f = figures(PL.model.over(src)); if (v) FIG[uid] = { v, f }; return f; };
+  /* Τα είδη ανά πελάτη ενός πωλητή (μόνο με βάση) έρχονται όταν ανοίξει η σελίδα του: ζητά τα φρέσκα και, μόλις φτάσουν, draw(). itemsNote: τι
+     γράφει μέχρι τότε στη θέση τους. */
+  const itemsWait = {};
+  function withItems(uid, el, draw) {
+    const src = O.data(uid); if (!src || !src.use) return;
+    delete itemsWait[uid]; src.use('items').then(() => { if (el.isConnected) draw(); }, (e) => { itemsWait[uid] = e.message; if (el.isConnected) draw(); });
+  }
+  const itemsNote = (uid) => { const src = O.data(uid); return !src || src.loaded('items') ? '' : `<span class="mu">${esc(itemsWait[uid] || 'Φορτώνω…')}</span>`; };
+  PL.teamFigures = { of: figOf, flash: (uid) => { const M = modelOf(uid); return M ? flashOf(M) : null; }, full: (uid) => { const M = modelOf(uid); return M ? fullOf(M) : null; }, ok: teamOk, after: afterTeam, withItems };
 
   /* ---------- γραφήματα (SVG, χρώματα από το CSS για ανοιχτό/σκούρο) ---------- */
   const donut = (p, size, sub) => { const r = size / 2 - 8, c = 2 * Math.PI * r, f = Math.max(0, Math.min(p, 100)) / 100 * c;
@@ -241,8 +253,8 @@
       weeks: card('Επισκέψεις ανά εβδομάδα · τελευταίες 8', simpleBars(f.weeks, ['', '', '', '', '', '', '', 'αυτή'], 7)),
       cats: card('Τζίρος ανά κατηγορία Goldwell · πάτα για πελάτες', pairs(f.cats, x.id)),
       brands: f.brands.length ? card('Άλλες μάρκες · πάτα για πελάτες', pairs(f.brands, x.id)) : '',
-      drop: card('Είδη: μεγαλύτερη πτώση (τεμ. πέρσι → φέτος)', rows(f.itemsDrop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cp.size} → ${o.cc.size} πελ.</small></span><b class="dn" style="white-space:nowrap">${o.qp} → ${o.qc}</b></div>`, 'Καμία πτώση.')),
-      top: card('Είδη: κορυφαία φέτος', rows(f.itemsTop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cc.size} πελ.</small></span><b style="white-space:nowrap">${m0(o.tc)}</b></div>`, '—')),
+      drop: card('Είδη: μεγαλύτερη πτώση (τεμ. πέρσι → φέτος)', itemsNote(x.id) || rows(f.itemsDrop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cp.size} → ${o.cc.size} πελ.</small></span><b class="dn" style="white-space:nowrap">${o.qp} → ${o.qc}</b></div>`, 'Καμία πτώση.')),
+      top: card('Είδη: κορυφαία φέτος', itemsNote(x.id) || rows(f.itemsTop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cc.size} πελ.</small></span><b style="white-space:nowrap">${m0(o.tc)}</b></div>`, '—')),
       due: card(`Εκκρεμότητες σήμερα (${f.due.length})`, more(f.due, open.has('due') ? 99 : 6, (e) => `<div class="shr"><span><b>${esc(e.name)}</b><div class="mu">${esc(e.t)}</div></span><span class="dn" style="white-space:nowrap">${esc(u.fd(e.d))}</span></div>`, 'Καμία.', 'due')),
       notes: card('Τελευταίες σημειώσεις', more(f.notes, open.has('notes') ? 30 : 6, (e) => `<div class="tmn"><div class="mu">${esc(u.fd(e.d))} · <b>${esc(e.name)}</b>${e.city ? ' · ' + esc(e.city) : ''}</div><div>${esc(e.text)}${e.products ? ` <span class="mu">(${esc(e.products)})</span>` : ''}${e.todo ? `<div class="mu">Να πει: ${esc(e.todo)}</div>` : ''}</div></div>`, 'Καμία σημείωση ακόμα.', 'notes')),
       cold: card(`Καλοί πελάτες χωρίς επίσκεψη 60+ ημέρες (${f.cold.length})`, more(f.cold, open.has('cold') ? 99 : 6, (c) => `<div class="shr"><span><b>${esc(c.name)}</b><div class="mu">${esc(c.city)} · ${c.last ? 'τελευταία ' + esc(u.fd(c.last)) : 'καμία επίσκεψη'}</div></span><span style="white-space:nowrap">πέρσι ${m0(c.ly)}</span></div>`, 'Κανένας.', 'cold')),
@@ -255,8 +267,8 @@
     render: (el, params) => afterTeam(el, () => {
       const x = O.sellers().find((z) => z.id === params.id), M = x && modelOf(x.id);
       if (!x || !M || !TEAM) return deny(el);
-      const f = figures(M), t = O.team(x.team), ids = scopeIds(params.scope), k = ids.indexOf(x.id), prev = O.sellers().find((z) => z.id === ids[k - 1]), next = O.sellers().find((z) => z.id === ids[k + 1]);
-      const open = new Set(), st = status(f, ctxOf(O.sellers(x.team).map((z) => ({ f: z.id === x.id ? f : figOf(z.id) })).filter((z) => z.f)));
+      const t = O.team(x.team), ids = scopeIds(params.scope), k = ids.indexOf(x.id), prev = O.sellers().find((z) => z.id === ids[k - 1]), next = O.sellers().find((z) => z.id === ids[k + 1]);
+      const open = new Set(); let f = fullOf(M); const st = status(f, ctxOf(O.sellers(x.team).map((z) => ({ f: figOf(z.id) })).filter((z) => z.f)));
       el.classList.add('tmpage');
       const paint = () => {
         const S = sections(f, st, x, open);
@@ -265,7 +277,7 @@
           `<div class="tmwho"><span class="tmav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span><div><h2>${esc(x.name)}</h2><div class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${u.custs(f.n)}</div><div style="margin-top:4px">${RO}</div></div></div>` +
           '<div class="tmgrid">' + MEMBER.map((k) => S[k]).join('') + '</div>' + memFoot(f);
       };
-      paint();
+      paint(); withItems(x.id, el, () => { f = fullOf(M); paint(); });
       el.addEventListener('click', (ev) => {
         const g = ev.target.closest('[data-go]'); if (g) { PL.nav.back(); PL.nav.push('member', { id: g.dataset.go, scope: params.scope }); return; }
         const m = ev.target.closest('[data-more]'); if (m) { open.add(m.dataset.more); paint(); return; }

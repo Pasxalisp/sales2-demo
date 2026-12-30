@@ -107,7 +107,7 @@
   const collPerm = (path) => (path === 'settings/goal' ? 'tz' : OF[String(path).split('/')[0]] || null);
   /* εγγραφή στα δικά του: ποιο δικαίωμα χρειάζεται (null = κανένα) — ίδιο με το private.own_write_perm της βάσης */
   const WRITE = { notes: 'nt', visits: 'nt', orders: 'ord', plans: 'pl', month: 'pl', route: 'pl', pdrafts: 'pl' };
-  const writePerm = (path) => WRITE[String(path).split('/')[0]] || null;
+  const writePerm = (path) => (path === 'settings/goal' ? 'goal' : WRITE[String(path).split('/')[0]] || null);
   /* κλειδωμένα έγγραφα: τα γράφει μόνο όποιος έχει το δικαίωμα. Στοιχεία πελάτη (cle, ρυθμίζεται ανά ρόλο από 28/12/2026): μόνο σε πελάτες που
      βλέπει (δικούς του ή όσων καλύπτει το «Βλέπει πελάτες») και μόνο αυτά τα πεδία — ίδιο με το private.may_write και private.client_guard της βάσης */
   const CLIENT_FIELDS = ['name', 'addr', 'city', 'area', 'zip', 't1', 't2', 'afm', 'vat'];

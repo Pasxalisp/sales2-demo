@@ -48,6 +48,7 @@
     weak: 'Ο κωδικός είναι πολύ εύκολος. Διάλεξε άλλον.',
     auth: 'Η σύνδεση έληξε. Βγες και μπες ξανά.',
     later: 'Ζητήθηκαν πολλοί σύνδεσμοι. Δοκίμασε ξανά σε λίγα λεπτά.',
+    busy: 'Μπαίνουν πολλοί μαζί αυτή τη στιγμή. Δοκίμασε ξανά σε ένα λεπτό.',
     link: 'Ο σύνδεσμος από το email έληξε ή χρησιμοποιήθηκε ήδη. Ζήτα νέο με «Ξέχασα τον κωδικό».',
     forbidden: 'Ο ρόλος σου δεν το επιτρέπει.',
     exists: 'Υπάρχει ήδη λογαριασμός με αυτό το email.',
@@ -109,12 +110,13 @@
   /* ---------- Τα δεδομένα, όπως τα κρατά η μνήμη της συσκευής (lab/supa/cache.js) ----------
      S = { v, since, sinceShared, profiles, teams, rperms, shared: {path: έγγραφο}, docs: {uuid χρήστη: {path: έγγραφο | null}}, views, team }
      views = οι όψεις των κοινών για εμένα (my_views: αιτήματα, σεμινάρια, …)· rperms = οι γραμμές του πίνακα ρόλων.
-     team = φορτώθηκαν και τα δεδομένα των πωλητών που βλέπω (υπεύθυνος, διευθυντής, διαχειριστής): την πρώτη φορά έρχονται μετά
-     το άνοιγμα, όχι πριν (απόφαση 18/11, Α4)· μετά, όπως όλα, μόνο οι αλλαγές.
+     team = φορτώθηκαν και τα δεδομένα των πωλητών που βλέπω (υπεύθυνος, διευθυντής, διαχειριστής): έρχονται μετά το άνοιγμα, όχι πριν
+     (απόφαση 18/11, Α4). Στη συσκευή κάθε πωλητής έχει δικό του κλειδί (mates/{uuid}), ώστε η εφαρμογή να ανοίγει με τα δικά μου και να γράφονται
+     μόνο όσοι άλλαξαν (30/12/2026).
      docs = οι γραμμές της βάσης όπως είναι (null = σβησμένο, κρύβει το κοινό). at = {path: updated_at} των δικών μου εγγράφων: ποια
      εκδοχή της βάσης έχω. since = ως ποια ώρα της βάσης έχουμε δει αλλαγές: την επόμενη φορά ζητάμε μόνο ό,τι άλλαξε μετά. */
   const V = 2, STORE = window.PL_SUPA_STORE;
-  const KEY = me ? { state: NS + ':' + me.uuid + ':state', out: NS + ':' + me.uuid + ':out/', old: NS + ':' + me.uuid + ':out' } : null;   // out/{path}: μία αλλαγή που περιμένει· old: πριν τις 30/12/2026 όλες μαζί
+  const KEY = me ? { state: NS + ':' + me.uuid + ':state', mates: NS + ':' + me.uuid + ':mates/', out: NS + ':' + me.uuid + ':out/', old: NS + ':' + me.uuid + ':out' } : null;   // out/{path}: μία αλλαγή που περιμένει· old: πριν τις 30/12/2026 όλες μαζί
   const blank = () => ({ v: V, since: '', sinceShared: '', profiles: [], teams: [], rperms: [], shared: {}, docs: {}, at: {}, views: {}, team: false });
   let S = blank();
   const docsOf = (uuid) => S.docs[uuid] || (S.docs[uuid] = {});
@@ -135,16 +137,24 @@
   }
   /* Τα δεδομένα ενός πωλητή για τον υπεύθυνο/διευθυντή (org.data): πάντα τα τωρινά — ξαναχτίζονται μόνο όταν άλλαξε κάτι
      (VER: μετρητής αλλαγών ανά χρήστη και για τα κοινά). */
-  const VER = { shared: 0 };
-  const bump = (uuid) => { VER[uuid] = (VER[uuid] || 0) + 1; };
+  const VER = { shared: 0 }, dirty = new Set();   // dirty: πωλητές με αλλαγές που δεν έχουν φυλαχτεί ακόμα στη συσκευή
+  const bump = (uuid) => { VER[uuid] = (VER[uuid] || 0) + 1; if (uuid !== me.uuid) dirty.add(uuid); };
+  /* Τα είδη ανά πελάτη (items) ενός άλλου πωλητή είναι το 80% των στοιχείων του και τα δείχνει μόνο η σελίδα του: έρχονται από τη βάση όταν ανοίξει
+     (use) και δεν φυλάγονται στη συσκευή. NO_ITEMS = ό,τι άλλο, για τα ερωτήματα των πωλητών. */
+  const ITEMS = {}, NO_ITEMS = (q) => q.not('path', 'like', 'items/%');
+  async function itemsOf(uuid) {
+    let L; try { L = await rows('docs', 'path,data', (q) => q.eq('uid', uuid).like('path', 'items/%').order('path')); } catch (e) { throw why(e); }
+    ITEMS[uuid] = {}; L.forEach((r) => { if (r.data) ITEMS[uuid][idOf(r.path)] = r.data; });
+  }
   function sourceOf(uuid) {
     let at = '', m = {};
+    const ver = () => (VER[uuid] || 0) + ':' + VER.shared, apart = (c) => c === 'items' && uuid !== me.uuid;
     const map = () => {
-      const now = (VER[uuid] || 0) + ':' + VER.shared;
-      if (now !== at) { at = now; m = {}; Object.entries(merged(uuid)).forEach(([p, d]) => { (m[col(p)] = m[col(p)] || {})[idOf(p)] = d; }); }
+      if (ver() !== at) { at = ver(); m = {}; Object.entries(merged(uuid)).forEach(([p, d]) => { (m[col(p)] = m[col(p)] || {})[idOf(p)] = d; }); }
       return m;
     };
-    return { all: (c) => map()[c] || {}, get: (c, id) => (map()[c] || {})[id], loaded: () => true };
+    const all = (c) => (apart(c) ? ITEMS[uuid] : map()[c]) || {};
+    return { all, get: (c, id) => all(c)[id], loaded: (c) => !apart(c) || !!ITEMS[uuid], use: (c) => (apart(c) ? itemsOf(uuid) : Promise.resolve()), ver };
   }
   /* μετά από νέους χρήστες/ομάδες: ποιων τα δεδομένα δείχνουμε */
   function place() {
@@ -200,14 +210,6 @@
     const L = await rows('role_perms', 'role,perm,lvl', (q) => q.order('role').order('perm'));
     S.rperms = L; RM = toMatrix(L); saveSoon();
   }
-  /* ιστορικό: ονόματα για τη λίστα (όπως το demo) */
-  const KIND = { doc: 'έγγραφο', seminar: 'σεμινάριο', treq: 'αίτημα', user: 'χρήστης', rperms: 'δικαιώματα ρόλων', vat: 'ΦΠΑ', import: 'εισαγωγή' };
-  /* αλλαγή email: γράφεται στο ιστορικό χωρίς «Αναίρεση» (αλλάζει ξανά μόνο με κωδικό, από τον «Λογαριασμό» του χρήστη) */
-  const mailEdit = (e) => e.kind === 'user' && !!e.before && !!e.after && e.before.email !== e.after.email;
-  const label = (e) => { const x = e.after || e.before || {};
-    return e.kind === 'seminar' ? 'Σεμινάριο · ' + (x.title || e.ref) : e.kind === 'treq' ? 'Αίτημα τεχνικού · ' + ((x.c && x.c.name) || e.ref)
-      : e.kind === 'user' ? 'Χρήστης · ' + (x.name || e.ref) + (mailEdit(e) ? ' · email: ' + e.before.email + ' → ' + e.after.email : '') : e.kind === 'rperms' ? 'Δικαιώματα ρόλων' : e.kind === 'vat' ? 'ΦΠΑ ανά περιοχή'
-        : e.kind === 'import' ? 'Εισαγωγή από αρχείο · ' + (x.name || e.ref) + ' · ' + ((x.new || 0) + (x.replaced || 0)) + ' εγγραφές' : ''; };
 
   const org = {
     ROLES,
@@ -246,6 +248,8 @@
     /* ολοκληρωμένα και ακυρωμένα αιτήματα που βλέπω (κανόνας treqs_read), από–έως: [[id, αίτημα]]. Στο άνοιγμα έρχονται μόνο τα ανοιχτά
        και τα πρόσφατα (my_views)· τα παλιότερα μόνο όταν τα ζητήσει η σελίδα τους (28/12/2026) */
     treqDone: async (from, to) => (await rows('treqs', 'id,data', (q) => { q = q.in('data->>st', ['done', 'cancel']); if (from) q = q.gte('data->>upd', from); if (to) q = q.lt('data->>upd', to); return q.order('id'); })).map((x) => [x.id, x.data]),
+    /* ένωση προσωρινού με κανονικό πελάτη (js/prospects.js): τα αιτήματά μου, και τα παλιά, μαζί με τις σημειώσεις των τεχνικών, περνούν στον κανονικό */
+    async treqMove(from, to) { const { error } = await answer(sb.rpc('treq_move', { p_from: from, p_to: to })); if (error) throw why(error); viewsSoon(); },
     semOk: () => !!me && lv('semc') >= 1,   // φτιάχνει σεμινάρια: από τον ρόλο (ειδικά ανά χρήστη: καταργήθηκαν 1/12)
     /* ---- πίνακας ρόλων: ΜΟΝΟ ο διαχειριστής (το ελέγχει η βάση, set_role_perms) ---- */
     rolePerms: {
@@ -257,7 +261,7 @@
        δίνει πίσω τον πελάτη με το «τελευταία αλλαγή») και υπόλοιπο («Διορθώνει υπόλοιπα»). Γράφει πρώτα η βάση, μετά η συσκευή. ---- */
     async fixClient(uid, cid, patch) {
       const x = users().find((z) => z.id === uid); if (!me || !x) throw new Error('Δεν βρέθηκε ο πωλητής.');
-      const put = (p, d) => { docsOf(x.uuid)[p] = d; bump(x.uuid); saveSoon(); if (x.uuid === me.uuid) { delete S.at[p]; tell(p); } };
+      const put = (p, d) => { if (!S.docs[x.uuid]) return; S.docs[x.uuid][p] = d; bump(x.uuid); saveSoon(); if (x.uuid === me.uuid) { delete S.at[p]; tell(p); } };
       if (patch.client) { const { data, error } = await sb.rpc('client_fix', { owner: x.uuid, cid, patch: patch.client }); if (error) throw why(error); put('clients/' + cid, data); }
       if (patch.balance) { const path = 'balances/' + cid;
         for (let i = 0; ; i++) {   // πάνω στην τωρινή εκδοχή της βάσης, όχι στο αντίγραφο της συσκευής
@@ -272,21 +276,14 @@
       const { error } = await sb.rpc('set_vat', { doc: d }); if (error) throw why(error);
       S.shared['vat/all'] = d; VER.shared++; saveSoon(); tell('vat/all');
     },
-    /* ---- ιστορικό («Ιστορικό αλλαγών»): έγγραφα (doc_history) και κοινά (audit), με αναίρεση ---- */
+    /* ---- ιστορικό («Ιστορικό αλλαγών»): έγγραφα (doc_history) και κοινά (audit), με αναζήτηση στη βάση (history_list: δίνει έτοιμες τις γραμμές
+       που περιγράφει το lab/history/history.js) και αναίρεση ---- */
     history: {
-      async list() {
+      people: () => (lv('his') >= 1 ? users().map((x) => ({ id: x.id, name: x.name })) : []),
+      async list(o) {
         if (!me || lv('his') < 1) return [];
-        const [h, a] = await Promise.all([
-          sb.from('doc_history').select('id,at,uid,by,path,op,undone').order('at', { ascending: false }).limit(400),
-          sb.from('audit').select('id,at,by,kind,ref,op,before,after,undone').order('at', { ascending: false }).limit(200)]);
-        const error = h.error || a.error; if (error) throw why(error);
-        const Pn = (id) => PROFILES.find((z) => z.id === id), by = (r) => { const b = Pn(r.by); return b ? b.name : r.by ? '—' : 'σύστημα'; };
-        const D = (h.data || []).map((r) => { const o = Pn(r.uid);
-          return Object.assign({}, r, { id: 'd' + r.id, kind: 'doc', who: o ? o.name : '—', user: o ? o.demo_id : '', byName: by(r), kindName: KIND.doc, undo: r.op !== 'undo' && !r.undone }); });
-        const A = (a.data || []).map((r) => { const o = r.kind === 'user' ? users().find((z) => z.id === r.ref) : null;
-          return { id: 'a' + r.id, at: r.at, kind: r.kind, ref: r.ref, op: r.op, undone: r.undone, user: o ? o.id : '', who: o ? o.name : '', byName: by(r),
-            label: label(r), kindName: KIND[r.kind] || '', undo: r.op !== 'undo' && !r.undone && !mailEdit(r) && r.kind !== 'import' }; });
-        return D.concat(A).sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+        const { data, error } = await answer(sb.rpc('history_list', { who: o.user, q: o.q, cols: o.cols, upto: o.upto || null, lim: o.lim })); if (error) throw why(error);
+        return data || [];
       },
       async undo(id, force) {
         if (!me || lv('his') < 1) throw new Error('Αναίρεση κάνει όποιος έχει «Ιστορικό αλλαγών».');
@@ -366,13 +363,21 @@
         try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* τίποτα */ }
       }
       keeping = false; clearTimeout(saveT);
-      ls.del(NS + ':me'); ls.del(RECOVER); if (KEY) await STORE.del(KEY.state); location.reload();
+      ls.del(NS + ':me'); ls.del(RECOVER); if (KEY) await wipe(); location.reload();
     },
   };
 
   /* ---------- Φύλαξη στη συσκευή ---------- */
   let saveT = 0, keeping = true;   // keeping = false μετά την «Έξοδο»: τίποτα δεν ξαναγράφεται στη συσκευή
-  const saveNow = () => { clearTimeout(saveT); saveT = 0; if (!keeping) return Promise.resolve(false); S.profiles = PROFILES; S.teams = TEAMS; return STORE.set(KEY.state, S); };
+  /* μία κίνηση: τα δικά μου (και το since) μαζί με όσους πωλητές άλλαξαν, ώστε η συσκευή να μην έχει ποτέ το ένα χωρίς το άλλο */
+  const saveNow = () => {
+    clearTimeout(saveT); saveT = 0; if (!keeping) return Promise.resolve(false);
+    S.profiles = PROFILES; S.teams = TEAMS;
+    const L = [...dirty]; dirty.clear();
+    return STORE.write([[KEY.state, Object.assign({}, S, { docs: { [me.uuid]: docsOf(me.uuid) } })]].concat(L.map((x) => [KEY.mates + x, S.docs[x]])))
+      .then((ok) => { if (!ok) L.forEach((x) => dirty.add(x)); return ok; });
+  };
+  const wipe = () => Promise.all([STORE.del(KEY.state), STORE.clear(KEY.mates)]);
   const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 800); };
   addEventListener('pagehide', () => { if (saveT) saveNow(); });
   /* OUT: αλλαγές μου που δεν έχουν φτάσει ακόμα στη βάση. path → { data: η δική μου εκδοχή, base: η εκδοχή της βάσης πάνω στην οποία έγινε,
@@ -542,7 +547,7 @@
   async function recovered(u) {
     const { data: p } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
     if (!p || !p.active) { await sb.auth.signOut({ scope: 'local' }); org.notice = MSG.inactive; location.replace(location.href.split('#')[0]); return; }
-    if (me && me.uuid !== p.id && KEY) await STORE.del(KEY.state);   // ήταν άλλος συνδεδεμένος σε αυτή τη συσκευή
+    if (me && me.uuid !== p.id && KEY) await wipe();   // ήταν άλλος συνδεδεμένος σε αυτή τη συσκευή
     ls.set(NS + ':me', p); ls.set(RECOVER, 1);
     location.replace(location.href.split('#')[0]);   // χωρίς το κλειδί στη διεύθυνση
   }
@@ -597,27 +602,29 @@
     clearTimeout(viewsT);
     viewsT = setTimeout(() => { myViews().then((v) => { const ch = setViews(v); if (ch.length) { saveSoon(); ch.forEach(tell); } }, () => {}); }, 400);
   }
-  /* βλέπω και άλλους πωλητές εκτός από μένα; (αλλιώς δεν υπάρχει τίποτα να φορτωθεί μετά) */
-  const others = () => visible().some((x) => x.id !== me.id);
+  /* οι άλλοι πωλητές που βλέπω (αν δεν υπάρχουν, δεν φορτώνει τίποτα μετά) */
+  const mates = () => visible().filter((x) => x.id !== me.id).map((x) => x.uuid), others = () => mates().length > 0;
+  const teamHere = () => !others() || (S.team && mates().every((x) => !!S.docs[x]));
   let teamDone; const teamReady = new Promise((res) => { teamDone = res; });
   const latest = (list, t) => list.reduce((m, r) => newest(m, r.updated_at || m), t || '');
-  const total = () => Object.values(S.docs).reduce((n, o) => n + Object.keys(o).length, 0);
   /* withTeam: να φορτωθούν και οι πωλητές, αν δεν έχουν φορτωθεί (όχι στο πρώτο άνοιγμα, που περιμένει ο χρήστης) */
   async function pull(withTeam) {
-    const first = !S.since && !total();
-    const mineOnly = !S.team || !others();   // πριν φορτωθούν οι πωλητές, ή αν δεν βλέπω άλλους: η βάση μετρά και φέρνει μόνο τα δικά μου
-    const scope = (q) => (mineOnly ? q.eq('uid', me.uuid) : q);
+    await kept;
+    const first = !S.since && !Object.keys(docsOf(me.uuid)).length, T = S.team ? mates().filter((x) => S.docs[x]) : [];
+    const mineQ = (q) => q.eq('uid', me.uuid), teamQ = (q) => NO_ITEMS(q.in('uid', T)), news = (f) => rows('docs', 'uid,path,data,updated_at', (q) => since(f(q), S.since).order('updated_at').order('uid').order('path'));
     touched = new Set(); born = 0;
-    const [prof, teams, rperms, views, shared, nShared, docs, nDocs, now] = await Promise.all([
+    const [prof, teams, rperms, views, shared, nShared, docs, nDocs, now, docsT, nTeam] = await Promise.all([
       rows('profiles', '*', (q) => q.order('demo_id')),
       rows('teams', 'id,name', (q) => q.order('id')),
       rows('role_perms', 'role,perm,lvl', (q) => q.order('role').order('perm')),
       myViews(),
       rows('shared_docs', 'path,data,updated_at', (q) => since(q, S.sinceShared).order('path')),
       countOf('shared_docs'),
-      rows('docs', 'uid,path,data,updated_at', (q) => since(scope(q), S.since).order('updated_at').order('uid').order('path')),
-      countOf('docs', scope),
+      news(mineQ),
+      countOf('docs', mineQ),
       clock(),
+      T.length ? news(teamQ) : [],
+      T.length ? countOf('docs', teamQ) : 0,
     ]);
     /* εγώ: ανενεργός → έξω· άλλαξε ο ρόλος ή η ομάδα μου → ξανανοίγει η εφαρμογή με τα νέα (άλλες οθόνες, άλλοι πωλητές) */
     const mine = prof.find((p) => p.id === me.uuid);
@@ -635,45 +642,55 @@
     const L0 = whole ? await rows('shared_docs', 'path,data,updated_at', (q) => q.order('path')) : shared;
     S.shared = whole ? {} : Object.assign({}, was0); L0.forEach((r) => { S.shared[r.path] = r.data; }); S.sinceShared = newest(latest(L0, S.sinceShared), now);
     L0.map((r) => r.path).concat(Object.keys(was0).filter((p) => !(p in S.shared))).forEach((p) => { if (J(was0[p]) !== J(S.shared[p])) { VER.shared++; mineChanged.add(p); } });
-    /* έγγραφα: δικά μου (όχι όσα περιμένουν να σταλούν, ούτε εκδοχή παλιότερη από αυτήν που έχω ήδη) και όσων πωλητών βλέπω */
-    const take = (r) => {
-      if (r.uid !== me.uuid) { docsOf(r.uid)[r.path] = r.data; bump(r.uid); return; }
+    /* τα δικά μου έγγραφα: όχι όσα περιμένουν να σταλούν, ούτε εκδοχή παλιότερη από αυτήν που έχω ήδη */
+    const D = docsOf(me.uuid), take = (r) => {
       if (OUT[r.path] || older(r.updated_at, S.at[r.path])) return;
-      const D = docsOf(me.uuid), same = r.path in D && J(D[r.path]) === J(r.data);
+      const same = r.path in D && J(D[r.path]) === J(r.data);
       S.at[r.path] = r.updated_at; if (same) return;
       D[r.path] = r.data; bump(me.uuid); mineChanged.add(r.path);
     };
-    if (mineOnly) Object.keys(S.docs).forEach((x) => { if (x !== me.uuid) { delete S.docs[x]; bump(x); } });   // δεν βλέπω πια άλλους: φεύγουν και από τη συσκευή
-    docs.forEach(take); S.since = newest(latest(docs, S.since), now);
+    docs.forEach(take); docsT.forEach((r) => { S.docs[r.uid][r.path] = r.data; bump(r.uid); });
+    S.since = newest(latest(docsT, latest(docs, S.since)), now);
     /* Ο αριθμός συμφωνεί με τη βάση; (όσα δικά μου δεν έχουν σταλεί ή μπήκαν όσο ρωτούσαμε μπορεί να μην τα μέτρησε ακόμα). Αν όχι, ίσως κάποιος έγραψε
-       ανάμεσα στις δύο ερωτήσεις: ξαναρωτάμε σε λίγο. Ίδια διαφορά και τη δεύτερη φορά: κάτι σβήστηκε εντελώς ή μπήκε νέος πωλητής, και ξαναέρχονται όλα. */
-    const mine0 = S.docs[me.uuid] || {}, have = mineOnly ? Object.keys(mine0).length : total(), open = born + Object.keys(OUT).filter((p) => OUT[p].rev === '' && p in mine0).length;
-    const gap = first || (nDocs >= have - open && nDocs <= have) ? 0 : nDocs - have;
-    if (gap && gap === lastGap) {
-      const all = await rows('docs', 'uid,path,data,updated_at', (q) => scope(q).order('uid').order('path')), there = new Set(all.filter((r) => r.uid === me.uuid).map((r) => r.path));
-      S.docs = { [me.uuid]: S.docs[me.uuid] || {} };
-      const D = docsOf(me.uuid); Object.keys(D).forEach((p) => { if (!there.has(p) && !OUT[p] && !touched.has(p)) { delete D[p]; delete S.at[p]; bump(me.uuid); mineChanged.add(p); } });
+       ανάμεσα στις δύο ερωτήσεις: ξαναρωτάμε σε λίγο. Ίδια διαφορά και τη δεύτερη φορά: κάτι σβήστηκε εντελώς ή άλλαξε τι βλέπω, και ξαναέρχονται όλα. */
+    const have = Object.keys(D).length, open = born + Object.keys(OUT).filter((p) => OUT[p].rev === '' && p in D).length;
+    const gap = [first || (nDocs >= have - open && nDocs <= have) ? 0 : nDocs - have, nTeam - T.reduce((n, x) => n + Object.keys(S.docs[x]).length, 0)], twice = gap.map((n, i) => !!n && n === lastGap[i]);
+    if (twice[0]) {
+      const all = await rows('docs', 'path,data,updated_at', (q) => mineQ(q).order('path')), there = new Set(all.map((r) => r.path));
+      Object.keys(D).forEach((p) => { if (!there.has(p) && !OUT[p] && !touched.has(p)) { delete D[p]; delete S.at[p]; bump(me.uuid); mineChanged.add(p); } });
       all.forEach(take);
     }
-    lastGap = gap === lastGap ? 0 : gap; if (lastGap) setTimeout(sync, 3000);
+    lastGap = gap.map((n, i) => (twice[i] ? 0 : n)); if (lastGap[0] || lastGap[1]) setTimeout(sync, 3000);
     touched = null;
     if (!first) mineChanged.forEach(tell);
-    if (!S.team && !others()) S.team = true;
-    if (!S.team && withTeam) await loadTeam();
+    /* πωλητής που δεν βλέπω πια: φεύγει και από τη συσκευή */
+    const M = new Set(mates()); Object.keys(S.docs).forEach((x) => { if (x !== me.uuid && !M.has(x)) { delete S.docs[x]; delete ITEMS[x]; bump(x); } });
+    if (!others()) S.team = true; else if (withTeam) await loadMates(twice[1] || !S.team);
     await saveNow();
-    if (S.team) teamDone();
+    if (teamHere()) teamDone();
   }
-  /* Τα δεδομένα των πωλητών που βλέπω, όλα μαζί (μία φορά σε κάθε συσκευή· μετά έρχονται μόνο οι αλλαγές με το pull).
-     Το since δεν προχωρά εδώ: το επόμενο pull ζητά από την ίδια ώρα για όλους, ώστε να μη χαθεί καμία δική μου αλλαγή. */
-  async function loadTeam() {
-    const L = await rows('docs', 'uid,path,data,updated_at', (q) => q.neq('uid', me.uuid).order('uid').order('path'));
-    L.forEach((r) => { docsOf(r.uid)[r.path] = r.data; bump(r.uid); });
+  /* Τα έγγραφα των πωλητών που βλέπω, πωλητή-πωλητή, πέντε μαζί: όσοι λείπουν (ή όλοι)· μετά έρχονται μόνο οι αλλαγές με το pull. Ο καθένας
+     φυλάγεται στη συσκευή μόλις φτάσει. Το since δεν προχωρά εδώ: το επόμενο pull ζητά από την ίδια ώρα για όλους, ώστε να μη χαθεί καμία αλλαγή. */
+  async function loadMates(all) {
+    const L = mates().filter((x) => all || !S.docs[x]);
+    await Promise.all([0, 1, 2, 3, 4].map(async () => {
+      while (L.length) {
+        const x = L.shift(), o = {}; (await rows('docs', 'path,data', (q) => NO_ITEMS(q.eq('uid', x)).order('path'))).forEach((r) => { o[r.path] = r.data; });
+        S.docs[x] = o; bump(x); dirty.delete(x); STORE.set(KEY.mates + x, o);
+      }
+    }));
     S.team = true;
+  }
+  /* …και από τη συσκευή, έναν-έναν, μετά το άνοιγμα της εφαρμογής */
+  let kept = Promise.resolve();
+  async function readMates() {
+    for (const x of S.team ? mates() : []) { const o = await STORE.get(KEY.mates + x); if (o) { S.docs[x] = o; VER[x] = (VER[x] || 0) + 1; } }
+    if (teamHere()) teamDone();
   }
 
   /* ένας συγχρονισμός τη φορά· όποιος ζητηθεί στο μεταξύ γίνεται αμέσως μετά. live: μόνο αφού η βάση επιβεβαιώσει τη συνεδρία.
      Αν δεν έφυγαν όλες οι αλλαγές μου, ό,τι άλλαξε αλλού έρχεται ούτως ή άλλως, και ξαναδοκιμάζουν μόνες τους. */
-  let live = false, syncing = null, again = false, lastSync = 0, retryT = 0, fails = 0, lastGap = 0;   // lastGap: πόσα έγγραφα διέφεραν από τη βάση στον προηγούμενο συγχρονισμό
+  let live = false, syncing = null, again = false, lastSync = 0, retryT = 0, fails = 0, lastGap = [0, 0];   // lastGap: πόσα έγγραφα διέφεραν από τη βάση στον προηγούμενο συγχρονισμό (δικά μου, πωλητών)
   const STUCK = 'Ο server δεν απαντά κανονικά. Οι αλλαγές σου είναι φυλαγμένες στη συσκευή και στέλνονται μόνες τους μόλις γίνει.';
   function sync() {
     if (!live) return Promise.resolve();
@@ -825,8 +842,7 @@
   }
   function use(st) {
     S = st; PROFILES = S.profiles; TEAMS = S.teams; RM = toMatrix(S.rperms); S.views = S.views || {}; S.at = S.at || {};   // at: από 30/12/2026
-    if (S.team === undefined) S.team = true;   // μνήμη από πριν τις 18/11: είχε φορτώσει όλους
-    if (S.team || !others()) teamDone();
+    if (Object.keys(S.docs).length > 1) { S.docs = { [me.uuid]: docsOf(me.uuid) }; S.team = false; }   // πριν τις 30/12/2026 οι πωλητές ήταν στο ίδιο κλειδί: ξαναφορτώνουν, ο καθένας στο δικό του
     Object.entries(OUT).forEach(([p, j]) => { j.off = true; setMine(p, j.data); });   // όσα δεν είχαν σταλεί
     const mine = PROFILES.find((p) => p.id === me.uuid); if (mine) Object.assign(me, toUser(mine));
     place();
@@ -838,7 +854,7 @@
     const [st, old, wait] = await Promise.all([STORE.get(KEY.state), STORE.get(KEY.old), STORE.all(KEY.out)]);
     OUT = Object.assign({}, old || {}, wait); if (old) STORE.write([[KEY.old, undefined]].concat(Object.keys(OUT).map((p) => [KEY.out + p, OUT[p]])));
     if (st && st.v === V && st.profiles && st.profiles.some((p) => p.id === me.uuid)) {
-      use(st);
+      use(st); kept = readMates();
       check().then(() => { confirmed(); startLive(); sync(); });
       return;
     }
@@ -851,6 +867,6 @@
   })();
   org.ready = ready;
   /* τα δεδομένα των πωλητών (οθόνες ομάδας, Διαχείριση): teamLoaded() τώρα, teamReady όταν φτάσουν */
-  org.teamLoaded = () => !me || !!S.team || !others();
+  org.teamLoaded = () => !me || teamHere();
   org.teamReady = teamReady;   // για όσα θέλουν τα στοιχεία από τη βάση (π.χ. me.mustChange)
 })();

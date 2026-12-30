@@ -1,14 +1,14 @@
 /* Προσωρινοί πελάτες («🆕 Όχι στο orders»): σήμα, αναγνώριση όταν περάσουν στο orders, ένωση με τον κανονικό.
    matches(): για κάθε προσωρινό ο πιο πιθανός κανονικός πελάτης (τηλέφωνο, όνομα, πόλη, διεύθυνση).
    merge(pid, cid): περνά ΟΛΑ του προσωρινού στον κανονικό (σημειώσεις, επισκέψεις, προγράμματα, ραντεβού, SOS,
-   τεχνικός, σεμινάρια, καμπάνιες, εκκρεμότητες, παραγγελίες…) και μετά σβήνει τον προσωρινό. Μόνο με έγκριση του πωλητή.
+   τεχνικός και αιτήματά του, σεμινάρια, καμπάνιες, εκκρεμότητες, παραγγελίες…) και μετά σβήνει τον προσωρινό. Μόνο με έγκριση του πωλητή.
    Γράφει μόνο μέσω του adapter. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, db = () => PL.adapter.db;
   const P = (PL.prospects = {});
   /* συλλογές με εγγραφές ανά πελάτη (κλειδί = id πελάτη) και συλλογές που αναφέρουν πελάτη μέσα τους */
   const BYID = ['manual', 'xout', 'ndfix', 'zskip', 'sos', 'tech', 'balnotes'];
-  P.COLS = ['clients', 'prospects', 'notes', 'visits', 'plans', 'pdrafts', 'route', 'tasks', 'seminars', 'campaigns', 'orders', 'extra'].concat(BYID);
+  P.COLS = ['clients', 'prospects', 'notes', 'visits', 'plans', 'pdrafts', 'route', 'tasks', 'seminars', 'campaigns', 'orders', 'extra', 'treq'].concat(BYID);
   P.use = () => Promise.all(P.COLS.map((c) => S.use(c)));
 
   /* σήμα δίπλα στο όνομα, σε κάθε σελίδα */
@@ -82,6 +82,9 @@
     const p = M.byId(pid), c = M.byId(cid);
     if (!p || !p.prospect) throw new Error('Δεν βρέθηκε ο προσωρινός πελάτης.');
     if (!c || c.prospect) throw new Error('Διάλεξε κανονικό πελάτη.');
+    /* αιτήματα σε τεχνικό: είναι κοινά, τα περνά ο server. Πρώτα αυτά: αν δεν γίνει (χωρίς ίντερνετ), δεν έχει αλλάξει τίποτα */
+    const O = PL.adapter.org, asked = Object.values(S.all('treq')).some((r) => r && r.cid === pid) || !!S.get('tech', pid);
+    if (O && O.treqMove && (asked || navigator.onLine)) await O.treqMove(pid, cid);
     const W = [];
     /* σημειώσεις: όλες οι καταχωρήσεις μαζί, η πιο πρόσφατη πρώτη· «Δουλεύει ήδη» ενωμένο */
     const na = S.get('notes', pid);
