@@ -22,7 +22,8 @@
 
   /* claude.ai (30/12/2026): κάθε αλλαγή φαίνεται αμέσως παντού, όπως και με λογαριασμούς, και φεύγει στη βάση με τη σειρά που έγινε.
      Όσο ταξιδεύει (WAIT) ισχύει αυτή, ό,τι κι αν δείχνει ακόμα η βάση· αν τελικά δεν γραφτεί, η εικόνα γυρνά πίσω και ο καλών παίρνει λάθος.
-     Έτσι δύο γρήγορες αλλαγές στο ίδιο έγγραφο με αδύναμο σήμα δεν σβήνουν η μία την άλλη. */
+     Έτσι δύο γρήγορες αλλαγές στο ίδιο έγγραφο με αδύναμο σήμα δεν σβήνουν η μία την άλλη. Όταν μια αλλαγή δεν σταλεί μόνη της επειδή ήρθε νεότερη
+     που την περιέχει, «αποθηκεύτηκε» ή «δεν αποθηκεύτηκε» λέγεται και για τις δύο μαζί, από τη νεότερη. */
   const WAIT = new Map();           // διαδρομή → { doc: έγγραφο ή null (σβήσιμο) }
   const LANE = new Map();           // διαδρομή → η τελευταία εγγραφή της στη σειρά
   const COL = new Map();            // συλλογή → { docs: Map id → έγγραφο (όπως το είπε η βάση), cbs }
@@ -36,13 +37,17 @@
   function cloudWrite(path, doc, run) {
     const col = colOf(path), job = { doc: doc === null ? null : clone(doc) };
     WAIT.set(path, job); cloudShow(col);
-    const go = async () => {
-      if (WAIT.get(path) !== job) return;   // ήρθε νεότερη αλλαγή του ίδιου εγγράφου: στέλνεται εκείνη
-      try { await run(job.doc); } catch (e) { if (WAIT.get(path) === job) { WAIT.delete(path); cloudShow(col); } throw e; }
+    const newer = () => { const n = WAIT.get(path); return n && n !== job ? n : null; };
+    const go = async () => {   // επιστρέφει τη νεότερη, αν εκείνη αποφασίζει
+      if (newer()) return newer();
+      try { await run(job.doc); } catch (e) { if (newer()) return newer(); WAIT.delete(path); cloudShow(col); throw e; }
       const w = COL.get(col); if (w && w.docs) { if (job.doc === null) w.docs.delete(idOf(path)); else w.docs.set(idOf(path), job.doc); }
-      if (WAIT.get(path) === job) WAIT.delete(path);
+      if (!newer()) WAIT.delete(path);
+      return null;
     };
-    const p = (LANE.get(path) || Promise.resolve()).catch(() => {}).then(go); LANE.set(path, p); return p;
+    const turn = (LANE.get(path) || Promise.resolve()).catch(() => {}).then(go); LANE.set(path, turn);
+    job.done = turn.then((n) => (n ? n.done : undefined));
+    return job.done;
   }
 
   /* Τοπική έκδοση με αποθήκευση: κρατάμε μόνο τις αλλαγές πάνω από τα ψεύτικα δεδομένα (path -> doc | null). */
