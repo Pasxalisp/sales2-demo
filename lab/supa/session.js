@@ -369,24 +369,28 @@
 
   /* ---------- Φύλαξη στη συσκευή ---------- */
   let saveT = 0, keeping = true;   // keeping = false μετά την «Έξοδο»: τίποτα δεν ξαναγράφεται στη συσκευή
-  /* μία κίνηση: τα δικά μου (και το since) μαζί με όσους πωλητές άλλαξαν, ώστε η συσκευή να μην έχει ποτέ το ένα χωρίς το άλλο */
+  /* μία κίνηση: τα δικά μου (και το since) μαζί με όσους πωλητές άλλαξαν και όσες αλλαγές μου τακτοποιήθηκαν, ώστε η συσκευή να μην έχει ποτέ το
+     ένα χωρίς το άλλο */
   const saveNow = () => {
     clearTimeout(saveT); saveT = 0; if (!keeping) return Promise.resolve(false);
     S.profiles = PROFILES; S.teams = TEAMS;
-    const L = [...dirty]; dirty.clear();
-    return STORE.write([[KEY.state, Object.assign({}, S, { docs: { [me.uuid]: docsOf(me.uuid) } })]].concat(L.map((x) => [KEY.mates + x, S.docs[x]])))
-      .then((ok) => { if (!ok) L.forEach((x) => dirty.add(x)); return ok; });
+    const L = [...dirty], P = [...settled]; dirty.clear(); settled.clear();
+    return STORE.write([[KEY.state, Object.assign({}, S, { docs: { [me.uuid]: docsOf(me.uuid) } })]].concat(L.map((x) => [KEY.mates + x, S.docs[x]]), P.map((p) => [KEY.out + p, OUT[p]])))
+      .then((ok) => { if (!ok) { L.forEach((x) => dirty.add(x)); P.forEach((p) => settled.add(p)); } return ok; });
   };
-  const wipe = () => Promise.all([STORE.del(KEY.state), STORE.clear(KEY.mates)]);
+  const wipe = () => Promise.all([STORE.del(KEY.state), STORE.clear(KEY.mates), STORE.write([...settled].map((p) => [KEY.out + p, OUT[p]]))]);
   const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 800); };
   addEventListener('pagehide', () => { if (saveT) saveNow(); });
   /* OUT: αλλαγές μου που δεν έχουν φτάσει ακόμα στη βάση. path → { data: η δική μου εκδοχή, base: η εκδοχή της βάσης πάνω στην οποία έγινε,
-     rev: το updated_at της ('' = δεν υπήρχε, χωρίς τιμή = άγνωστο), tried: παλιότερες δικές μου εκδοχές που ίσως έφτασαν χωρίς να το μάθουμε,
-     off: δεν έφυγε αμέσως, n: αύξων αριθμός της τελευταίας αλλαγής που περιέχει }. Κάθε μία φυλάγεται στη συσκευή με δικό της κλειδί, πριν από οτιδήποτε άλλο: αν κλείσει η εφαρμογή δεν χάνεται τίποτα,
+     rev: το updated_at της ('' = δεν υπήρχε, χωρίς τιμή = άγνωστο), sent: ξεκίνησε για τη βάση, tried: παλιότερες δικές μου εκδοχές που ξεκίνησαν και
+     ίσως έφτασαν χωρίς να το μάθουμε, off: δεν έφυγε αμέσως, n: αύξων αριθμός της τελευταίας αλλαγής που περιέχει }. Κάθε μία φυλάγεται στη συσκευή με δικό της κλειδί, πριν από οτιδήποτε άλλο: αν κλείσει η εφαρμογή δεν χάνεται τίποτα,
      και δύο ανοιχτές καρτέλες του browser δεν σβήνουν η μία όσα περιμένουν στην άλλη. */
   let OUT = {}, puts = 0;
   const NO = {};   // path → { n, error }: ως ποια αλλαγή μου απέρριψε η βάση (όσες είχαν μπει στην ίδια αποστολή έχουν την ίδια τύχη)
   const saveOut = (path) => STORE.set(KEY.out + path, OUT[path]);
+  /* Η αλλαγή έφτασε στη βάση (ή απορρίφθηκε): φεύγει από τη συσκευή μαζί με τη φύλαξη της νέας εικόνας (saveNow), όχι πριν. Αν η εφαρμογή κλείσει στο
+     ενδιάμεσο, στο επόμενο άνοιγμα είναι ακόμα εκεί, και η βάση απαντά ότι την έχει. */
+  const settled = new Set(), settle = (path) => { delete OUT[path]; settled.add(path); saveSoon(); };
 
   /* αλλαγή σε έγγραφό μου που ήρθε από τη βάση → η μνήμη της εφαρμογής (adapter) */
   const early = [];
@@ -408,12 +412,11 @@
   /* η βάση είπε «όχι» σε μια αλλαγή: κανόνας πρόσβασης, μη έγκυρη τιμή, δικό της μήνυμα (raise). Οτιδήποτε άλλο (γεμάτη ή αργή βάση, συντήρηση,
      κλειδί συνεδρίας που ανανεώνεται) είναι προσωρινό: η αλλαγή μένει στη συσκευή και ξαναδοκιμάζεται. */
   const refusal = (e) => /^(42501|22|23|44|P0)/.test(String((e && e.code) || ''));
-  let toldOff = false;
-  const offNotice = () => {
-    if (toldOff) return; toldOff = true;
-    STORE.usable().then((ok) => say(ok
-      ? 'Χωρίς ίντερνετ: οι αλλαγές φυλάγονται στη συσκευή και στέλνονται μόλις έρθει σύνδεση.'
-      : 'Χωρίς ίντερνετ και ο browser δεν επιτρέπει φύλαξη στη συσκευή (ιδιωτική περιήγηση;). Άφησε αυτή τη σελίδα ανοιχτή μέχρι να έρθει σύνδεση, αλλιώς οι αλλαγές χάνονται.'));
+  let toldOff = '';
+  const offNotice = (ok) => {   // ok: η αλλαγή γράφτηκε πράγματι στη συσκευή
+    const t = ok ? 'Χωρίς ίντερνετ: οι αλλαγές φυλάγονται στη συσκευή και στέλνονται μόλις έρθει σύνδεση.'
+      : 'Χωρίς ίντερνετ και ο browser δεν επιτρέπει φύλαξη στη συσκευή (ιδιωτική περιήγηση;). Άφησε αυτή τη σελίδα ανοιχτή μέχρι να έρθει σύνδεση, αλλιώς οι αλλαγές χάνονται.';
+    if (toldOff !== t) say(toldOff = t);
   };
 
   /* ---------- Οι αλλαγές μου προς τη βάση ---------- */
@@ -430,19 +433,19 @@
   /* πώς είναι τώρα στη βάση → { row: { data, updated_at } ή null } · { error } */
   const look = (path, uid = me.uuid) => answer(sb.from('docs').select('data,updated_at').eq('uid', uid).eq('path', path).maybeSingle()).then((r) => (r.error ? { error: r.error } : { row: r.data }));
   /* Η αλλαγή μου δοκιμάστηκε και άλλη φορά χωρίς να μάθω απάντηση (έκλεισε η εφαρμογή, χάθηκε το σήμα), και τώρα η βάση έχει κάτι άλλο: μήπως είχε
-     φτάσει, και μετά την άλλαξε άλλη συσκευή; Επιστρέφει την πιο πρόσφατη εκδοχή μου που είχε φτάσει (doc_was): από εκεί ξεκινά η ένωση, ώστε να μην
-     ξαναγυρνά ό,τι έσβησε εκείνη. */
+     φτάσει, και μετά την άλλαξε άλλη συσκευή; → { was: η πιο πρόσφατη εκδοχή μου που είχε φτάσει ή null } (doc_was): από εκεί ξεκινά η ένωση, ώστε να
+     μην ξαναγυρνά ό,τι έσβησε εκείνη · { error } δεν απάντησε. */
   async function landed(path, job) {
-    const L = (job.tried || []).concat([job.data]).filter((x) => x !== null); if (!L.length || job.rev === undefined || !(job.off || (job.tried || []).length)) return null;
-    const { data } = await answer(sb.rpc('doc_was', { p: path, t: job.rev || '1970-01-01T00:00:00Z', v: L })); return data >= 0 && data !== null ? L[data] || null : null;
+    const L = (job.tried || []).concat([job.data]).filter((x) => x !== null); if (!L.length || job.rev === undefined || !(job.off || (job.tried || []).length)) return { was: null };
+    const { data, error } = await answer(sb.rpc('doc_was', { p: path, t: job.rev || '1970-01-01T00:00:00Z', v: L })); return error && error.code !== 'PGRST202' ? { error } : { was: L[data] || null };   // PGRST202: η βάση δεν έχει ακόμα τη συνάρτηση
   }
   /* η βάση δεν δέχτηκε την αλλαγή: ισχύει ό,τι έχει εκείνη */
   async function giveUp(path, job) {
-    delete OUT[path]; saveOut(path);
+    delete OUT[path];
     const l = rpcOf(path) ? { error: true } : await look(path);
     if (OUT[path]) return;   // στο μεταξύ έγινε νέα αλλαγή
     if (l.error) setMine(path, job.rev === '' ? undefined : job.base === undefined ? null : job.base, job.rev || ''); else setMine(path, l.row ? l.row.data : undefined, l.row ? l.row.updated_at : '');
-    saveSoon(); tell(path);
+    settle(path); tell(path);
   }
   /* Στέλνει ό,τι εκκρεμεί για ένα έγγραφο. Αν στο μεταξύ το άλλαξε άλλη συσκευή, ενώνει τις δύο εκδοχές και στέλνει την ένωση· ποιο είναι
      «πιο πρόσφατο» δεν κρίνεται με ρολόγια, αλλά από το αν η βάση άλλαξε από την εκδοχή που ήξερα. Αιτήματα και σεμινάρια τα κρίνει ο server
@@ -461,27 +464,28 @@
       if (f) {
         const { error } = await answer(sb.rpc(f, f === 'treq_put' ? { rid: id, doc: job.data } : { sem: id, doc: job.data }));
         if (error) return stop(error, job);
-        out.sent = true; if (OUT[path] === job) { delete OUT[path]; saveOut(path); return out; }
+        out.sent = true; if (OUT[path] === job) { settle(path); return out; }
         continue;
       }
-      const w = job.rev === undefined ? { clash: true } : await write(path, job.data, job.rev);
+      job.sent = true; const w = job.rev === undefined ? { clash: true } : await write(path, job.data, job.rev);
       if (w.error) return stop(w.error, job);
       if (w.at) {
         S.at[path] = w.at; if (touched) touched.add(path); if (job.rev === '') born++; saveSoon(); out.sent = true;
-        const now = OUT[path]; if (now === job) { delete OUT[path]; saveOut(path); return out; }
+        const now = OUT[path]; if (now === job) { settle(path); return out; }
         if (now) { now.base = copy(job.data); now.rev = w.at; now.tried = []; saveOut(path); }   // άλλαξε ξανά όσο ταξίδευε: η νεότερη πατά πάνω σε αυτήν
         continue;
       }
       const l = await look(path); if (l.error) return stop({ message: 'fetch' }, job);
-      const there = l.row ? l.row.data : null, rev = l.row ? l.row.updated_at : '', mineWas = J(there) === J(job.data) ? null : await landed(path, job);
+      const there = l.row ? l.row.data : null, rev = l.row ? l.row.updated_at : '', z = J(there) === J(job.data) ? { was: null } : await landed(path, job); if (z.error) return stop({ message: 'fetch' }, job);
       const now = OUT[path]; if (!now) return out;
       if (rev && now.rev && rev === now.rev) return stop({ code: '42501', message: MSG.forbidden }, now);   // η ίδια εκδοχή είναι εκεί: ο κανόνας της βάσης δεν αφήνει την αλλαγή
-      const base = mineWas || (now.base === undefined ? null : now.base), own = (now.tried || []).some((x) => J(x) === J(there)), c = { kept: 0 };
+      const base = z.was || (now.base === undefined ? null : now.base), own = (now.tried || []).some((x) => J(x) === J(there)), c = { kept: 0 };
       const data = own || J(there) === J(base) ? now.data : merge3(base, now.data, there, c);
       const mixed = J(data) !== J(now.data); if (mixed) out.joined = true; out.kept += c.kept;
-      if (J(data) === J(there)) { delete OUT[path]; saveOut(path); setMine(path, there, rev); saveSoon(); if (mixed) tell(path); return out; }   // η βάση έχει ήδη αυτό
-      OUT[path] = Object.assign({}, now, { data, base: there, rev, tried: [] }); saveOut(path);
+      if (J(data) === J(there)) { settle(path); setMine(path, there, rev); if (mixed) tell(path); return out; }   // η βάση έχει ήδη αυτό
+      OUT[path] = Object.assign({}, now, { data, base: there, rev, tried: [], sent: false }); const safe = saveOut(path);
       if (mixed) { setMine(path, data); saveSoon(); tell(path); }
+      await safe;   // η ένωση φεύγει αφού φυλαχτεί: αν η εφαρμογή κλείσει τώρα, στο επόμενο άνοιγμα ξέρουμε τι ακριβώς είχαμε στείλει
     }
     return Object.assign(out, { error: { message: 'busy' }, later: true });
   }
@@ -493,15 +497,15 @@
      Αιτήματα και σεμινάρια περιμένουν πάντα την απάντηση (ο server μπορεί να αρνηθεί ή να κρατήσει δήλωση άλλου) και μετά ξανάρχονται οι όψεις. */
   const remote = {
     put(path, data) {
-      const v = data === undefined ? null : data, L = store(path), had = path in L, prev = OUT[path];
-      OUT[path] = { data: v, base: prev ? prev.base : had ? copy(L[path]) : null, rev: prev ? prev.rev : had ? S.at[path] : '', tried: prev ? (prev.tried || []).concat([prev.data]).slice(-5) : [], off: !!prev && !!prev.off, n: ++puts };
+      const v = data === undefined ? null : data, L = store(path), had = path in L, prev = OUT[path], tried = prev ? (prev.tried || []).concat(prev.sent || prev.off ? [prev.data] : []).slice(-8) : [];
+      OUT[path] = { data: v, base: prev ? prev.base : had ? copy(L[path]) : null, rev: prev ? prev.rev : had ? S.at[path] : '', tried, off: !!prev && !!prev.off, n: ++puts };
       const safe = saveOut(path), n = puts; setMine(path, v); saveSoon();
       let gone = false;   // ο καλών προχώρησε χωρίς να περιμένει άλλο
       const sent = push(path).then((r) => {
         if (!r.refused && NO[path] && NO[path].n >= n) r = Object.assign(r, { refused: true, error: NO[path].error });
         if (r.kept) say(KEPT);
         if (r.refused) { const e = why(r.error); if (gone) say('Μια αλλαγή σου δεν έγινε δεκτή από τη βάση. ' + (e.message === MSG.server ? '' : e.message)); throw e; }
-        if (r.later) { if (offline(r.error)) offNotice(); retry(); return; }
+        if (r.later) { retry(); return safe.then((ok) => { if (offline(r.error)) offNotice(ok); }); }
         if (rpcOf(path)) viewsSoon();
         if (Object.keys(OUT).some((p) => OUT[p].off)) sync();   // υπάρχει σύνδεση: φεύγουν και όσα είχαν μείνει
       });
@@ -573,7 +577,7 @@
         n.kept += r.kept; if (r.sent && rpcOf(p)) views = true; }
     }));
     if (views) viewsSoon();
-    if (!n.left) toldOff = false;
+    if (!n.left) toldOff = '';
     if (n.sent) say(n.sent === 1 ? 'Στάλθηκε η αλλαγή που έκανες χωρίς ίντερνετ.' : 'Στάλθηκαν ' + n.sent + ' αλλαγές που έκανες χωρίς ίντερνετ.');
     if (n.joined) say((n.joined === 1 ? 'Μία αλλαγή σου χωρίς ίντερνετ ενώθηκε' : n.joined + ' αλλαγές σου χωρίς ίντερνετ ενώθηκαν') + ' με όσα έγραψε στο μεταξύ άλλη συσκευή (κρατήθηκαν και τα δύο).'
       + (n.kept ? ' ' + (n.kept === 1 ? 'Σε ένα σημείο' : 'Σε ' + n.kept + ' σημεία') + ' που άλλαξε και στις δύο, έμεινε η αλλαγή της άλλης συσκευής.' : ''));
@@ -719,7 +723,7 @@
      ανοίγουν και ό,τι άλλαξε στο μεταξύ έρχεται με έναν συγχρονισμό. */
   const HIDE_MS = 60000; let hideT = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { clearTimeout(hideT); hideT = setTimeout(closeChannels, HIDE_MS); return; }
+    if (document.hidden) { if (saveT) saveNow(); clearTimeout(hideT); hideT = setTimeout(closeChannels, HIDE_MS); return; }
     clearTimeout(hideT);
     if (live && !CH.length) { openChannels(); sync(); viewsSoon(); }
     else if (Date.now() - lastSync > 30000) sync();

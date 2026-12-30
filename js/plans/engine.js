@@ -116,7 +116,7 @@
 
   /* Τικ επίσκεψης: γράφει/σβήνει τη σημερινή ημερομηνία στο visits (μένει κι αν σβηστεί το πρόγραμμα). */
   E.setVisit = async (id, on) => {
-    const v = S.get('visits', id) || { dates: [] }, d = u.today(); let ds = (v.dates || []).slice();
+    const v = S.get('visits', id) || (S.whole('visits') ? null : await db().get('visits/' + id)) || { dates: [] }, d = u.today(); let ds = (v.dates || []).slice();
     if (on) { if (!ds.includes(d)) ds.push(d); } else ds = ds.filter((x) => x !== d);
     ds.sort(); const nv = { dates: ds.slice(-60), name: (M.byId(id) || {}).name || '' };
     if (ds.length) { await db().set('visits/' + id, nv); } else { await db().remove('visits/' + id); }

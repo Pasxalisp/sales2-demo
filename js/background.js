@@ -44,7 +44,8 @@
     }
   }
 
-  Promise.all(['plans', 'visits', 'manual', 'clients', 'prospects'].map((c) => S.use(c))).then(() => {
+  /* sure: με μισή λίστα επισκέψεων ή χειροκίνητων (βλ. store.js) θα έγραφαν από πάνω τις παλιές */
+  Promise.all(['plans', 'visits', 'manual', 'clients', 'prospects'].map((c) => S.sure(c))).then(() => {
     celebrateWatcher(); manualSync();
     setTimeout(() => { backfillVisits().catch(() => {}); }, 3000);
   }).catch(() => {});

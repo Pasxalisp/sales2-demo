@@ -2,7 +2,7 @@
    όταν συνδεθώ στο ίντερνετ, ενημερώνεται με τη βάση»). Απλή αποθήκη κλειδί → τιμή πάνω στο IndexedDB του browser
    (χωράει πολλά MB, όχι όπως το localStorage). Τι φυλάμε και πότε το αποφασίζει το lab/supa/session.js.
    Αν ο browser δεν δίνει IndexedDB (π.χ. ιδιωτική περιήγηση), όλα δουλεύουν κανονικά: απλώς δεν θυμάται τίποτα
-   (get → null, all → {}, set/del/write/clear → τίποτα) και η εφαρμογή ανοίγει από τη βάση όπως πριν. */
+   (get → null, all → {}, set/del/write/clear → false) και η εφαρμογή ανοίγει από τη βάση όπως πριν. */
 window.PL_SUPA_STORE = (function () {
   const DB = 'sales2-db', STORE = 'kv';
   let opening = null;
@@ -13,24 +13,29 @@ window.PL_SUPA_STORE = (function () {
           const r = indexedDB.open(DB, 1);
           r.onupgradeneeded = () => r.result.createObjectStore(STORE);
           r.onsuccess = () => res(r.result);
-          r.onerror = () => res(null);
-          r.onblocked = () => res(null);
+          r.onerror = r.onblocked = () => res(null);
         } catch (e) { res(null); }
       });
     }
     return opening;
   }
-  /* μία κίνηση στην αποθήκη (όλη ή τίποτα)· act(s) ζητά ό,τι θέλει και γυρνά πώς διαβάζεται η απάντηση στο τέλος. Οποιοδήποτε πρόβλημα → fallback
+  /* μία κίνηση στην αποθήκη (όλη ή τίποτα)· act(s) ζητά ό,τι θέλει και γυρνά πώς διαβάζεται η απάντηση στο τέλος. Αν αποτύχει, ανοίγει ξανά την
+     αποθήκη και δοκιμάζει άλλη μία φορά: το iPhone την κλείνει μόνο του όταν η εφαρμογή μείνει ώρα στο παρασκήνιο (30/12/2026). Μετά → fallback
      (η μνήμη είναι βοήθεια, όχι απαραίτητη) */
   async function run(mode, act, fallback) {
-    const db = await open(); if (!db) return fallback;
-    return new Promise((res) => {
-      try {
-        const tx = db.transaction(STORE, mode), read = act(tx.objectStore(STORE));
-        tx.oncomplete = () => res(read ? read() : true);
-        tx.onerror = tx.onabort = () => res(fallback);
-      } catch (e) { res(fallback); }
-    });
+    for (let i = 0; i < 2; i++) {
+      const p = open(), db = await p, done = db && await new Promise((res) => {
+        try {
+          const tx = db.transaction(STORE, mode), read = act(tx.objectStore(STORE));
+          tx.oncomplete = () => res({ v: read ? read() : true });
+          tx.onerror = tx.onabort = () => res(null);
+        } catch (e) { res(null); }
+      });
+      if (done) return done.v;
+      if (opening === p) opening = null;
+      if (db) db.close();
+    }
+    return fallback;
   }
   /* πολλά μαζί: [[κλειδί, τιμή ή undefined = σβήσιμο]] */
   const write = (L) => run('readwrite', (s) => { L.forEach(([k, v]) => { if (v === undefined) s.delete(k); else s.put(v, k); }); }, false);
@@ -43,7 +48,5 @@ window.PL_SUPA_STORE = (function () {
     del: (k) => write([[k, undefined]]),
     /* σβήνει όσα κλειδιά αρχίζουν από start */
     clear: (start) => run('readwrite', (s) => { s.delete(IDBKeyRange.bound(start, start + '\uffff')); }, false),
-    /* δίνει ο browser αποθήκη; (όχι σε ιδιωτική περιήγηση ή όταν τη σβήνει το σύστημα) */
-    usable: () => open().then((db) => !!db),
   };
 })();

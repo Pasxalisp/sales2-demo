@@ -9,7 +9,6 @@
   /* συλλογές με εγγραφές ανά πελάτη (κλειδί = id πελάτη) και συλλογές που αναφέρουν πελάτη μέσα τους */
   const BYID = ['manual', 'xout', 'ndfix', 'zskip', 'sos', 'tech', 'balnotes'];
   P.COLS = ['clients', 'prospects', 'notes', 'visits', 'plans', 'pdrafts', 'route', 'tasks', 'seminars', 'campaigns', 'orders', 'extra', 'treq'].concat(BYID);
-  P.use = () => Promise.all(P.COLS.map((c) => S.use(c)));
 
   /* σήμα δίπλα στο όνομα, σε κάθε σελίδα */
   P.tag = (c) => (c && c.prospect ? '<span class="notord">🆕 Όχι στο orders</span> ' : '');
@@ -78,7 +77,7 @@
   };
 
   P.merge = async (pid, cid) => {
-    await P.use();
+    try { await Promise.all(P.COLS.map((x) => S.sure(x))); } catch (e) { throw new Error('Δεν έχουν έρθει όλα τα στοιχεία από τη βάση. Δοκίμασε ξανά σε λίγο.'); }
     const p = M.byId(pid), c = M.byId(cid);
     if (!p || !p.prospect) throw new Error('Δεν βρέθηκε ο προσωρινός πελάτης.');
     if (!c || c.prospect) throw new Error('Διάλεξε κανονικό πελάτη.');

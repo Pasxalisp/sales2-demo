@@ -26,14 +26,17 @@
      που την περιέχει, «αποθηκεύτηκε» ή «δεν αποθηκεύτηκε» λέγεται και για τις δύο μαζί, από τη νεότερη. */
   const WAIT = new Map();           // διαδρομή → { doc: έγγραφο ή null (σβήσιμο) }
   const LANE = new Map();           // διαδρομή → η τελευταία εγγραφή της στη σειρά
-  const COL = new Map();            // συλλογή → { docs: Map id → έγγραφο (όπως το είπε η βάση), cbs }
+  const COL = new Map();            // συλλογή → { docs: Map id → έγγραφο (όπως το είπε η βάση), all: ήρθε ολόκληρη, cbs }
   const cloudShow = (col) => {
     const w = COL.get(col); if (!w || !w.docs) return;   // δεν ήρθε ακόμα η πρώτη εικόνα: οι αλλαγές μπαίνουν μαζί της
     const m = new Map(w.docs);
     WAIT.forEach((j, p) => { if (colOf(p) !== col) return; if (j.doc === null) m.delete(idOf(p)); else m.set(idOf(p), j.doc); });
     const L = [...m].map(([id, d]) => Object.assign({ id }, d));
-    w.cbs.forEach((cb) => cb(L));
+    w.cbs.forEach((cb) => cb(L, w.all));
   };
+  /* στιγμιαίο πρόβλημα της πλατφόρμας («unavailable»): μία δεύτερη προσπάθεια σε λίγο, όπως το ζητά η ίδια (κάθε εγγραφή γράφει ολόκληρο το έγγραφο,
+     άρα δύο φορές είναι το ίδιο με μία) */
+  const again = (f) => f().catch((e) => { if (!e || e.code !== 'unavailable') throw e; return new Promise((r) => setTimeout(r, 400 + Math.random() * 800)).then(f); });
   function cloudWrite(path, doc, run) {
     const col = colOf(path), job = { doc: doc === null ? null : clone(doc) };
     WAIT.set(path, job); cloudShow(col);
@@ -113,29 +116,45 @@
       async get(path) {
         if (!db) return mem.has(path) ? mem.get(path) : null;
         if (WAIT.has(path)) return clone(WAIT.get(path).doc);
-        const s = await db.doc(path).get();
+        const s = await again(() => db.doc(path).get());
         return s.exists ? s.data() : null;
       },
       async set(path, obj) {
         PL.bus.emit('write', path);
         if (!db) { mem.set(path, clone(obj)); await memChanged(path); return; }
-        await cloudWrite(path, obj, (d) => db.doc(path).set(d));
+        await cloudWrite(path, obj, (d) => again(() => db.doc(path).set(d)));
       },
       async remove(path) {
         PL.bus.emit('write', path);
         if (!db) { mem.delete(path); await memChanged(path); return; }
-        await cloudWrite(path, null, () => db.doc(path).delete());
+        await cloudWrite(path, null, () => again(() => db.doc(path).delete()));
       },
       async list(col) {
         if (!db) return memList(col);
-        return snapDocs(await db.collection(col).get());
+        return snapDocs(await again(() => db.collection(col).get()));
       },
-      /* Συνδρομή: μία φορά ανά συλλογή, επιστρέφει συνάρτηση διακοπής. */
+      /* Συνδρομή: μία φορά ανά συλλογή, επιστρέφει συνάρτηση διακοπής. cb(έγγραφα, όλα)· όλα = false: στο claude.ai οι πρώτες εικόνες μιας συλλογής
+         μπορεί να είναι μερικές (metadata.fromCache), η ολόκληρη έρχεται αμέσως μετά (αν αργήσει 3″, διαβάζεται χωριστά, complete). Αν κοπεί η σύνδεση με
+         την πλατφόρμα, ανοίγει ξανά μόνη της. */
       watch(col, cb, err) {
         if (!db) { const w = { col, cb }; memWatch.add(w); cb(memList(col)); return () => memWatch.delete(w); }
-        let w = COL.get(col); if (!w) COL.set(col, (w = { docs: null, cbs: new Set() })); w.cbs.add(cb);
-        const off = db.collection(col).onSnapshot((s) => { w.docs = new Map(s.docs.map((d) => [d.id, d.data()])); cloudShow(col); }, err || (() => {}));
-        return () => { w.cbs.delete(cb); off(); };
+        let w = COL.get(col), off = null, gone = false, tries = 0; if (!w) COL.set(col, (w = { docs: null, all: false, cbs: new Set() })); w.cbs.add(cb);
+        const open = () => {
+          off = db.collection(col).onSnapshot((s) => {
+            const L = s.docs.map((d) => [d.id, d.data()]), part = !!(s.metadata && s.metadata.fromCache); tries = 0;
+            if (part && w.all) L.forEach(([id, d]) => w.docs.set(id, d)); else w.docs = new Map(L);   // μερική εικόνα πάνω από ολόκληρη: δεν βγάζει όσα λείπουν
+            if (!part) w.all = true; else if (!w.all && !w.late) w.late = setTimeout(() => PL.adapter.db.complete(col).catch(() => {}), 3000);
+            cloudShow(col);
+          }, (e) => { if (gone) return; if (e && e.code === 'unavailable') setTimeout(() => { if (!gone) open(); }, Math.min(60, 2 ** ++tries) * 1000); else if (err) err(e); });
+        };
+        open();
+        return () => { gone = true; w.cbs.delete(cb); off(); };
+      },
+      /* ολόκληρη η συλλογή, σίγουρα: αν η συνδρομή της δεν την έχει φέρει ακόμα ολόκληρη, διαβάζεται τώρα μία φορά */
+      async complete(col) {
+        const w = COL.get(col); if (!w || w.all) return;
+        const L = (await again(() => db.collection(col).get())).docs; if (w.all) return;
+        w.docs = new Map(L.map((d) => [d.id, d.data()])); w.all = true; cloudShow(col);
       },
       /* Εξαγωγή / εισαγωγή όλης της βάσης ως ένα αρχείο (όπως το dedomena.json) — προστίθεται στο βήμα 2. */
     },

@@ -18,7 +18,7 @@
     const mine = (turn[id] || Promise.resolve()).then(async () => {
       const c = PL.model.byId(id) || {};
       let fresh = null;
-      try { fresh = await db().get('notes/' + id); } catch (e) { fresh = null; /* χωρίς σύνδεση: η εγγραφή παρακάτω θα αποτύχει με μήνυμα */ }
+      try { fresh = await db().get('notes/' + id); } catch (e) { if (!S.whole('notes')) throw e; }   // δεν διαβάστηκε: από την εικόνα της συσκευής, αν είναι ολόκληρη· αλλιώς δεν γράφει (θα έσβηνε τις παλιές)
       const cur = fresh || S.get('notes', id) || {};
       const doc = Object.assign({ code: c.code || '', name: c.name || '' }, cur, { works: (cur.works || []).slice(), entries: (cur.entries || []).slice() });
       fn(doc);
