@@ -158,8 +158,8 @@
   }
   /* μετά από νέους χρήστες/ομάδες: ποιων τα δεδομένα δείχνουμε */
   function place() {
-    Object.keys(SRC).forEach((k) => delete SRC[k]);
-    visible().concat(users().filter((x) => me && x.id === me.id)).forEach((x) => { SRC[x.id] = SRC[x.id] || sourceOf(x.uuid); });
+    const was = Object.assign({}, SRC); Object.keys(SRC).forEach((k) => delete SRC[k]);
+    visible().concat(users().filter((x) => me && x.id === me.id)).forEach((x) => { SRC[x.id] = was[x.id] || sourceOf(x.uuid); });
   }
 
   /* Εργαλεία διαχειριστή για λογαριασμούς. Λάθος → Error με μήνυμα για τον χρήστη. */
