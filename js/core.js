@@ -473,8 +473,9 @@
   const EMO = { 'Νέα εκκρεμότητα': '📝', 'Υπενθύμιση': '⏰', 'Νέο σεμινάριο': '🎓', 'Πρόσθεσε πελάτη': '➕', 'Νέο κομμωτήριο': '💈' };
   function openMenu(items) {
     const m = $('#pmb');
-    m.innerHTML = `<div class="pt">${items.title || 'Νέο'}</div>` + items.map((it, k) =>
-      `<button data-pmi="${k}" role="menuitem"><span class="pe">${it.e || EMO[it.label] || '＋'}</span><span><span style="display:block">${it.label}</span>${it.d ? `<span class="pd">${it.d}</span>` : ''}</span></button>`).join('');
+    const esc = PL.u.esc;   // τίτλος και κείμενα μπορεί να έχουν όνομα πελάτη· έτοιμο HTML μόνο στο it.html
+    m.innerHTML = `<div class="pt">${esc(items.title || 'Νέο')}</div>` + items.map((it, k) =>
+      `<button data-pmi="${k}" role="menuitem"><span class="pe">${it.e || EMO[it.label] || '＋'}</span><span><span style="display:block">${it.html || esc(it.label)}</span>${it.d ? `<span class="pd">${esc(it.d)}</span>` : ''}</span></button>`).join('');
     m._items = items;
     $('#pm').classList.add('on'); m.classList.add('on');
   }

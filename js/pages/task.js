@@ -1,10 +1,9 @@
 /* «Φύλλο εκκρεμότητας» (τάμπλετ, δεξιά από τις Εκκρεμότητες): τι εκκρεμεί και από πότε, Κλήση / Μήνυμα / ✓ Έγινε,
    μετάθεση με ένα πάτημα, προαιρετική σημείωση (μπαίνει στην καρτέλα), με μια ματιά (Goldwell, χρέος, συμφωνία) και τελευταία επαφή.
-   params: {key} όπως το PL.tasks.keyOf (ραντεβού A|…, πληρωμή P|…, εκκρεμότητα T|…, επόμενη επαφή πελάτης|θέση). */
+   params: {key} όπως το PL.tasks.keyOf (ραντεβού A|…, πληρωμή P|…, εκκρεμότητα T|…, επόμενη επαφή πελάτης|καταγραφή). */
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, D = PL.dlg, H = PL.sheet, esc = u.esc;
   const COLS = ['clients', 'prospects', 'notes', 'tasks', 'balnotes', 'balances', 'plans', 'deals', 'campaigns'];
-  const plus = (n) => new Date(Date.parse(u.today()) + n * 864e5).toISOString().slice(0, 10);
 
   PL.register('task', {
     title: 'Εκκρεμότητα',
@@ -37,7 +36,7 @@
         try {
           if (b.id === 'tkdone') { b.disabled = true; await saveNote(); await PL.tasks.done(key); D.toast('✓ Έγινε'); PL.nav.back(); }
           else if (b.dataset.tkm) {
-            const d = b.dataset.tkm === 'd' ? $('#tkd').value : plus(+b.dataset.tkm);
+            const d = b.dataset.tkm === 'd' ? $('#tkd').value : u.addDays(u.today(), +b.dataset.tkm);
             if (!d) { $('#tkmsg').textContent = 'Διάλεξε ημερομηνία.'; return; }
             b.disabled = true; await saveNote(); await PL.tasks.move(key, d); D.toast('Μετατέθηκε για ' + u.fd(d)); PL.nav.back();
           }

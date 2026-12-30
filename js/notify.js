@@ -9,7 +9,7 @@
     on: (k) => { const s = S.get('settings', 'notify') || {}; return s[k] !== false; },
     async set(k, on) {
       const d = Object.assign({}, S.get('settings', 'notify') || {}, { [k]: !!on });
-      await PL.adapter.db.set('settings/notify', d); S.put('settings', 'notify', d);
+      await PL.adapter.db.set('settings/notify', d);
       PL.bus.emit('notify', k);
     },
   };

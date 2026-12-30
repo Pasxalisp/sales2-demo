@@ -17,7 +17,7 @@
   /* ctx (προαιρετικό): zset = πελάτες χωρίς τζίρο του προγράμματος, touch/recentTouch = πρόσφατη επαφή (E.candidates) */
   E.ruleNote = (c, ctx) => {
     ctx = ctx || {}; const id = c.i, t = u.today(), why = [], say = [];
-    const sos = !!S.get('sos', id), b = E.owB(id), owes = E.owes(id), dl = M.dealsAll()[id], di = dl && dl.goal ? M.deal(dl) : null;
+    const sos = !!S.get('sos', id), b = E.owB(id), owes = M.bal.owes(id), dl = M.dealsAll()[id], di = dl && dl.goal ? M.deal(dl) : null;
     const tc = S.get('tech', id), nx = M.nextOf(id), y = M.yoy(c), C = cats(id), zero = !(M.tz(c) > 0);
     const todo = (M.entries(id)[0] || {}).todo;   /* «Να πω» μόνο από την τελευταία καταγραφή (οι παλιότερες μπορεί να έγιναν) */
 

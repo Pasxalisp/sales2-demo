@@ -71,7 +71,7 @@
   ];
   const groupOf = (id) => (GROUPS.find((g) => g[2].includes(id)) || ['Αρχική και άλλα', '🏠'])[0];
   const GICO = Object.fromEntries(GROUPS.map((g) => [g[0], g[1]]).concat([['Αρχική και άλλα', '🏠']]));
-  const ymd = (ms) => { const x = new Date(ms); return x.getFullYear() + '-' + u.pad(x.getMonth() + 1) + '-' + u.pad(x.getDate()); };   // τοπική ημερομηνία
+  const ymd = (ms) => u.iso(new Date(ms));   // τοπική ημερομηνία
   const from = () => ymd(Date.now() - (st.per - 1) * 864e5);
   const docs = () => { flush(); const f = from(); return O.usage.all().filter((x) => x.d >= f); };
   /* χρόνος: «45″», «4′ 12″», «1 ώ 05′» */
@@ -99,7 +99,7 @@
     return `<table class="ustbl"><thead><tr><th>Σελίδα</th><th>Χρόνος</th><th>%</th><th>Φορές</th></tr></thead><tbody>` +
       S.map((x) => `<tr><td><b>${esc(x.title)}</b><small>${esc(groupOf(x.id))}${nUsers > 1 ? ` · ${x.who.size} ${x.who.size === 1 ? 'χρήστης' : 'χρήστες'}` : ''}</small><span class="usbar"><i style="width:${Math.max(1, Math.round(x.s / max * 100))}%"></i></span></td>` +
         `<td>${dur(x.s)}</td><td>${pct(x.s, tot)}</td><td>${x.n}</td></tr>`).join('') +
-      `</tbody><tfoot><tr><td>Σύνολο · ${S.length} σελίδες</td><td>${dur(tot)}</td><td>100%</td><td>${S.reduce((a, x) => a + x.n, 0)}</td></tr></tfoot></table>`;
+      `</tbody><tfoot><tr><td>Σύνολο · ${u.many(S.length, 'σελίδα', 'σελίδες')}</td><td>${dur(tot)}</td><td>100%</td><td>${S.reduce((a, x) => a + x.n, 0)}</td></tr></tfoot></table>`;
   };
   /* χρόνος ανά ενότητα (Πελάτες, Πρόγραμμα, …): χρόνος και % του συνόλου */
   const sections = (S) => { const m = {}, tot = S.reduce((a, x) => a + x.s, 0); S.forEach((x) => { const g = groupOf(x.id); m[g] = (m[g] || 0) + x.s; });

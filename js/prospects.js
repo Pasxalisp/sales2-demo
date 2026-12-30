@@ -58,12 +58,12 @@
   P.dismiss = async (pid, cid) => {
     const x = S.get('prospects', pid); if (!x) return;
     const doc = Object.assign({}, x, { notMatch: [...new Set((x.notMatch || []).concat([cid]))] });
-    await db().set('prospects/' + pid, doc); S.put('prospects', pid, doc);
+    await db().set('prospects/' + pid, doc);
   };
 
   /* ---- ένωση ---- */
-  const put = async (col, id, doc) => { await db().set(col + '/' + id, doc); S.put(col, id, doc); };
-  const drop = async (col, id) => { await db().remove(col + '/' + id); S.drop(col, id); };
+  const put = async (col, id, doc) => { await db().set(col + '/' + id, doc); };
+  const drop = async (col, id) => { await db().remove(col + '/' + id); };
   const swap = (L, pid, cid) => [...new Set((L || []).map((x) => (x === pid ? cid : x)))];
   /* στάσεις προγράμματος: ο προσωρινός γίνεται ο κανονικός. Αν υπάρχουν και οι δύο, μένει η στάση του κανονικού
      (✓ αν ήταν ✓ η μία, το ραντεβού του προσωρινού μόνο αν ο κανονικός δεν είχε, SOS αν είχε η μία). */

@@ -5,7 +5,7 @@
    Δοκιμαστική έκδοση σε δική της σελίδα: το js/demo-seed.js ορίζει window.PL_LOCAL = {key, seed:{path: doc}}.
    Τότε η τοπική μνήμη ξεκινά από τα ψεύτικα δεδομένα και οι αλλαγές του χρήστη φυλάγονται στη συσκευή (localStorage).
    Με βάση δεδομένων (db.html, lab/supa/session.js): το PL_LOCAL.remote γράφει κάθε αλλαγή στη βάση και φέρνει τις αλλαγές
-   άλλης συσκευής· τα δεδομένα φορτώνουν πριν ξεκινήσει η εφαρμογή (window.PL_BOOT).
+   άλλης συσκευής (listen)· now(διαδρομή) = τι ισχύει τώρα. Τα δεδομένα φορτώνουν πριν ξεκινήσει η εφαρμογή (window.PL_BOOT).
    Πολλοί χρήστες (PL.adapter.org): χρήστες, ομάδες, ποιος βλέπει ποιον και τα δεδομένα ενός πωλητή για τον υπεύθυνο/διευθυντή.
    Σήμερα υπάρχει μόνο στη δοκιμαστική (lab/team/session.js, PL_LOCAL.org)· στο claude.ai είναι null. Στην κανονική έκδοση
    θα τα δίνει ο server (π.χ. Supabase): org.me, teams(), team(id), sellers(tid), data(uid) → {all, get}, users(), saveUser(x), login/logout. */
@@ -16,8 +16,34 @@
   const memWatch = new Set();       // {col, cb}
 
   const parts = (p) => p.split('/');
-  const colOf = (p) => parts(p).slice(0, -1).join('/');
+  const colOf = (p) => parts(p).slice(0, -1).join('/'), idOf = (p) => parts(p).pop();
+  const clone = (x) => JSON.parse(JSON.stringify(x));
   const snapDocs = (s) => s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+
+  /* claude.ai (30/12/2026): κάθε αλλαγή φαίνεται αμέσως παντού, όπως και με λογαριασμούς, και φεύγει στη βάση με τη σειρά που έγινε.
+     Όσο ταξιδεύει (WAIT) ισχύει αυτή, ό,τι κι αν δείχνει ακόμα η βάση· αν τελικά δεν γραφτεί, η εικόνα γυρνά πίσω και ο καλών παίρνει λάθος.
+     Έτσι δύο γρήγορες αλλαγές στο ίδιο έγγραφο με αδύναμο σήμα δεν σβήνουν η μία την άλλη. */
+  const WAIT = new Map();           // διαδρομή → { doc: έγγραφο ή null (σβήσιμο) }
+  const LANE = new Map();           // διαδρομή → η τελευταία εγγραφή της στη σειρά
+  const COL = new Map();            // συλλογή → { docs: Map id → έγγραφο (όπως το είπε η βάση), cbs }
+  const cloudShow = (col) => {
+    const w = COL.get(col); if (!w || !w.docs) return;   // δεν ήρθε ακόμα η πρώτη εικόνα: οι αλλαγές μπαίνουν μαζί της
+    const m = new Map(w.docs);
+    WAIT.forEach((j, p) => { if (colOf(p) !== col) return; if (j.doc === null) m.delete(idOf(p)); else m.set(idOf(p), j.doc); });
+    const L = [...m].map(([id, d]) => Object.assign({ id }, d));
+    w.cbs.forEach((cb) => cb(L));
+  };
+  function cloudWrite(path, doc, run) {
+    const col = colOf(path), job = { doc: doc === null ? null : clone(doc) };
+    WAIT.set(path, job); cloudShow(col);
+    const go = async () => {
+      if (WAIT.get(path) !== job) return;   // ήρθε νεότερη αλλαγή του ίδιου εγγράφου: στέλνεται εκείνη
+      try { await run(job.doc); } catch (e) { if (WAIT.get(path) === job) { WAIT.delete(path); cloudShow(col); } throw e; }
+      const w = COL.get(col); if (w && w.docs) { if (job.doc === null) w.docs.delete(idOf(path)); else w.docs.set(idOf(path), job.doc); }
+      if (WAIT.get(path) === job) WAIT.delete(path);
+    };
+    const p = (LANE.get(path) || Promise.resolve()).catch(() => {}).then(go); LANE.set(path, p); return p;
+  }
 
   /* Τοπική έκδοση με αποθήκευση: κρατάμε μόνο τις αλλαγές πάνω από τα ψεύτικα δεδομένα (path -> doc | null). */
   const LOCAL = window.PL_LOCAL || null;
@@ -37,16 +63,16 @@
     .filter(([p]) => colOf(p) === col)
     .map(([p, v]) => Object.assign({ id: parts(p).pop() }, v));
   const notify = (path) => memWatch.forEach((w) => { if (w.col === colOf(path)) w.cb(memList(w.col)); });
-  /* μία αλλαγή στη μνήμη: ενημερώνει τις σελίδες και τη φυλάει (βάση ή συσκευή). Αν η βάση την απορρίψει, γυρνά πίσω. */
-  const memChanged = async (path, had, prev) => {
+  /* μία αλλαγή στη μνήμη: ενημερώνει τις σελίδες και τη φυλάει (βάση ή συσκευή). Αν η βάση την απορρίψει, μπαίνει ξανά ό,τι ισχύει
+     (remote.now) και ο καλών παίρνει λάθος. */
+  const memChanged = async (path) => {
     notify(path);
     if (!(LOCAL && LOCAL.remote)) { keep(path); return; }
-    try { await LOCAL.remote.put(path, mem.has(path) ? mem.get(path) : null); }
-    catch (e) { if (had) mem.set(path, prev); else mem.delete(path); notify(path); throw e; }
+    try { await LOCAL.remote.put(path, mem.has(path) ? mem.get(path) : null); } catch (e) { fromRemote(path, LOCAL.remote.now(path)); throw e; }
   };
   /* αλλαγή από άλλη συσκευή (μόνο με βάση): μπαίνει στη μνήμη χωρίς να ξαναγραφτεί */
   const fromRemote = (path, d) => {
-    if (JSON.stringify(d === undefined ? null : d) === JSON.stringify(mem.has(path) ? mem.get(path) : null)) return;
+    if (PL.u.canon(d) === PL.u.canon(mem.has(path) ? mem.get(path) : null)) return;
     if (d === null || d === undefined) mem.delete(path); else mem.set(path, d);
     notify(path);
   };
@@ -82,23 +108,19 @@
     db: {
       async get(path) {
         if (!db) return mem.has(path) ? mem.get(path) : null;
+        if (WAIT.has(path)) return clone(WAIT.get(path).doc);
         const s = await db.doc(path).get();
         return s.exists ? s.data() : null;
       },
       async set(path, obj) {
         PL.bus.emit('write', path);
-        if (!db) { const had = mem.has(path), prev = mem.get(path); mem.set(path, JSON.parse(JSON.stringify(obj))); await memChanged(path, had, prev); return; }
-        await db.doc(path).set(obj);
-      },
-      async merge(path, obj) {
-        PL.bus.emit('write', path);
-        if (!db) { const had = mem.has(path), prev = mem.get(path); mem.set(path, Object.assign({}, mem.get(path) || {}, obj)); await memChanged(path, had, prev); return; }
-        await db.doc(path).update(obj);
+        if (!db) { mem.set(path, clone(obj)); await memChanged(path); return; }
+        await cloudWrite(path, obj, (d) => db.doc(path).set(d));
       },
       async remove(path) {
         PL.bus.emit('write', path);
-        if (!db) { const had = mem.has(path), prev = mem.get(path); mem.delete(path); await memChanged(path, had, prev); return; }
-        await db.doc(path).delete();
+        if (!db) { mem.delete(path); await memChanged(path); return; }
+        await cloudWrite(path, null, () => db.doc(path).delete());
       },
       async list(col) {
         if (!db) return memList(col);
@@ -107,7 +129,9 @@
       /* Συνδρομή: μία φορά ανά συλλογή, επιστρέφει συνάρτηση διακοπής. */
       watch(col, cb, err) {
         if (!db) { const w = { col, cb }; memWatch.add(w); cb(memList(col)); return () => memWatch.delete(w); }
-        return db.collection(col).onSnapshot((s) => cb(snapDocs(s)), err || (() => {}));
+        let w = COL.get(col); if (!w) COL.set(col, (w = { docs: null, cbs: new Set() })); w.cbs.add(cb);
+        const off = db.collection(col).onSnapshot((s) => { w.docs = new Map(s.docs.map((d) => [d.id, d.data()])); cloudShow(col); }, err || (() => {}));
+        return () => { w.cbs.delete(cb); off(); };
       },
       /* Εξαγωγή / εισαγωγή όλης της βάσης ως ένα αρχείο (όπως το dedomena.json) — προστίθεται στο βήμα 2. */
     },

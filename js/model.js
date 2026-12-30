@@ -66,17 +66,18 @@
 
     /* Συμφωνία: πρόοδος και ρυθμός. */
     const yearFrac = () => { const d = new Date(), y = d.getFullYear(), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1); return Math.min(1, (d - a) / (b - a)); };
-    const monthsLeft = () => { const d = new Date(); return Math.max(0.5, 12 - d.getMonth() - d.getDate() / 31); };
+    /* μήνες ως το τέλος του έτους· τον τελευταίο μήνα δεν μοιράζεται άλλο: ό,τι μένει, μένει (όχι «~631 €/μήνα» όταν λείπουν 316 €) */
+    const monthsLeft = () => { const d = new Date(); return Math.max(1, 12 - d.getMonth() - d.getDate() / 31); };
     M.yearFrac = yearFrac;
     M.deal = (x) => {
       const left = Math.max(0, (x.goal || 0) - (x.ty || 0)), pct = x.goal ? x.ty / x.goal * 100 : 0, exp = (x.goal || 0) * yearFrac(), ahead = (x.ty || 0) - exp;
-      return { left, pct, exp, ahead, perM: left / monthsLeft(), done: left <= 0 };
+      return { left, pct, exp, ahead, perM: left / monthsLeft(), last: monthsLeft() === 1, done: left <= 0 };
     };
 
     /* Εκκρεμότητες: επόμενες επαφές, ρητές εκκρεμότητες, πληρωμές, ραντεβού. */
     M.openTasks = (t) => {
       t = t || u.today(); const L = [];
-      M.clients().forEach((c) => M.entries(c.i).forEach((e, k) => { if (e && e.next && !e.done) L.push({ c, e, k }); }));
+      M.clients().forEach((c) => M.entries(c.i).forEach((e) => { if (e && e.next && !e.done) L.push({ c, e }); }));
       Object.entries(S().all('tasks')).forEach(([tid, x]) => {
         if (!x || x.done) return; const nx = x.next || x.d || t;
         L.push({ c: (x.cid && M.byId(x.cid)) || null, e: { next: nx, nt: x.nt || '', todo: x.t || '', d: x.d || '', w: x.w || '' }, tid });
@@ -116,6 +117,8 @@
       v: bv,
       has: (id) => !!M.byId(id) && (bv(id, 'amount') !== 0 || bv(id, 'over') !== 0 || bv(id, 'bounced') !== 0),
       big: (id) => Math.abs(bv(id, 'amount')) >= 1 || bv(id, 'over') >= 1 || bv(id, 'bounced') !== 0,
+      /* χρωστάει: υπόλοιπο ή υπέρβαση από 1 € και πάνω, ή διαμαρτυρημένα· το πιστωτικό υπόλοιπο δεν είναι χρέος */
+      owes: (id) => bv(id, 'amount') >= 1 || bv(id, 'over') >= 1 || bv(id, 'bounced') > 0,
       /* πελάτες με υπόλοιπο */
       ids: () => Object.keys(S().all('balances')).filter(M.bal.has),
     };

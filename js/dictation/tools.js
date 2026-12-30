@@ -10,7 +10,7 @@
   const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
   const isTime = (v) => /^\d{1,2}:\d{2}$/.test(String(v || ''));
   const str = { type: 'string' };
-  const put = async (col, id, doc) => { await db().set(col + '/' + id, doc); S.put(col, id, doc); };
+  const put = async (col, id, doc) => { await db().set(col + '/' + id, doc); };
 
   /* σεμινάριο: βρίσκει με τίτλο (ακριβές ή που περιέχεται), αλλιώς δημιουργεί — μόνο όποιος φτιάχνει σεμινάρια (PL.can('semnew')·
      οι υπόλοιποι παίρνουν μήνυμα ότι δεν υπάρχει, 28/11/2026) */

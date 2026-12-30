@@ -388,6 +388,7 @@
       const o = ls.get(NS + ':' + me.id) || {}; o[path] = v; ls.set(NS + ':' + me.id, o);
       audit({ kind: 'doc', uid: me.id, path, op: v === null ? 'del' : before === null ? 'new' : 'edit', before });
     },
+    now: (p) => { const d = seedFor(me.id)[p]; return d === undefined ? null : d; },
     listen(cb) {
       cbs.add(cb);
       window.addEventListener('storage', (e) => {

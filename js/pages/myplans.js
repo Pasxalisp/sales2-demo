@@ -3,14 +3,13 @@
    Πάτημα σε πρόγραμμα → ανοίγει (planview). Διαγραφή με δεύτερο πάτημα επιβεβαίωσης. */
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, E = PL.plans, D = PL.dlg, esc = u.esc;
-  const MNG = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
   const st = { tab: 'open', q: '' };
 
   const delBtn = (id) => `<button data-pdel="${esc(id)}" style="padding:4px 10px">🗑 Διαγραφή</button>`;
   const openCard = ([id, p]) => { const d = (p.stops || []).filter((s) => s.done).length;
-    return `<div class="card" data-plan="${esc(id)}"><div class="row"><span class="nm">${esc(E.planName(p))}${p.mode ? ' <span class="mu" style="font-weight:400">' + esc(E.modeLbl(p.mode).replace(/^ · /, '')) + '</span>' : ''}</span><span class="tz">${d}/${(p.stops || []).length}</span></div><div class="row"><span class="mu">${esc(p.created)} · πάτα για να ανοίξει</span>${delBtn(id)}</div></div>`; };
+    return `<div class="card" data-plan="${esc(id)}"><div class="row"><span class="nm">${esc(E.planName(p))}${p.mode ? ' <span class="mu" style="font-weight:400">' + esc(E.modeLbl(p.mode).replace(/^ · /, '')) + '</span>' : ''}</span><span class="tz">${d}/${(p.stops || []).length}</span></div><div class="row"><span class="mu">${u.fd(p.created)} · πάτα για να ανοίξει</span>${delBtn(id)}</div></div>`; };
   const doneCard = ([id, p]) => { const n = (p.stops || []).length, d = (p.stops || []).filter((s) => s.done).length;
-    return `<div class="card" data-plan="${esc(id)}"><div class="row"><span class="nm">✅ ${esc(E.planName(p))}</span><span class="tz">${d}/${n}</span></div><div class="row"><span class="mu">${esc(p.created)} · πάτα για να το δεις</span>${delBtn(id)}</div></div>`; };
+    return `<div class="card" data-plan="${esc(id)}"><div class="row"><span class="nm">✅ ${esc(E.planName(p))}</span><span class="tz">${d}/${n}</span></div><div class="row"><span class="mu">${u.fd(p.created)} · πάτα για να το δεις</span>${delBtn(id)}</div></div>`; };
 
   PL.register('myplans', {
     title: 'Τα προγράμματά μου',
@@ -31,7 +30,7 @@
         const f = u.nn(st.q), L = Dn.filter(([, p]) => !f || u.nn(E.planName(p)).includes(f));
         let h = '', mk = '';
         L.forEach((x) => { const c = String(x[1].created || ''), k = c.slice(0, 7);
-          if (k !== mk) { mk = k; h += `<h3>${k ? MNG[+c.slice(5, 7) - 1] + ' ' + c.slice(0, 4) : 'Χωρίς ημερομηνία'}</h3>`; }
+          if (k !== mk) { mk = k; h += `<h3>${k ? u.MONTHS[+c.slice(5, 7) - 1] + ' ' + c.slice(0, 4) : 'Χωρίς ημερομηνία'}</h3>`; }
           h += doneCard(x); });
         $('#mpl').innerHTML = h || `<p class="mu">${f ? 'Κανένα πρόγραμμα για «' + esc(st.q) + '».' : 'Κανένα ολοκληρωμένο πρόγραμμα ακόμα.'}</p>`;
       };

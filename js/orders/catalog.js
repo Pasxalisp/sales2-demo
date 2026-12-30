@@ -120,7 +120,7 @@
     const c = M.byId(o.cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης');
     const id = 'o' + Date.now() + Math.floor(Math.random() * 100);
     const ts = new Date().toISOString(), d = Object.assign({}, o, { code: c.code || '', name: c.name, ts, log: [{ ev: 'new', at: ts, by: myName() }] });
-    await db().set('orders/' + id, d); S.put('orders', id, d); return id;
+    await db().set('orders/' + id, d); return id;
   }
   /* «Παραγγελία» για πελάτη (καρτέλα, φύλλο επίσκεψης, συμφωνία, αγορές): αν έχει ήδη μία ΣΕ ΕΞΕΛΙΞΗ, ρωτά αν θα ανοίξει αυτή. */
   async function openFor(cid) {

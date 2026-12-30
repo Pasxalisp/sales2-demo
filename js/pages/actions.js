@@ -10,7 +10,6 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, db = () => PL.adapter.db;
   const has = (a, id) => (a || []).includes(id);
-  const pel = (n) => n + (n === 1 ? ' πελάτης' : ' πελάτες');
 
   const KINDS = {
     seminar: {
@@ -64,7 +63,7 @@
 
   Object.entries(KINDS).forEach(([name, K]) => {
     const all = () => S.all(K.col);
-    const save = async (id, x) => { await db().set(K.col + '/' + id, x); S.put(K.col, id, x); };
+    const save = async (id, x) => { await db().set(K.col + '/' + id, x); };
     const stOf = (s) => K.ST.find((z) => z[0] === s) || K.ST[0];
     const stTxt = (s) => stOf(s)[1] + ' ' + stOf(s)[2];
     /* πελάτες που υπάρχουν ακόμα: [[id, κατάσταση]] */
@@ -103,7 +102,7 @@
         if (ro() || !K.mayCreate()) $('#' + p + 'open').outerHTML = ro() || !K.maker ? '' : `<p class="mu acmk">${esc(K.maker())}</p>`;
         COLS.forEach((c) => S.use(c));
         const row = ([id, x]) => { const n = members(x).length, sb = K.sub(x), tl = tally(x), sm = sumTxt(x);
-          return `<div class="card" data-${K.row}="${esc(id)}"><div class="row"><span class="nm">${K.ic()} ${esc(x.title || '')}</span><span class="tz">${K.ppl ? (n ? 'δικοί σου ' + n : '') : noCust() ? '' : pel(n)}</span></div><div class="mu">📅 ${esc(K.when(x))}${sb ? ' · ' + esc(sb) : ''}</div>${tl ? `<div class="mu">${tl}</div>` : ''}${sm ? `<div class="mu">${sm}</div>` : ''}</div>`; };
+          return `<div class="card" data-${K.row}="${esc(id)}"><div class="row"><span class="nm">${K.ic()} ${esc(x.title || '')}</span><span class="tz">${K.ppl ? (n ? 'δικοί σου ' + n : '') : noCust() ? '' : u.custs(n)}</span></div><div class="mu">📅 ${esc(K.when(x))}${sb ? ' · ' + esc(sb) : ''}</div>${tl ? `<div class="mu">${tl}</div>` : ''}${sm ? `<div class="mu">${sm}</div>` : ''}</div>`; };
         const paint = () => {
           const L = Object.entries(all()).sort((a, b) => String(K.key(a[1])).localeCompare(String(K.key(b[1]))) || String(a[1].title).localeCompare(String(b[1].title), 'el'));
           const on = L.filter(([, x]) => K.on(x)), off = L.filter(([, x]) => !K.on(x)).reverse();
@@ -146,7 +145,7 @@
           const x = all()[id]; if (!x) { if (!gone) { gone = true; PL.nav.back(); } return; }
           const n = members(x).length, tl = tally(x);
           $('#' + p + 'h').innerHTML = K.ic() + ' ' + esc(x.title || '');
-          $('#' + p + 'i').innerHTML = `<div>📅 ${esc(K.when(x))}${K.on(x) ? '' : ' · <b>ολοκληρώθηκε</b>'}</div>${K.info(x).map((l) => `<div style="margin-top:4px">${esc(l)}</div>`).join('')}${x.notes ? `<div style="margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>` : ''}${noCust() ? '' : `<div style="margin-top:4px;font-weight:600">${K.ppl ? 'Δικοί σου: ' : ''}${pel(n)}${tl ? ' · ' + tl : ''}</div>`}${sumTxt(x) ? `<div style="margin-top:4px">${sumTxt(x)}</div>` : ''}`;
+          $('#' + p + 'i').innerHTML = `<div>📅 ${esc(K.when(x))}${K.on(x) ? '' : ' · <b>ολοκληρώθηκε</b>'}</div>${K.info(x).map((l) => `<div style="margin-top:4px">${esc(l)}</div>`).join('')}${x.notes ? `<div style="margin-top:4px;white-space:pre-wrap">${esc(x.notes)}</div>` : ''}${noCust() ? '' : `<div style="margin-top:4px;font-weight:600">${K.ppl ? 'Δικοί σου: ' : ''}${u.custs(n)}${tl ? ' · ' + tl : ''}</div>`}${sumTxt(x) ? `<div style="margin-top:4px">${sumTxt(x)}</div>` : ''}`;
           if (MK && !$('#' + p + 'edit').open) { $('#' + pe + 't').value = x.title || ''; K.fields.forEach((f) => { $('#' + pe + f.id).value = x[f.k] || ''; }); $('#' + pe + 'n').value = x.notes || ''; }
           const L = members(x).map(([i, s]) => [M.byId(i), s]).sort((a, b) => String(a[0].city).localeCompare(String(b[0].city), 'el') || String(a[0].name).localeCompare(String(b[0].name), 'el'));
           /* κατάσταση: μικρά κουμπιά σε μία σειρά· το τρέχον χρωματισμένο */
@@ -256,7 +255,7 @@
         $('#smpl').innerHTML = L.length ? L.map(({ c, in: i }) => { const hd = !$('#smpc').value && c.city !== cc ? (cc = c.city, `<h3>${esc(cc)}</h3>`) : '', e = M.entries(c.i)[0], tz = M.tz(c) || 0;
           return hd + `<label class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:6px 0;color:var(--tx);font-size:calc(15*var(--u))${i ? ';opacity:.55' : ''}"><input type="checkbox" data-smp="${esc(c.i)}" ${i || sel.has(c.i) ? 'checked' : ''} ${i ? 'disabled' : ''} style="width:22px;height:22px;flex:none"><span style="flex:1;min-width:0"><span class="nm">${PL.prospects.tag(c)}${esc(c.name)}</span><br><span class="mu">${esc(c.city)}${tz > 0 ? ' · ' + money(tz) : ' · χωρίς τζίρο'}${e && e.d ? ' · τελ. επαφή ' + esc(e.d) : ''}${i ? ' · ήδη μέσα' : ''}</span></span></label>`; }).join('')
           : '<p class="mu">Κανένας πελάτης με αυτά τα φίλτρα.</p>';
-        $('#smpn').textContent = L.length + ' πελάτες'; btn();
+        $('#smpn').textContent = u.custs(L.length); btn();
       };
       paint();
       ['smpc', 'smpk', 'smpz'].forEach((i) => $('#' + i).addEventListener('change', paint)); $('#smpq').addEventListener('input', paint);

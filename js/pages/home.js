@@ -37,7 +37,7 @@
       const S = PL.store, M = PL.model;
       /* settings: για να ανοίγει αμέσως «Η κάρτα μου» (QR) */
       ['clients', 'prospects', 'notes', 'tasks', 'plans', 'balances', 'tech', 'seminars', 'campaigns', 'deals', 'settings', 'treq'].forEach((c) => S.use(c));
-      const setCnt = () => { const n = S.loaded('clients') ? M.live().length : 0; if (n) $('#hcnt').textContent = n + ' πελάτες'; };
+      const setCnt = () => { const n = S.loaded('clients') ? M.live().length : 0; if (n) $('#hcnt').textContent = PL.u.custs(n); };
       const setDue = () => {
         const n = S.loaded('notes') ? M.dueList().length : 0, G = S.loaded('clients') ? PL.names.celebrants(PL.names.today()) : { list: [] };
         $('#hdue').innerHTML = '<span class="dc">' + (n ? n : '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</span><span class="dt"><span class="dl">Εκκρεμότητες · Ημερολόγιο</span><span class="dm">' + (n ? n + (n === 1 ? ' πελάτης περιμένει' : ' πελάτες περιμένουν') : 'Καμία σήμερα') + '</span>' +
@@ -61,13 +61,13 @@
         else if (S.loaded('balances')) {
           const { v: bv, big } = M.bal;
           const L = M.bal.ids(), n = L.filter(big).length, tot = L.reduce((a, id) => a + bv(id, 'amount'), 0);
-          $('#hbs').textContent = n ? n + ' πελάτες · ' + PL.u.money(tot).replace(' ', '\u00a0') : 'Ανοιχτά υπόλοιπα';   // το «€» δεν πέφτει μόνο του στην επόμενη γραμμή
+          $('#hbs').textContent = n ? PL.u.custs(n) + ' · ' + PL.u.money(tot).replace(' ', '\u00a0') : 'Ανοιχτά υπόλοιπα';   // το «€» δεν πέφτει μόνο του στην επόμενη γραμμή
         }
         if (S.loaded('deals') && $('#hdlc')) {   // χωρίς το δικαίωμα (π.χ. Λογιστήριο) δεν υπάρχει το πλακίδιο
           /* οι συμφωνίες είναι ΕΝΑ έγγραφο: deals/all = {πελάτης: {goal, ty, ly}, _d: ημερομηνία} */
           const L = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)), n = L.length;
           const tg = L.reduce((a, [, x]) => a + (x.goal || 0), 0), tt = L.reduce((a, [, x]) => a + (x.ty || 0), 0);
-          $('#hdlc').textContent = n ? n + ' πελάτες · ' + (tg ? Math.round(tt / tg * 100) : 0) + '%' : 'Από το orders';
+          $('#hdlc').textContent = n ? PL.u.custs(n) + ' · ' + (tg ? Math.round(tt / tg * 100) : 0) + '%' : 'Από το orders';
         }
       };
       const setMatch = () => {

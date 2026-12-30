@@ -5,7 +5,6 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, H = PL.sheet, esc = u.esc, eur = u.eur;
   const COLS = ['deals', 'dealmsg', 'clients', 'prospects', 'notes', 'balances', 'items', 'cats', 'campaigns'];
-  const dmy = (d) => (d ? d.split('-').reverse().join('/') : '');
   const X = (id) => M.dealsAll()[id];
 
   PL.register('deal', {
@@ -30,8 +29,8 @@
           PL.deals.bar(x) +
           `<div class="shk">${k('Φέτος', eur(x.ty))}${k('Πέρσι', eur(x.ly))}${i.done ? k('Συμφωνία', '✓ Την έπιασε', 'up') : k('Μένουν', eur(i.left)) + k(i.ahead >= 0 ? 'Μπροστά από τον ρυθμό' : 'Πίσω από τον ρυθμό', (i.ahead >= 0 ? '▲ ' : '▼ ') + eur(Math.abs(i.ahead)), i.ahead >= 0 ? 'up' : 'dn')}</div>` +
           H.acts(H.call(c), H.map(c), '<button id="dkord">🛒 Παραγγελία</button>') +
-          (P ? H.box('💡 Πρόταση', `<div style="font-size:calc(17*var(--u))">${esc(P.when)}.</div><div class="mu" style="margin-top:4px">Χρειάζεται ~${eur(i.perM)}/μήνα · συνήθως παίρνει ~${eur(P.avg)}/μήνα</div>`, 'hi') : '');
-        $('#dkst').innerHTML = `<button class="dlsb${sd ? ' on' : ''}" data-dlsent="${esc(id)}" style="flex:1">✓ Ενημερώθηκε · ${sd ? dmy(sd) : 'όχι ακόμα'}</button><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : '🚫 Αγνόηση'}</button>`;
+          (P ? H.box('💡 Πρόταση', `<div style="font-size:calc(17*var(--u))">${esc(P.when)}.</div><div class="mu" style="margin-top:4px">${i.last ? 'Συνήθως παίρνει' : `Χρειάζεται ~${eur(i.perM)}/μήνα · συνήθως παίρνει`} ~${eur(P.avg)}/μήνα</div>`, 'hi') : '');
+        $('#dkst').innerHTML = `<button class="dlsb${sd ? ' on' : ''}" data-dlsent="${esc(id)}" style="flex:1">✓ Ενημερώθηκε · ${sd ? u.fd(sd) : 'όχι ακόμα'}</button><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : '🚫 Αγνόηση'}</button>`;
         /* τι παίρνει φέτος: τα είδη με τη μεγαλύτερη αξία, και όσα έπαιρνε πέρσι αλλά φέτος όχι */
         const it = ((S.get('items', id) || {}).it || []).filter((y) => (+y.qc || 0) || (+y.qp || 0));
         const top = it.filter((y) => +y.qc > 0).sort((a, b) => (+b.tc || 0) - (+a.tc || 0)).slice(0, 6), lost = it.filter((y) => !(+y.qc) && +y.qp > 0).sort((a, b) => (+b.qp || 0) - (+a.qp || 0)).slice(0, 4);
@@ -62,7 +61,7 @@
     const near = L.filter(([, x]) => !M.deal(x).done && M.deal(x).pct >= 80).sort((a, b) => M.deal(b[1]).pct - M.deal(a[1]).pct);
     const done = L.filter(([, x]) => M.deal(x).done);
     return `<h2 style="margin-top:0;color:var(--sem)">Ποιους να ενημερώσεις</h2><p class="mu" style="margin-top:-6px">Πάτα μια συμφωνία για το φύλλο της με το μήνυμα έτοιμο.</p>` +
-      H.box(`Πίσω από τον ρυθμό, χωρίς ενημέρωση 30+ μέρες (${tell.length})`, H.list(tell.slice(0, 10).map((r) => row(r, '▼ ' + eur(-M.deal(r[1]).ahead), 'dn', Math.round(M.deal(r[1]).pct) + '% · ' + (PL.deals.sent(r[0]) ? 'ενημ. ' + dmy(PL.deals.sent(r[0])) : 'δεν ενημερώθηκε'))), 'Όλοι ενημερωμένοι. 👌') + (tell.length > 10 ? `<div class="mu" style="margin-top:6px">+${tell.length - 10} ακόμα</div>` : '')) +
+      H.box(`Πίσω από τον ρυθμό, χωρίς ενημέρωση 30+ μέρες (${tell.length})`, H.list(tell.slice(0, 10).map((r) => row(r, '▼ ' + eur(-M.deal(r[1]).ahead), 'dn', Math.round(M.deal(r[1]).pct) + '% · ' + (PL.deals.sent(r[0]) ? 'ενημ. ' + u.fd(PL.deals.sent(r[0])) : 'δεν ενημερώθηκε'))), 'Όλοι ενημερωμένοι. 👌') + (tell.length > 10 ? `<div class="mu" style="margin-top:6px">+${tell.length - 10} ακόμα</div>` : '')) +
       H.box(`Κοντά στον στόχο (${near.length})`, H.list(near.slice(0, 6).map((r) => row(r, Math.round(M.deal(r[1]).pct) + '%', 'up', 'μένουν ' + eur(M.deal(r[1]).left))), 'Κανείς πάνω από 80% ακόμα.')) +
       (done.length ? H.box(`✓ Την έπιασαν (${done.length})`, H.list(done.slice(0, 6).map((r) => row(r, Math.round(M.deal(r[1]).pct) + '%', 'up', 'φέτος ' + eur(r[1].ty))))) : '');
   }

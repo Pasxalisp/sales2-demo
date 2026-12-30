@@ -31,10 +31,10 @@
         const c = M.byId(id), t = S.get('tech', id);
         try {
           if (b.id === 'trcp' && c && t) await copy(brief(c, t));
-          else if (b.id === 'trsave' && t) { const doc = Object.assign({}, t, { note: $('#trn').value.trim() }); await db().set('tech/' + id, doc); S.put('tech', id, doc); $('#trmsg').textContent = '✓ Αποθηκεύτηκε'; }
+          else if (b.id === 'trsave' && t) { const doc = Object.assign({}, t, { note: $('#trn').value.trim() }); await db().set('tech/' + id, doc); $('#trmsg').textContent = '✓ Αποθηκεύτηκε'; }
           else if (b.id === 'trdone') {
             if (!(await D.confirm('Ολοκληρώθηκε η τεχνική επίσκεψη στον «' + (c ? c.name : '') + '»; Θα φύγει από τη λίστα.', 'Ναι, ολοκληρώθηκε'))) return;
-            await db().remove('tech/' + id); S.drop('tech', id); PL.nav.back();
+            await db().remove('tech/' + id); PL.nav.back();
           }
         } catch (x) { D.toast('Δεν αποθηκεύτηκε'); }
       });

@@ -7,7 +7,7 @@
      επίσκεψη, για να χωράνε περισσότεροι πελάτες στην οθόνη. Το θυμάται η συσκευή. */
   const VK = 'pl.list', EYE = (off) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${off ? '<path d="M4 20 20 4"/>' : ''}</svg>`;
   try { st.brief = localStorage.getItem(VK) === 'brief'; } catch (e) { /* χωρίς μνήμη: όλα */ }
-  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'brands', 'cats', 'xout', 'treq'];   // treq: οι κατηγορίες του τεχνικού έρχονται από τα αιτήματα
+  const COLS = ['clients', 'prospects', 'notes', 'visits', 'sos', 'tech', 'brands', 'cats', 'xout', 'treq'];   // treq: οι κατηγορίες του τεχνικού έρχονται από τα αιτήματα
 
   const HEAD = `<header>
 <h1 id="hm">Πελατολόγιο</h1>
@@ -69,18 +69,18 @@
         const brief = st.brief, vb = $('#vb'), say = brief ? 'Δείξε λεπτομέρειες' : 'Κρύψε λεπτομέρειες';
         vb.innerHTML = EYE(brief); vb.title = say; vb.setAttribute('aria-label', say); $('#list').classList.toggle('brief', brief);
         $('#list').innerHTML = L.map((c) => {
-          const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = tz.get(c.i);
+          const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = tz.get(c.i), lv = brief ? '' : M.lastVisit(c.i);
           const g = MON ? trend(c.i) : TS ? lost(c.i) : {}, gone = Object.keys(g).filter((l) => g[l] === 'lost'), chips = brief ? '' : [...new Set(w.concat(gone))].map((l) => chip(l, g[l])).join('');
           return `<div class="card ccd" data-id="${esc(c.i)}"><div class="ccr"><div class="ccl"><div class="nm">${TECH[c.i] ? `<span class="ti">${PL.icon.tech16}</span> ` : ''}${PL.prospects.tag(c)}${esc(c.name)}</div>` +
             `<div class="cci">${IC('pin')}${esc(c.city)}</div></div>` +
             `<div class="ccv">${z > 0 ? `<span class="tz">${money(z)}</span>` : ''}${y ? `<span class="ypill ${y.cls}">${esc(y.txt)}</span>` : ''}</div>` +
             (PL.can('sos') ? `<button class="ccs${SOS[c.i] ? ' on' : ''}" data-star="${esc(c.i)}" aria-label="SOS">${SOS[c.i] ? '★' : '☆'}</button>` : '') + '</div>' +
             (M.out(c.i) ? `<div class="dn">🚫 ${esc(M.OUTL[M.out(c.i)])}</div>` : '') +
-            (e.length && !brief ? `<div class="cci">${IC('cal')}Τελευταία επίσκεψη: ${esc(u.fd(e[0].d))}${e[0].products ? ' · ' + esc(e[0].products) : ''}</div>` : '') +
+            (lv && !brief ? `<div class="cci">${IC('cal')}Τελευταία επίσκεψη: ${u.fd(lv)}${e[0] && e[0].products && e[0].d === lv ? ' · ' + esc(e[0].products) : ''}</div>` : '') +
             (td ? `<div class="cci say">${IC('msg')}Να πω: ${esc(td.todo)}</div>` : '') + (due ? `<div class="cci due">${IC('phone')}Επικοινωνία: ${esc(u.fd(nx))}</div>` : '') +
             (brief && gone.length ? `<div class="cci due">✕ Σταμάτησε: ${esc(gone.join(', '))}</div>` : '') + (chips ? `<div class="lchips">${chips}</div>` : '') + '</div>';
         }).join('');
-        $('#cnt').textContent = L.length + ' πελάτες';
+        $('#cnt').textContent = u.custs(L.length);
         const ct = $('#ct');
         if (cq && MON) {
           const Sx = C.filter((c) => nn(c.city).includes(cq)); let tzs = 0, a = 0, b = 0;
@@ -91,7 +91,7 @@
         } else ct.style.display = 'none';
         const yt = $('#yt');
         if (yf) { let s = 0; L.forEach((c) => { const y = M.yoy(c); if (y) s += y.ty - y.ly; });
-          yt.style.display = 'block'; yt.className = yf === 'up' ? 'up' : 'dn'; yt.textContent = (yf === 'up' ? 'Συν συνολικά: +' : 'Χάθηκαν συνολικά: −') + money(Math.abs(s)) + ' · ' + L.length + ' πελάτες'; } else yt.style.display = 'none';
+          yt.style.display = 'block'; yt.className = yf === 'up' ? 'up' : 'dn'; yt.textContent = (yf === 'up' ? 'Συν συνολικά: +' : 'Χάθηκαν συνολικά: −') + money(Math.abs(s)) + ' · ' + u.custs(L.length); } else yt.style.display = 'none';
         const at = $('#at');
         if (onlyT) {
           const a = base.filter((c) => tz.get(c.i) > 150).length, gv = (c) => M.gold(c) || [0, 0, 0], ly = (c) => gv(c)[2] || 0, ty = (c) => gv(c)[1] || 0;

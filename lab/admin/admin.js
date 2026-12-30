@@ -137,15 +137,15 @@
     paint();
   }
   const teamCards = (teams) => `<div class="admteams">${teams.map((g) => { const p = groupPct(g.L), lead = g.L.find((r) => r.x.role === 'lead'), red = g.L.filter((r) => r.st.lvl === 'r').length;
-    return `<button class="admteam" data-k="team" data-team="${esc(g.t.id)}"><span class="admtt">${esc(g.t.name)}</span><span class="mu">${lead ? 'Υπεύθυνος: ' + esc(lead.x.name) : g.L.length + ' πωλητές'}</span>` +
-      `<b class="admpct ${TF.pc(p)}">${p}%</b><span class="admbar"><i class="${TF.pc(p)}" style="width:${Math.min(100, p)}%"></i></span><span class="mu">${g.L.length} πωλητές${red ? ` · <b class="dn">${red} χρειάζονται βοήθεια</b>` : ''}</span></button>`; }).join('')}</div>`;
+    return `<button class="admteam" data-k="team" data-team="${esc(g.t.id)}"><span class="admtt">${esc(g.t.name)}</span><span class="mu">${lead ? 'Υπεύθυνος: ' + esc(lead.x.name) : u.many(g.L.length, 'πωλητής', 'πωλητές')}</span>` +
+      `<b class="admpct ${TF.pc(p)}">${p}%</b><span class="admbar"><i class="${TF.pc(p)}" style="width:${Math.min(100, p)}%"></i></span><span class="mu">${u.many(g.L.length, 'πωλητής', 'πωλητές')}${red ? ` · <b class="dn">${u.many(red, 'χρειάζεται', 'χρειάζονται')} βοήθεια</b>` : ''}</span></button>`; }).join('')}</div>`;
 
   function overview(box, D) {
     const L = D.L, T = tot(L), p = pct(T.sales, T.target), fl = (L.find((r) => r.f.fl) || { f: {} }).f.fl, dir = ALL;
     box.innerHTML = `<div class="admkpis">` +
       kpi(IC.money, 'k1', 'Πωλήσεις ' + (fl ? fl.month : ''), m0(T.sales), 'από ' + m0(T.target) + ' στόχο') +
       kpi(IC.target, 'k2', 'Στόχος μήνα', p + '%', fl ? 'έπρεπε ~' + fl.exp + '% σήμερα' : '', 'admpct ' + TF.pc(p)) +
-      kpi(IC.pin, 'k3', 'Επισκέψεις 30 ημερών', sum(L, (r) => r.f.v30), 'σε ' + sum(L, (r) => r.f.vc30) + ' πελάτες') +
+      kpi(IC.pin, 'k3', 'Επισκέψεις 30 ημερών', sum(L, (r) => r.f.v30), 'σε ' + u.custs(sum(L, (r) => r.f.vc30))) +
       kpi(IC.clock, 'k4', 'Εκκρεμότητες', sum(L, (r) => r.f.due.length), 'ανοιχτά υπόλοιπα ' + m0(sum(L, (r) => r.f.debt))) + '</div>' +
       `<div class="admrow"><section class="admcard admwide"><h3>Πωλήσεις ανά μήνα <span class="admleg"><i class="b"></i>πωλήσεις <i class="t"></i>στόχος</span></h3>${chart(L)}</section>` +
       `<section class="admcard"><h3>Χρειάζεται προσοχή</h3><div class="admatts">${attention(L)}</div></section></div>` +
@@ -154,7 +154,7 @@
     sortable(box, L, dir);
   }
   function sellersView(box, D) {
-    box.innerHTML = `<section class="admcard"><h3>${D.L.length} πωλητές <span class="mu">· πάτα στήλη για ταξινόμηση, γραμμή για την καρτέλα</span></h3><div data-table></div></section>`;
+    box.innerHTML = `<section class="admcard"><h3>${u.many(D.L.length, 'πωλητής', 'πωλητές')} <span class="mu">· πάτα στήλη για ταξινόμηση, γραμμή για την καρτέλα</span></h3><div data-table></div></section>`;
     sortable(box, D.L, ALL, { k: 'name', dir: 1 });
   }
   function teamsView(box, D) { box.innerHTML = `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D.teams)}</section>`; }
@@ -209,7 +209,7 @@
     const paint = () => {
       const S = TF.sections(r.f, r.st, x, open), T = SELLER_TABS.find((z) => z[0] === tabState.seller) || SELLER_TABS[0];
       box.innerHTML = `<div class="admwho"><span class="admav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span>` +
-        `<div class="admwn"><h2>${esc(x.name)}</h2><p class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${r.f.n} πελάτες · 🔒 μόνο ανάγνωση</p></div>` +
+        `<div class="admwn"><h2>${esc(x.name)}</h2><p class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${u.custs(r.f.n)} · 🔒 μόνο ανάγνωση</p></div>` +
         `<span class="admstat ${r.st.lvl}">${dot(r.st.lvl)}${esc(LVT[r.st.lvl])}${r.f.fl ? ` · <b>${r.p}%</b>` : ''}</span>` +
         `<span class="admpn">${prev ? `<button data-go="${esc(prev.x.id)}" title="${esc(prev.x.name)}">‹ ${esc(short(prev.x.name))}</button>` : ''}${next ? `<button data-go="${esc(next.x.id)}" title="${esc(next.x.name)}">${esc(short(next.x.name))} ›</button>` : ''}</span></div>` +
         tabBar(SELLER_TABS, T[0]) + `<div class="tmgrid admtb">${T[2].map((key) => S[key]).join('')}</div>` +
@@ -408,7 +408,7 @@
     /* με βάση οι πωλητές έρχονται λίγο μετά το άνοιγμα: «φορτώνω…» και ξαναγράφεται μόλις φτάσουν */
     const sub = () => { const D = LEADS && TF.ok() ? load() : { L: [], teams: [] };
       const who = ALL ? (D.teams.length > 1 ? D.teams.length + ' ομάδες · ' : '') : 'Η ομάδα μου · ';
-      return TF.ok() ? (D.L.length ? `${who}${D.L.length} πωλητές · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…'; };
+      return TF.ok() ? (D.L.length ? `${who}${u.many(D.L.length, 'πωλητής', 'πωλητές')} · στόχος ${groupPct(D.L)}%` : '') : 'φορτώνω…'; };
     const b = document.createElement('button'); b.className = 'admentry'; b.type = 'button';
     b.innerHTML = `<span class="admei">${IC.overview}</span><span class="admet"><b>Ομάδα</b><small>${esc(sub())}</small></span><span class="admec">${IC.chev}</span>`;
     if (!TF.ok()) O.teamReady.then(() => { const sm = b.querySelector('small'); if (b.isConnected && sm) sm.textContent = sub(); });

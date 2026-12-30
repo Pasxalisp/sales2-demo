@@ -74,7 +74,7 @@
           return `<div class="card" data-xid="${esc(c.i)}"><div class="xvr"><div style="flex:1;min-width:0"><div class="nm">${ap ? `<span class="appt">🕐 ${ap.d !== u.today() ? fmt(ap.d) + ' ' : ''}${esc(ap.appt)}</span> ` : ''}${SOS[c.i] ? '⭐ ' : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}${tz > 0 ? ` <span class="mu" style="font-weight:600;white-space:nowrap">· ${money(tz)}</span>` : ''}</div><div class="mu">${esc(c.addr || '')}${E.areaOf(c) ? ' · ' + esc(E.areaOf(c)) : ''}${c.zip ? ' · ' + esc(c.zip) : ''}</div><div>${lv ? `<span class="xvtag">Τελευταία: ${fmt(lv)}</span>` : '<span class="xvtag">Καμία επίσκεψη</span>'}${o.a >= 1 ? `<span class="xvtag" style="background:color-mix(in srgb,var(--rd) 13%,transparent);color:var(--rd)">💶 ${money(o.a)}</span>` : ''}${left ? `<span class="xvtag" style="background:var(--sembg);color:var(--sem)">🤝 μένουν ${money(left)}</span>` : ''}${os ? '<span class="xvtag" style="background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)">📋 στο πρόγραμμα</span>' : ''}</div>
 <div class="acts"><button data-xvv="${esc(c.i)}" class="${v ? 'xvdone' : ''}">${v ? '✓ Επίσκεψη σήμερα' : '✓ Επίσκεψη'}</button><button data-xap="${esc(c.i)}" aria-label="Ραντεβού">🕐</button>${PL.call.tels(c).length ? `<button data-callc="${esc(c.i)}" aria-label="Κλήση">📞</button>` : ''}</div>${apEdit === c.i ? `<div class="aped"><label style="margin:0;color:var(--tx)">Ραντεβού</label><input type="date" id="xapd" value="${esc((ap && ap.d) || u.today())}"><input type="time" id="xapt" value="${esc((ap && ap.appt) || '')}"><button class="pri" data-xapsave="${esc(c.i)}">OK</button>${ap ? `<button data-xapdel="${esc(c.i)}">Χωρίς ραντεβού</button>` : ''}<button data-xapx="1">Άκυρο</button></div>` : ''}</div></div></div>`;
         };
-        $('#xvl').innerHTML = (AP.length ? `<h3 style="margin:10px 0 4px">📅 Ραντεβού (${AP.length})</h3>` + AP.map((a) => row(M.byId(a.id))).join('') : '') + (V.length ? `<h3 style="margin:10px 0 4px;color:var(--ok)">✓ Σήμερα (${V.length})</h3>` + V.map(row).join('') : '') + (R.length ? `<h3 style="margin:12px 0 4px">${R.length} πελάτες</h3>` + R.slice(0, 200).map(row).join('') : '<p class="mu">Κανένας πελάτης με αυτά τα φίλτρα.</p>') + (R.length > 200 ? '<p class="mu">Εμφανίζονται οι 200 πρώτοι. Χρησιμοποίησε αναζήτηση ή περιοχή.</p>' : '');
+        $('#xvl').innerHTML = (AP.length ? `<h3 style="margin:10px 0 4px">📅 Ραντεβού (${AP.length})</h3>` + AP.map((a) => row(M.byId(a.id))).join('') : '') + (V.length ? `<h3 style="margin:10px 0 4px;color:var(--ok)">✓ Σήμερα (${V.length})</h3>` + V.map(row).join('') : '') + (R.length ? `<h3 style="margin:12px 0 4px">${u.custs(R.length)}</h3>` + R.slice(0, 200).map(row).join('') : '<p class="mu">Κανένας πελάτης με αυτά τα φίλτρα.</p>') + (R.length > 200 ? '<p class="mu">Εμφανίζονται οι 200 πρώτοι. Χρησιμοποίησε αναζήτηση ή περιοχή.</p>' : '');
       }
 
       /* η βάση: ρωτάει μία φορά με παράθυρο επιλογής (οι 8 πιο γεμάτες πόλεις) */
@@ -84,7 +84,7 @@
         const k = await D.choice('Ποια είναι η βάση σου; (η πόλη όπου βγαίνεις χωρίς πρόγραμμα)', top.concat(['Άκυρο']));
         if (k == null || k < 0 || k >= top.length) return false;
         const nd = Object.assign({}, trips(), { base: top[k] });
-        try { await db().set('settings/trips', nd); } catch (e) { /* τίποτα */ } S.put('settings', 'trips', nd); return true;
+        try { await db().set('settings/trips', nd); return true; } catch (e) { D.toast('Δεν αποθηκεύτηκε η βάση. Δοκίμασε ξανά.'); return false; }
       }
 
       const start = async () => {

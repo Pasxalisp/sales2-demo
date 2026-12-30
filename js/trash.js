@@ -20,16 +20,16 @@
   /* όσα πέρασαν τις 30 μέρες σβήνονται οριστικά (στο φύλαγμα και όταν ανοίγει ο κάδος) */
   async function purge() {
     await S.use(COL);
-    for (const [id, t] of Object.entries(S.all(COL))) if (!t || !t.at || left(t) <= 0) { try { await db().remove(COL + '/' + id); S.drop(COL, id); } catch (e) { return; } }
+    for (const [id, t] of Object.entries(S.all(COL))) if (!t || !t.at || left(t) <= 0) { try { await db().remove(COL + '/' + id); } catch (e) { return; } }
   }
   async function keep(x) {
     await S.use(COL);
     const id = newId(), doc = Object.assign({ at: new Date().toISOString() }, x);
-    await db().set(COL + '/' + id, doc); S.put(COL, id, doc);
+    await db().set(COL + '/' + id, doc);
     purge().catch(() => {});
     return id;
   }
-  const forget = async (id) => { try { await db().remove(COL + '/' + id); } catch (e) { /* μένει και λήγει μόνο του */ } S.drop(COL, id); };
+  const forget = async (id) => { try { await db().remove(COL + '/' + id); } catch (e) { /* μένει και λήγει μόνο του */ } };
   const undo = (id, label) => PL.dlg.toast('🗑 ' + label + ' · στον κάδο', { label: 'Αναίρεση', fn: () => { restore(id).catch(() => PL.dlg.toast('Δεν έγινε επαναφορά. Δοκίμασε ξανά από τον Κάδο.')); } });
 
   /* διαγραφή ολόκληρου εγγράφου (path: «συλλογή/id»), με θέση στον κάδο */
@@ -38,8 +38,7 @@
     let data = S.get(c, i); if (data == null) data = await db().get(path);
     if (data == null) return;
     const id = await keep({ k: 'doc', path, data, label });
-    try { await db().remove(path); } catch (e) { await forget(id); throw e; }
-    S.drop(c, i); undo(id, label);
+    try { await db().remove(path); } catch (e) { await forget(id); throw e; } undo(id, label);
   }
   /* διαγραφή μίας καταγραφής από τις σημειώσεις ενός πελάτη */
   async function note(cid, entry, label) {
@@ -54,7 +53,7 @@
     if (t.k === 'doc') {
       const c = colOf(t.path), i = idOf(t.path);
       if (await db().get(t.path)) { PL.dlg.toast('Υπάρχει ήδη κάτι στη θέση του «' + t.label + '» — δεν έγινε επαναφορά.'); return false; }
-      await db().set(t.path, t.data); S.put(c, i, t.data);
+      await db().set(t.path, t.data);
     } else if (t.k === 'note') {
       await PL.notes.update(t.cid, (d) => {
         if (d.entries.some((e) => PL.notes.same(e, t.entry))) return;

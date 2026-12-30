@@ -7,20 +7,33 @@
   const same = (a, b) => !!a && !!b && a.d === b.d && (a.text || '') === (b.text || '') && (a.todo || '') === (b.todo || '') &&
     (a.products || '') === (b.products || '') && (a.next || '') === (b.next || '');
 
-  /* fn(doc) αλλάζει το έγγραφο (έχει πάντα code, name, works[], entries[]). */
+  /* σύντομο κλειδί μιας καταγραφής από τα ίδια πεδία (για κουμπιά και διευθύνσεις): δεν αλλάζει όταν μπαίνουν νέες καταγραφές από πάνω της */
+  const keyOf = (e) => { let h = 5381; for (const ch of [e.d, e.text, e.todo, e.products, e.next].map((x) => x || '').join('\u0001')) h = (Math.imul(h, 33) ^ ch.codePointAt(0)) >>> 0; return 'n' + h.toString(36); };
+  const byKey = (id, key) => PL.model.entries(id).find((e) => e && keyOf(e) === key) || null;
+
+  /* fn(doc) αλλάζει το έγγραφο (έχει πάντα code, name, works[], entries[]). Δύο αλλαγές στον ίδιο πελάτη μπαίνουν με τη σειρά: η δεύτερη
+     διαβάζει αφού γράψει η πρώτη (δεν περιμένει όμως και την απάντηση της βάσης). */
+  const turn = {};
   async function update(id, fn) {
-    const c = PL.model.byId(id) || {};
-    let fresh = null;
-    try { fresh = await db().get('notes/' + id); } catch (e) { fresh = null; /* χωρίς σύνδεση: η εγγραφή παρακάτω θα αποτύχει με μήνυμα */ }
-    const cur = fresh || S.get('notes', id) || {};
-    const doc = Object.assign({ code: c.code || '', name: c.name || '' }, cur, { works: (cur.works || []).slice(), entries: (cur.entries || []).slice() });
-    fn(doc);
-    await db().set('notes/' + id, doc); S.put('notes', id, doc);
+    const mine = (turn[id] || Promise.resolve()).then(async () => {
+      const c = PL.model.byId(id) || {};
+      let fresh = null;
+      try { fresh = await db().get('notes/' + id); } catch (e) { fresh = null; /* χωρίς σύνδεση: η εγγραφή παρακάτω θα αποτύχει με μήνυμα */ }
+      const cur = fresh || S.get('notes', id) || {};
+      const doc = Object.assign({ code: c.code || '', name: c.name || '' }, cur, { works: (cur.works || []).slice(), entries: (cur.entries || []).slice() });
+      fn(doc);
+      return { doc, saved: db().set('notes/' + id, doc) };
+    });
+    turn[id] = mine.catch(() => {});
+    const { doc, saved } = await mine;
+    await saved;
     return doc;
   }
 
   PL.notes = {
     same,
+    keyOf,
+    byKey,
     update,
     /* νέα καταγραφή πρώτη· works: όσα «Δουλεύει ήδη» προστίθενται */
     add: (id, entry, works) => update(id, (d) => { d.entries.unshift(entry); if (works && works.length) d.works = [...new Set(d.works.concat(works))]; }),

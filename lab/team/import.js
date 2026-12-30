@@ -8,7 +8,7 @@
    Καλείται: PL.teamImport(θέση, χρήστης) από την καρτέλα «Λογαριασμός» του χρήστη. Η μορφή των αρχείων: PL.dataio.readFile. */
 (function () {
   const PL = window.PL, O = PL && PL.adapter && PL.adapter.org; if (!O || !O.importBackup) return;
-  const esc = PL.u.esc;
+  const u = PL.u, esc = u.esc;
   const LBL = { clients: 'Πελάτες', prospects: 'Προσωρινοί πελάτες', notes: 'Σημειώσεις', visits: 'Επισκέψεις', tasks: 'Εκκρεμότητες', plans: 'Προγράμματα', orders: 'Παραγγελίες',
     balances: 'Υπόλοιπα', items: 'Τι παίρνει', deals: 'Συμφωνίες', seminars: 'Σεμινάρια', campaigns: 'Καμπάνιες', tech: 'Χρειάζονται τεχνικό', cats: 'Κατηγορίες', brands: 'Μάρκες', flash: 'FLASH', ocat: 'Κατάλογος ειδών (κοινός)' };
 
@@ -49,7 +49,7 @@
       out.innerHTML = '<p class="mu">Γράφω… Μην κλείσεις τη σελίδα.</p>';
       try {
         const C = await O.importBackup(x.id, docs, true, over); docs = null;
-        out.innerHTML = `<p class="up"><b>✓ Έγινε.</b> Γράφτηκαν ${sum(C, 'new') + (over ? sum(C, 'diff') : 0)} εγγραφές${C.clients ? ', ' + C.clients.new + ' πελάτες' : ''}.</p><p class="mu">Ο χρήστης τα βλέπει μόλις ανοίξει την εφαρμογή.</p>`;
+        out.innerHTML = `<p class="up"><b>✓ Έγινε.</b> Γράφτηκαν: ${u.many(sum(C, 'new') + (over ? sum(C, 'diff') : 0), 'εγγραφή', 'εγγραφές')}${C.clients ? ', ' + u.custs(C.clients.new) : ''}.</p><p class="mu">Ο χρήστης τα βλέπει μόλις ανοίξει την εφαρμογή.</p>`;
       } catch (e) { fail(e); }
     };
   };

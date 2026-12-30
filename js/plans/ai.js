@@ -32,7 +32,7 @@
     if (S.get('sos', id)) t.push('SOS — ΕΠΕΙΓΩΝ');
     const dt = dealTag(id); if (dt) t.push(dt);
     if (E.manual(id) && !(M.tz(c) > 0)) t.push('ΤΟΝ ΕΧΕΙ ΒΑΛΕΙ Ο ΠΩΛΗΤΗΣ ΧΕΙΡΟΚΙΝΗΤΑ ΣΕ ΠΡΟΓΡΑΜΜΑ — να μπαίνει πάντα');
-    if (E.owes(id)) { const b = E.owB(id); t.push('ΧΡΩΣΤΑΕΙ ' + r0(b.a) + '€' + (b.o >= 1 ? ', ληξιπρόθεσμα ' + r0(b.o) + '€' : '') + (b.x > 0 ? ', ακάλυπτες' : '') + ' — να μπει οπωσδήποτε για είσπραξη'); }
+    if (M.bal.owes(id)) { const b = E.owB(id); t.push('ΧΡΩΣΤΑΕΙ ' + r0(b.a) + '€' + (b.o >= 1 ? ', ληξιπρόθεσμα ' + r0(b.o) + '€' : '') + (b.x > 0 ? ', ακάλυπτες' : '') + ' — να μπει οπωσδήποτε για είσπραξη'); }
     const tc = S.get('tech', id); if (tc) t.push('ΧΡΕΙΑΖΕΤΑΙ ΤΕΧΝΙΚΟ' + (tc.note ? ': ' + tc.note : ''));
     if (c.prospect) t.push('ΝΕΟΣ ΠΡΟΣΩΠΙΝΟΣ ΠΕΛΑΤΗΣ, τηλ ' + (c.t1 || '—'));
     else if (ctx.zset.has(id)) t.push('ΧΩΡΙΣ ΤΖΙΡΟ');

@@ -18,13 +18,11 @@
   /* χρώμα ποσοστού στόχου: πράσινο από 90%, πορτοκαλί 60–89%, κόκκινο κάτω από 60% (ίδιο σε μπάρα, κύκλο και νούμερο) */
   const pc = (p) => (p >= 90 ? 'up' : p >= 60 ? 'mid' : 'dn');
   const MN = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
-  const MNG = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
   const initials = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
   const RO = '<span class="tmro">🔒 Μόνο ανάγνωση</span>';
   /* «υπεύθυνος + 3 πωλητές» / «3 υπεύθυνοι + 9 πωλητές» από μια λίστα χρηστών */
   const ppl = (U) => { const l = U.filter((x) => x.role === 'lead').length, n = U.length - l; return (l ? (l === 1 ? 'υπεύθυνος' : l + ' υπεύθυνοι') + ' + ' : '') + n + (n === 1 ? ' πωλητής' : ' πωλητές'); };
-  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+  const ago = (n) => u.addDays(u.today(), -n);
   const deny = (el, t) => { el.innerHTML = '<h2>Χωρίς πρόσβαση</h2><p class="mu">' + (t || 'Αυτή η οθόνη είναι για τον υπεύθυνο της ομάδας και τον διευθυντή.') + '</p>'; };
   const sum = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
 
@@ -53,7 +51,7 @@
       const now = mine(cur), ranked = rowsOf(cur).filter((x) => x.target > 0).sort((a, b) => FL.ach(b) - FL.ach(a)), yr = FL.yearRows(F).find((x) => x.code === F.me);
       /* πού «έπρεπε» να είναι σήμερα: ποσοστό του μήνα που πέρασε (με την ημερομηνία των στοιχείων FLASH) */
       const dd = new Date(F.d + 'T12:00:00'), exp = dd.getMonth() + 1 === cur ? Math.round(dd.getDate() / new Date(dd.getFullYear(), cur, 0).getDate() * 100) : 100;
-      if (now) fl = { month: MNG[cur - 1], cur, now, exp, rank: ranked.indexOf(now) + 1, of: ranked.length, months: Array.from({ length: cur }, (_, i) => mine(i + 1) || { target: 0, sales: 0, coll: 0 }), year: yr, d: F.d };
+      if (now) fl = { month: u.MONTHS_OF[cur - 1], cur, now, exp, rank: ranked.indexOf(now) + 1, of: ranked.length, months: Array.from({ length: cur }, (_, i) => mine(i + 1) || { target: 0, sales: 0, coll: 0 }), year: yr, d: F.d };
     }
     const deals = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)).map(([k, x]) => Object.assign({ id: k, name: M.byId(k).name }, x, M.deal(x)));
     const balIds = M.bal.ids();
@@ -101,12 +99,12 @@
   function monthly(months) {
     const W = 340, Hh = 150, n = months.length, bw = W / Math.max(n, 6), mx = Math.max(1, ...months.map((x) => Math.max(x.target, x.sales))), y = (v) => Hh - 18 - v / mx * (Hh - 30);
     return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Πωλήσεις και στόχος ανά μήνα">` + months.map((x, i) => { const p = x.target ? x.sales / x.target * 100 : 0;
-      return `<rect x="${i * bw + 5}" y="${y(x.sales)}" width="${bw - 10}" height="${Hh - 18 - y(x.sales)}" rx="3" class="b ${pc(p)}${i === n - 1 ? ' cur' : ''}"><title>${MNG[i]}: ${m0(x.sales)} / ${m0(x.target)}</title></rect>` +
+      return `<rect x="${i * bw + 5}" y="${y(x.sales)}" width="${bw - 10}" height="${Hh - 18 - y(x.sales)}" rx="3" class="b ${pc(p)}${i === n - 1 ? ' cur' : ''}"><title>${u.MONTHS_OF[i]}: ${m0(x.sales)} / ${m0(x.target)}</title></rect>` +
         (x.target ? `<line x1="${i * bw + 2}" x2="${i * bw + bw - 2}" y1="${y(x.target)}" y2="${y(x.target)}" class="t"/>` : '') + `<text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${MN[i]}</text>`; }).join('') + '</svg>';
   }
   function simpleBars(L, labels, cur) {
     const W = 340, Hh = 96, bw = W / L.length, mx = Math.max(1, ...L);
-    return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img">` + L.map((v, i) => `<rect x="${i * bw + 6}" y="${Hh - 18 - v / mx * (Hh - 34)}" width="${bw - 12}" height="${Math.max(1, v / mx * (Hh - 34))}" rx="3" class="s${i === cur ? ' on' : ''}"/><text x="${i * bw + bw / 2}" y="${Hh - 22 - v / mx * (Hh - 34)}" class="vl">${typeof v === 'number' && v > 999 ? Math.round(v / 1000) + 'χ' : v}</text><text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${labels[i] || ''}</text>`).join('') + '</svg>';
+    return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img">` + L.map((v, i) => `<rect x="${i * bw + 6}" y="${Hh - 18 - v / mx * (Hh - 34)}" width="${bw - 12}" height="${Math.max(1, v / mx * (Hh - 34))}" rx="3" class="s${i === cur ? ' on' : ''}"/><text x="${i * bw + bw / 2}" y="${Hh - 22 - v / mx * (Hh - 34)}" class="vl">${typeof v === 'number' && v > 999 ? Math.round(v / 1000) + ' χιλ.' : v}</text><text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${labels[i] || ''}</text>`).join('') + '</svg>';
   }
   /* γραμμές πέρσι/φέτος (κατηγορίες, μάρκες) — πατιούνται: data-cat */
   const pairs = (L, who) => { const mx = Math.max(1, ...L.map((x) => Math.max(x.a, x.b)));
@@ -236,7 +234,7 @@
       kpis: `<section class="tmcard tmkp tmwide2">${kp('Γενικός τζίρος φέτος', m0(f.all.b), '', `<span class="${yoyCls(f.all.a, f.all.b)}">${yoyTxt(f.all.a, f.all.b)}</span> · πέρσι ${m0(f.all.a)}`)}` +
         kp('Goldwell φέτος', m0(f.gold.b), '', `<span class="${yoyCls(f.gold.a, f.gold.b)}">${yoyTxt(f.gold.a, f.gold.b)}</span> · πέρσι ${m0(f.gold.a)}`) +
         kp('Πελάτες Goldwell', f.buyTy, '', 'φέτος · πέρσι ' + f.buyLy) + kp('Νέοι / χάθηκαν', `<span class="up">+${f.newc}</span> / <span class="dn">${f.lost}</span>`, '', 'φέτος σε σχέση με πέρσι') +
-        kp('Επισκέψεις 30 ημ.', f.v30, '', 'σε ' + f.vc30 + ' πελάτες') + kp('Συμφωνίες', f.deals.length ? pct(f.dt, f.dg) + '%' : '—', f.deals.length ? pc(pct(f.dt, f.dg)) : '', f.deals.length + ' πελάτες') +
+        kp('Επισκέψεις 30 ημ.', f.v30, '', 'σε ' + u.custs(f.vc30)) + kp('Συμφωνίες', f.deals.length ? pct(f.dt, f.dg) + '%' : '—', f.deals.length ? pc(pct(f.dt, f.dg)) : '', u.custs(f.deals.length)) +
         kp('Υπόλοιπα', m0(f.debt), f.debt ? 'dn' : '', f.over ? 'υπερβάσεις ' + m0(f.over) : '') + kp('Εκκρεμότητες σήμερα', f.due.length, f.due.length ? 'dn' : '') + '</section>',
       months: f.fl ? card('FLASH ανά μήνα · πωλήσεις και στόχος (γραμμή)', monthly(f.fl.months) + (f.fl.year ? `<div class="tmmini"><span>Ως τώρα φέτος: <b>${m0(sum(f.fl.months, (m) => m.sales))}</b> από ${m0(sum(f.fl.months, (m) => m.target))}</span><span>Στόχος έτους ${m0(f.fl.year.target)}</span></div>` : '')) : '',
       coll: f.fl ? card('Εισπράξεις ανά μήνα', simpleBars(f.fl.months.map((m) => Math.round(m.coll)), MN, f.fl.months.length - 1)) : '',
@@ -264,7 +262,7 @@
         const S = sections(f, st, x, open);
         /* «‹ Πίσω» το βάζει η πάνω γραμμή της εφαρμογής (core.js)· εδώ μόνο προηγούμενος / επόμενος πωλητής */
         el.innerHTML = (prev || next ? `<div class="tmtop"><span class="tmpn">${prev ? `<button data-go="${esc(prev.id)}">‹ ${esc(prev.name.split(' ')[0])}</button>` : ''}${next ? `<button data-go="${esc(next.id)}">${esc(next.name.split(' ')[0])} ›</button>` : ''}</span></div>` : '') +
-          `<div class="tmwho"><span class="tmav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span><div><h2>${esc(x.name)}</h2><div class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${f.n} πελάτες</div><div style="margin-top:4px">${RO}</div></div></div>` +
+          `<div class="tmwho"><span class="tmav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span><div><h2>${esc(x.name)}</h2><div class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${u.custs(f.n)}</div><div style="margin-top:4px">${RO}</div></div></div>` +
           '<div class="tmgrid">' + MEMBER.map((k) => S[k]).join('') + '</div>' + memFoot(f);
       };
       paint();
@@ -329,14 +327,14 @@
       const paint = () => {
       const U = O.users(), n = O.clientCounts(), codes = new Set(U.filter((x) => x.active && x.code).map((x) => x.code)), orphan = Object.entries(n).filter(([c]) => !codes.has(c)).reduce((a, [, v]) => a + v, 0);
       const grp = (title, L) => (L.length ? `<h3 class="tmsec">${esc(title)}</h3><div class="tmrows">` + L.map((x) => `<button class="tmrow tmu${x.active ? '' : ' off'}" data-uid="${esc(x.id)}"><span class="tmav${x.role === 'lead' ? ' l' : x.role === 'director' ? ' d' : ''}">${esc(initials(x.name))}</span><span class="tmrb"><b>${esc(x.name)}</b>` +
-        `<span class="tmmini"><span class="tmrole ${esc(x.role)}">${esc(O.ROLES[x.role])}</span>${x.admin ? '<span>🛠 διαχειριστής</span>' : ''}<span>${esc(x.email)}</span>${x.code ? `<span>κωδ. ${esc(x.code)} · ${n[x.code] || 0} πελάτες</span>` : ''}${x.active ? '' : '<span class="dn">ανενεργός</span>'}${ACC ? PL.teamAcc.badges(x) : ''}${PL.usage && PL.usage.status ? `<span>${PL.usage.status(x.id)}</span>` : ''}</span></span><span class="tmchev">›</span></button>`).join('') + '</div>' : '');
+        `<span class="tmmini"><span class="tmrole ${esc(x.role)}">${esc(O.ROLES[x.role])}</span>${x.admin ? '<span>🛠 διαχειριστής</span>' : ''}<span>${esc(x.email)}</span>${x.code ? `<span>κωδ. ${esc(x.code)} · ${u.custs(n[x.code] || 0)}</span>` : ''}${x.active ? '' : '<span class="dn">ανενεργός</span>'}${ACC ? PL.teamAcc.badges(x) : ''}${PL.usage && PL.usage.status ? `<span>${PL.usage.status(x.id)}</span>` : ''}</span></span><span class="tmchev">›</span></button>`).join('') + '</div>' : '');
       el.innerHTML = `<div class="tmhead"><h2>${ICON.users}Χρήστες και ρόλοι</h2><p class="mu">${U.filter((x) => x.active).length} ενεργοί χρήστες · ${O.teams().length} ομάδες</p></div>` +
         `<div class="tmgrid"><section class="tmcard tmwide2"><h3>Ποιος βλέπει τι</h3><p class="mu">Τι βλέπει και τι κάνει κάθε ρόλος ορίζεται στα «Δικαιώματα ρόλων»${me.admin ? '' : ' (τα αλλάζει ο διαχειριστής)'}. Οι πελάτες ενός πωλητή είναι όσοι έχουν τον κωδικό πωλητή του στο orders.</p>${me.admin && PL.pages.roleperms ? '<p><button id="tmrp">Δικαιώματα ρόλων</button></p>' : ''}</section></div>` +
         `<p><button class="pri" id="tmnew">+ Νέος χρήστης</button></p>` +
         grp('Διεύθυνση', U.filter((x) => x.role === 'director')) + O.teams().map((t) => grp(t.name, U.filter((x) => x.role !== 'director' && !TECHR.has(x.role) && x.team === t.id).sort((a, b) => (a.role === 'lead' ? -1 : b.role === 'lead' ? 1 : 0)))).join('') +
         grp('Τεχνικοί', U.filter((x) => TECHR.has(x.role)).sort((a, b) => (a.role === 'techlead' ? -1 : b.role === 'techlead' ? 1 : 0))) +
         grp('Λογιστήριο, Γραμματεία, Marketing', U.filter((x) => DEPT.has(x.role))) +
-        (orphan ? `<p class="warn">${orphan} πελάτες έχουν κωδικό πωλητή που δεν ανήκει σε ενεργό χρήστη· δεν τους βλέπει κανείς.</p>` : '') +
+        (orphan ? `<p class="warn">${orphan === 1 ? '1 πελάτης έχει κωδικό πωλητή που δεν ανήκει σε ενεργό χρήστη· δεν τον βλέπει κανείς.' : orphan + ' πελάτες έχουν κωδικό πωλητή που δεν ανήκει σε ενεργό χρήστη· δεν τους βλέπει κανείς.'}</p>` : '') +
         (O.db ? '<p class="mu tmfoot">Οι αλλαγές γράφονται στη βάση και ισχύουν σε όλες τις συσκευές.</p>'
           : '<p class="mu tmfoot">Δοκιμαστική έκδοση: οι αλλαγές μένουν σε αυτή τη συσκευή. Στην κανονική μένουν στον server.</p><p><button id="tmrst">Επαναφορά αρχικών χρηστών</button></p>');
       };
@@ -382,7 +380,7 @@
       const $ = (s) => el.querySelector(s);
       /* διευθυντής και τμήματα: χωρίς ομάδα· κωδικός πωλητή μόνο αν έχουν και δικούς τους πελάτες (απόφαση 19/11) */
       const sync = () => { const r = $('#ufr').value, dir = r === 'director' || DEPT.has(r); el.querySelectorAll('.ufs').forEach((z) => { z.style.display = dir ? 'none' : ''; }); const c = $('#ufc').value.trim();
-        $('#ufcn').textContent = c ? (n[c] || 0) + ' πελάτες με αυτόν τον κωδικό' : dir ? 'Μόνο αν έχει και δικούς του πελάτες.' : ''; };
+        $('#ufcn').textContent = c ? u.custs(n[c] || 0) + ' με αυτόν τον κωδικό' : dir ? 'Μόνο αν έχει και δικούς του πελάτες.' : ''; };
       $('#ufr').addEventListener('change', sync); $('#ufc').addEventListener('input', sync); sync();
       el.addEventListener('click', async (ev) => {
         if (ev.target.id !== 'ufsave') return;

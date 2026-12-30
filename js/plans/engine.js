@@ -5,7 +5,7 @@
   const E = (PL.plans = {});
   E.COLS = ['clients', 'prospects', 'notes', 'plans', 'visits', 'manual', 'xout', 'zskip', 'route', 'sos', 'tech', 'balances', 'tasks', 'brands', 'cats', 'items', 'deals'];
   E.use = () => Promise.all(E.COLS.map((c) => S.use(c)));
-  const dateAgo = (months, days) => { const d = new Date(); if (months) d.setMonth(d.getMonth() - months); if (days) d.setDate(d.getDate() - days); return d.toISOString().slice(0, 10); };
+  const dateAgo = (months, days) => { const d = new Date(); if (months) d.setMonth(d.getMonth() - months); if (days) d.setDate(d.getDate() - days); return u.iso(d); };
 
   /* ---- διεύθυνση / περιοχή / σειρά ---- */
   const areaOf = (c) => String(c.area || '').trim();
@@ -59,18 +59,17 @@
       const full = E.cityOrder(cy), ids = stops.map((x) => x.id).filter((id) => (M.byId(id) || {}).city === cy && full.includes(id));
       if (ids.length < 2) continue;
       const slots = ids.map((id) => full.indexOf(id)).sort((x, y) => x - y); slots.forEach((sl, k) => (full[sl] = ids[k]));
-      const doc = { city: cy, order: full }; await db().set('route/' + E.rkey(cy), doc); S.put('route', E.rkey(cy), doc);
+      const doc = { city: cy, order: full }; await db().set('route/' + E.rkey(cy), doc);
     }
   };
 
   /* ---- κανόνες ---- */
   E.owB = (id) => { const b = S.get('balances', id) || {}; return { a: +b.amount || 0, o: +b.over || 0, x: +b.bounced || 0 }; };
-  E.owes = (id) => { const b = E.owB(id); return b.a >= 1 || b.o >= 1 || b.x > 0; };
   E.manual = (id) => {
     if (S.get('manual', id)) return true;
     return Object.values(S.all('plans')).some((p) => (p.stops || []).some((x) => x.id === id && (x.added || (p.mode === 'free' && x.done && !(M.tz(M.byId(id) || {}) > 0)))));
   };
-  E.setManual = async (id) => { if (S.get('manual', id)) return; const c = M.byId(id), doc = { d: u.today(), name: c ? c.name : '' }; await db().set('manual/' + id, doc); S.put('manual', id, doc); };
+  E.setManual = async (id) => { if (S.get('manual', id)) return; const c = M.byId(id), doc = { d: u.today(), name: c ? c.name : '' }; await db().set('manual/' + id, doc); };
 
   /* πελάτες χωρίς τζίρο για την επιλογή sel (πόλεις / περιοχές), πρώτοι όσοι έχουν να μπουν τον περισσότερο καιρό */
   E.zeroQueue = (sel, excl) => {
@@ -99,7 +98,7 @@
     Object.values(plans).forEach((p) => (p.stops || []).forEach((x) => { if (x.done) tch(x.id, x.doneDate || p.created); }));
     const recentTouch = new Set(inArea.filter((c) => !(M.tz(c) > 0) && touch[c.i] && touch[c.i] >= m6).map((c) => c.i));
     const sos = (id) => !!S.get('sos', id);
-    const act = inArea.filter((c) => c.prospect || M.tz(c) > 0 || sos(c.i) || recentTouch.has(c.i) || E.owes(c.i) || E.manual(c.i));
+    const act = inArea.filter((c) => c.prospect || M.tz(c) > 0 || sos(c.i) || recentTouch.has(c.i) || M.bal.owes(c.i) || E.manual(c.i));
     const actPl = Object.entries(plans).filter(([, p]) => !p.closed && E.overlaps(p, sel));
     const inPlan = new Set(); actPl.forEach(([, p]) => (p.stops || []).forEach((x) => inPlan.add(x.id)));
     return { act, visited, recent, actPl, inPlan, touch, recentTouch };
@@ -112,25 +111,25 @@
   E.activeList = () => Object.entries(S.all('plans')).filter(([, p]) => !p.closed && !E.allDone(p)).sort(newest);
   E.doneList = () => Object.entries(S.all('plans')).filter(([, p]) => (p.closed || E.allDone(p)) && !(p.mode === 'free' && !(p.stops || []).some((x) => x.done))).sort(newest);
   E.modeLbl = (m) => (m === 'new' ? ' · μη επισκεφθέντες' : m === 'rest' ? ' · υπόλοιποι' : m === 'free' ? ' · εκτός προγράμματος' : '');
-  E.savePlan = async (id, p) => { const doc = JSON.parse(JSON.stringify(p)); delete doc.id; delete doc.saved; await db().set('plans/' + id, doc); S.put('plans', id, doc); return doc; };
-  E.deletePlan = async (id) => { await db().remove('plans/' + id); S.drop('plans', id); };
+  E.savePlan = async (id, p) => { const doc = JSON.parse(JSON.stringify(p)); delete doc.id; delete doc.saved; await db().set('plans/' + id, doc); return doc; };
+  E.deletePlan = async (id) => { await db().remove('plans/' + id); };
 
   /* Τικ επίσκεψης: γράφει/σβήνει τη σημερινή ημερομηνία στο visits (μένει κι αν σβηστεί το πρόγραμμα). */
   E.setVisit = async (id, on) => {
     const v = S.get('visits', id) || { dates: [] }, d = u.today(); let ds = (v.dates || []).slice();
     if (on) { if (!ds.includes(d)) ds.push(d); } else ds = ds.filter((x) => x !== d);
     ds.sort(); const nv = { dates: ds.slice(-60), name: (M.byId(id) || {}).name || '' };
-    if (ds.length) { await db().set('visits/' + id, nv); S.put('visits', id, nv); } else { await db().remove('visits/' + id); S.drop('visits', id); }
+    if (ds.length) { await db().set('visits/' + id, nv); } else { await db().remove('visits/' + id); }
   };
-  E.clearSos = async (id) => { if (S.get('sos', id)) { await db().remove('sos/' + id); S.drop('sos', id); } };
-  E.setExit = async (id, r) => { const c = M.byId(id), doc = { r, d: u.today(), name: c ? c.name : '' }; await db().set('xout/' + id, doc); S.put('xout', id, doc); };
-  E.clearExit = async (id) => { await db().remove('xout/' + id); S.drop('xout', id); };
-  E.bumpSkip = async (id) => { const z = S.get('zskip', id) || { n: 0 }, doc = { n: (z.n || 0) + 1, d: u.today() }; await db().set('zskip/' + id, doc); S.put('zskip', id, doc); };
+  E.clearSos = async (id) => { if (S.get('sos', id)) { await db().remove('sos/' + id); } };
+  E.setExit = async (id, r) => { const c = M.byId(id), doc = { r, d: u.today(), name: c ? c.name : '' }; await db().set('xout/' + id, doc); };
+  E.clearExit = async (id) => { await db().remove('xout/' + id); };
+  E.bumpSkip = async (id) => { const z = S.get('zskip', id) || { n: 0 }, doc = { n: (z.n || 0) + 1, d: u.today() }; await db().set('zskip/' + id, doc); };
   /* Προσωρινός πελάτης (νέο κομμωτήριο). */
   /* Πόλη όπως γράφεται στο πελατολόγιο (ίδια με την παλιά: χωρίς τόνους, κεφαλαία, ή η υπάρχουσα γραφή). */
   const flat = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
   E.canonCity = (s) => { const t = flat(s), hit = M.clients().map((c) => c.city).find((c) => flat(c) === t); return hit || t; };
-  E.newProspect = async (x) => { const id = 'p' + Date.now(), doc = { name: x.name, city: x.city, addr: x.addr || '', phone: x.phone || '', created: u.today() }; await db().set('prospects/' + id, doc); S.put('prospects', id, doc); return id; };
+  E.newProspect = async (x) => { const id = 'p' + Date.now(), doc = { name: x.name, city: x.city, addr: x.addr || '', phone: x.phone || '', created: u.today() }; await db().set('prospects/' + id, doc); return id; };
   /* Επισκέψεις εκτός προγράμματος: το πρόγραμμα της ημέρας 'free-ΗΜΕΡΟΜΗΝΙΑ' (ένα ανά μέρα). */
   E.freeId = () => 'free-' + u.today();
   E.openStop = (id) => { for (const [pid, p] of Object.entries(S.all('plans'))) { if (p.closed || p.mode === 'free') continue; const k = (p.stops || []).findIndex((s) => s.id === id); if (k >= 0) return [pid, p, k]; } return null; };

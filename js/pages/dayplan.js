@@ -42,7 +42,7 @@
           const head = `<label class="dpr${whole || some ? ' on' : ''}">${box(x, whole, !whole && some)}<span class="dpnm">${esc(x)}</span><span class="dpn1">${m[x]}</span>${P.length ? `<button type="button" class="dpx${op ? ' op' : ''}" data-px="${esc(x)}" aria-expanded="${!!op}" aria-label="Περιοχές ${esc(x)}">${IC.chev}</button>` : '<span class="dpx0"></span>'}</label>`;
           return head + (op ? (hitP && hitP.length ? hitP : P).map(([p, n]) => { const on = whole || st.sel.has(x + '|' + p); return `<label class="dpr dpp${on ? ' on' : ''}">${box(x + '|' + p, on)}<span class="dpnm">${esc(p)}</span><span class="dpn1">${n}</span><span class="dpx0"></span></label>`; }).join('') : '');
         }).join('');
-        const n = selCount(m); $('#ptot').textContent = n ? 'Επιλογή: ' + n + ' πελάτες' : 'Σύνολο: ' + Object.values(m).reduce((a, b) => a + b, 0);
+        const n = selCount(m); $('#ptot').textContent = n ? 'Επιλογή: ' + u.custs(n) : 'Σύνολο: ' + Object.values(m).reduce((a, b) => a + b, 0);
         $('#pl').querySelectorAll('[data-mixed]').forEach((i) => { i.indeterminate = true; });
       };
       plist();
@@ -96,11 +96,11 @@
           const zeros = E.zeroQueue(sel, excl).slice(0, Math.max(0, Math.min(10, st.n))), zset = new Set(zeros.map((x) => x.i)), all = act.concat(zeros);
           if (!all.length) return say('Δεν υπάρχουν ενεργοί ή νέοι πελάτες στις περιοχές αυτές.');
           const T0 = Date.now(), N = all.length;
-          $('#pst').innerHTML = `<div class="pbw"><div class="pbt"><span id="pbm">Διαβάζω ${N} πελάτες…</span><span id="pbe">0″</span></div><div class="pbar ind" id="pbb"><i></i></div>${PL.adapter.ai.available() ? '<div class="pbs">Σε μεγάλες περιοχές μπορεί να πάρει έως δύο λεπτά. Μην κλείσεις τη σελίδα.</div>' : ''}</div>`;
+          $('#pst').innerHTML = `<div class="pbw"><div class="pbt"><span id="pbm">Διαβάζω ${u.custs(N)}…</span><span id="pbe">0″</span></div><div class="pbar ind" id="pbb"><i></i></div>${PL.adapter.ai.available() ? '<div class="pbs">Σε μεγάλες περιοχές μπορεί να πάρει έως δύο λεπτά. Μην κλείσεις τη σελίδα.</div>' : ''}</div>`;
           clock = PL.tick.add(() => { const e = document.getElementById('pbe'); if (e) { const s = Math.round((Date.now() - T0) / 1000); e.textContent = s < 60 ? s + '″' : Math.floor(s / 60) + '′ ' + u.pad(s % 60) + '″'; } }, 1);
           const g = await E.generate(keys.map(E.keyName), all, { mode, zset, touch: c.touch, recentTouch: c.recentTouch }, (k, n) => {
             const b = document.getElementById('pbb'), m = document.getElementById('pbm'); if (!b || !m) return;
-            if (k > 0) { b.classList.remove('ind'); const pc = Math.min(97, Math.round(k / n * 100)); b.firstChild.style.width = pc + '%'; m.textContent = 'Γράφω σημειώσεις: ' + k + ' από ' + n + ' πελάτες (' + pc + '%)'; } else m.textContent = 'Αναλύω τζίρους και σημειώσεις…';
+            if (k > 0) { b.classList.remove('ind'); const pc = Math.min(97, Math.round(k / n * 100)); b.firstChild.style.width = pc + '%'; m.textContent = 'Γράφω σημειώσεις: ' + k + ' από ' + u.custs(n) + ' (' + pc + '%)'; } else m.textContent = 'Αναλύω τζίρους και σημειώσεις…';
           });
           { const b = document.getElementById('pbb'), m = document.getElementById('pbm'); if (b) { b.classList.remove('ind'); b.firstChild.style.width = '100%'; } if (m) m.textContent = 'Βάζω σε σειρά διαδρομής…'; }
           const plan = Object.assign({ id: null, cities: cs, created: t, stops: g.stops, note: g.note || '', saved: false, mode, sort: 'area' }, parts.length ? { parts } : {});

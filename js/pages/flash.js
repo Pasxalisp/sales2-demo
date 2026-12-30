@@ -7,8 +7,6 @@
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, esc = u.esc, eur = u.eur, money = u.money;
   const MN = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μάι', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
-  const MNL = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
-  const MNG = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
   const st = { p: '', all: false, sort: 'pct' };
   const { yearRows, total, ach, curM, row: R } = PL.flash;   /* υπολογισμοί: model.js */
   const SV = (q) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${q}</svg>`;
@@ -45,7 +43,7 @@
         const ms = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], cur = curM(F), rowsOf = (m) => (F.m[m] || []).map(R), of = (L) => L.find((x) => x.code === F.me);
         if (!st.p) st.p = String(cur);
         $('#fld').textContent = 'Από το orders (αναφορά 07), στοιχεία ' + u.fd(F.d) + '.';
-        const Y = st.p === 'Y', fut = !Y && +st.p > cur, L = Y ? yearRows(F) : rowsOf(st.p), T = total(L), mine = ms.some((m) => of(rowsOf(m))), per = Y ? 'Όλο το ' + F.y : MNL[+st.p - 1] + ' ' + F.y;
+        const Y = st.p === 'Y', fut = !Y && +st.p > cur, L = Y ? yearRows(F) : rowsOf(st.p), T = total(L), mine = ms.some((m) => of(rowsOf(m))), per = Y ? 'Όλο το ' + F.y : u.MONTHS[+st.p - 1] + ' ' + F.y;
         /* x: ο ίδιος ο πωλητής· αλλιώς (διεύθυνση, λογιστήριο) το σύνολο όλων, αν βλέπει όλον τον πίνακα */
         const me = mine ? of(L) : null, x = me || (!mine && ALL && L.length ? T : null);
         const ranked = L.filter((z) => z.target > 0).sort((a, b) => ach(b) - ach(a)), rank = me && !fut ? ranked.indexOf(me) + 1 : 0;
@@ -60,10 +58,10 @@
           h += `<div class="flhero"><span>${eur(x.sales)}</span><span class="mu"> / στόχος ${eur(x.target)}</span></div>
 <div class="flbar"><i style="width:${w(x.sales)}%"></i><b style="left:${w(x.sales)}%;width:${Math.max(0, Math.min(100 - w(x.sales), w(x.pend)))}%"></b></div>
 <div class="flrow"><b class="${a >= 100 ? 'up' : 'dn'}">${a.toFixed(1).replace('.', ',')}% του στόχου</b>${x.pend > 0 ? '<span class="mu flpl"><i></i>προς εκτέλεση</span>' : ''}</div>
-${st.p === String(cur) && gap > 0 ? `<div class="flwarn${gap > x.pend ? '' : ' ok'}"><span>${gap > x.pend ? IC.alert : IC.goal}</span><span>${gap > x.pend ? `Για τον στόχο του ${MNG[cur - 1]} χρειάζονται ακόμα <b>${money(gap - x.pend)}</b>${x.pend > 0 ? ` (μετά τις παραγγελίες προς εκτέλεση των ${money(x.pend)})` : ''}.` : `Με τις παραγγελίες προς εκτέλεση (${money(x.pend)}) πιάνεται ο στόχος του ${MNG[cur - 1]}.`}</span></div>` : ''}`;
+${st.p === String(cur) && gap > 0 ? `<div class="flwarn${gap > x.pend ? '' : ' ok'}"><span>${gap > x.pend ? IC.alert : IC.goal}</span><span>${gap > x.pend ? `Για τον στόχο του ${u.MONTHS_OF[cur - 1]} χρειάζονται ακόμα <b>${money(gap - x.pend)}</b>${x.pend > 0 ? ` (μετά τις παραγγελίες προς εκτέλεση των ${money(x.pend)})` : ''}.` : `Με τις παραγγελίες προς εκτέλεση (${money(x.pend)}) πιάνεται ο στόχος του ${u.MONTHS_OF[cur - 1]}.`}</span></div>` : ''}`;
         } else h += `<p class="mu">Δεν υπάρχουν ακόμα στοιχεία για αυτόν τον μήνα. Έρχονται με την επόμενη ενημέρωση από το orders.</p>`;
         /* μήνας προς μήνα: πωλήσεις (μπάρα) και στόχος (γραμμή)· πάτημα = αυτός ο μήνας */
-        h += `<div class="flmon">${MS.map((z) => `<button class="flm${st.p === String(z.m) ? ' on' : ''}${z.m > cur ? ' fut' : ''}" data-flp="${z.m}" aria-pressed="${st.p === String(z.m)}" aria-label="${MNL[z.m - 1]}"><span class="flc"><i class="${z.t > 0 && z.s >= z.t ? 'ok' : ''}" style="height:${z.s / mx * 100}%"></i><b style="bottom:${z.t / mx * 100}%"></b></span><span class="fll">${MN[z.m - 1]}</span></button>`).join('')}</div>
+        h += `<div class="flmon">${MS.map((z) => `<button class="flm${st.p === String(z.m) ? ' on' : ''}${z.m > cur ? ' fut' : ''}" data-flp="${z.m}" aria-pressed="${st.p === String(z.m)}" aria-label="${u.MONTHS[z.m - 1]}"><span class="flc"><i class="${z.t > 0 && z.s >= z.t ? 'ok' : ''}" style="height:${z.s / mx * 100}%"></i><b style="bottom:${z.t / mx * 100}%"></b></span><span class="fll">${MN[z.m - 1]}</span></button>`).join('')}</div>
 <div class="flmf"><span class="mu">Στόχος σε <b>${past.filter((z) => z.s >= z.t).length}</b> από ${past.length} μήνες</span><button class="chip${Y ? ' on' : ''}" data-flp="${Y ? cur : 'Y'}" aria-pressed="${Y}">Όλο το ${F.y}</button></div></div>`;
         if (x) { const gap = x.target - x.sales;
           h += `<div class="fl2"><div class="gcard"><div class="flgrid">

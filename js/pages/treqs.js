@@ -79,7 +79,7 @@
         techs.sort((a, b) => a.name.localeCompare(b.name, 'el'));
         const cnt = (tid, st) => A.filter(([, r]) => r.tid === tid && st.includes(r.st)).length;
         const head = !lead ? '' : `<div class="trtechs">${techs.map((t) => `<button class="trtk${sel.t === t.id ? ' on' : ''}" data-tk="${esc(t.id)}"><b>${esc(t.name)}</b>` +
-          `<span>${cnt(t.id, ['new', 'acc', 'appt', 'post'])} ανοιχτά · ${cnt(t.id, ['appt'])} ραντεβού${cnt(t.id, ['new']) ? ' · <em>' + cnt(t.id, ['new']) + ' νέα</em>' : ''}</span></button>`).join('')}</div>` +
+          `<span>${u.many(cnt(t.id, ['new', 'acc', 'appt', 'post']), 'ανοιχτό', 'ανοιχτά')} · ${cnt(t.id, ['appt'])} ραντεβού${cnt(t.id, ['new']) ? ' · <em>' + u.many(cnt(t.id, ['new']), 'νέο', 'νέα') + '</em>' : ''}</span></button>`).join('')}</div>` +
           (sel.t ? '<p><button class="shlink" data-tk="">‹ Όλοι οι τεχνικοί</button></p>' : '');
         /* ό,τι ακύρωσε ο πωλητής την τελευταία εβδομάδα: να μην πάει τζάμπα ο τεχνικός */
         const w = u.addDays(u.today(), -7), cx = L.filter(([, r]) => r.st === 'cancel' && (r.upd || '') >= w).map(([, r]) => (r.c || {}).name || '');
@@ -114,7 +114,6 @@
   /* «Ολοκληρωμένα»: διαστήματα [κείμενο, από, έως (χωρίς αυτή τη μέρα)] */
   const SPAN = { y12: ['12 μήνες', () => [u.addDays(u.today(), -365), '']], now: ['Φέτος', () => [u.today().slice(0, 4) + '-01-01', '']],
     last: ['Πέρσι', () => { const y = +u.today().slice(0, 4); return [(y - 1) + '-01-01', y + '-01-01']; }], all: ['Όλα', () => ['', '']] };
-  const MN = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
   const PAGE = 40, got = {};   /* got[διάστημα] = {αίτημα: στοιχεία} όπως ήρθαν από τον server, για όσο είναι ανοιχτή η εφαρμογή */
   const at = (r) => (r.rep && r.rep.at) || r.upd || r.sent || '';
 
@@ -143,7 +142,7 @@
       const cnt = {}; L.forEach(([, r]) => { const m = at(r).slice(0, 7); cnt[m] = (cnt[m] || 0) + 1; });
       let mo = '';
       $('#tdl').innerHTML = (off ? '<p class="mu">Χωρίς σύνδεση φαίνονται μόνο τα πρόσφατα.</p>' : got[f.span] ? '' : '<p class="mu">Φορτώνω…</p>') + L.slice(0, show).map(([id, r]) => {
-        const c = r.c || {}, m = at(r).slice(0, 7), h = m === mo ? '' : `<h3>${MN[+m.slice(5) - 1] || ''} ${m.slice(0, 4)} <span class="mu">${cnt[m]} ${cnt[m] === 1 ? 'αίτημα' : 'αιτήματα'}</span></h3>`; mo = m;
+        const c = r.c || {}, m = at(r).slice(0, 7), h = m === mo ? '' : `<h3>${u.MONTHS[+m.slice(5) - 1] || ''} ${m.slice(0, 4)} <span class="mu">${cnt[m]} ${cnt[m] === 1 ? 'αίτημα' : 'αιτήματα'}</span></h3>`; mo = m;
         const d = (x) => esc(u.fd(String(x || '').slice(0, 10)).slice(0, 5)), cx = r.st === 'cancel';
         return h + `<div class="card trdn" data-tr="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><span class="trp ${cx ? 'cx' : 'ok'}">${cx ? '✕' : '✓'} ${d(at(r))}</span></div>` +
           `<div class="mu">${esc(c.city)} · ${side ? 'από ' + esc(first(r.sname)) + (T().isLead() ? ' → ' + esc(first(r.tname)) : '') : esc(first(r.tname))} · στάλθηκε&nbsp;${d(r.sent)}</div>` +

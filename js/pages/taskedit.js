@@ -4,7 +4,6 @@
    params: { day } για νέα (προεπιλογή σήμερα), { id } για αλλαγή υπάρχουσας. */
 (function () {
   const PL = window.PL, u = PL.u, S = PL.store, D = PL.dlg, M = PL.model, esc = u.esc;
-  const plus = (n) => new Date(Date.parse(u.today()) + n * 864e5).toISOString().slice(0, 10);
   const QUICK = [[0, 'Σήμερα'], [1, 'Αύριο'], [7, 'Σε μία εβδομάδα']];
 
   PL.register('taskedit', {
@@ -35,7 +34,7 @@
       el.addEventListener('input', () => err(''));
       el.addEventListener('click', (ev) => {
         if (ev.target.closest('#tecx')) { cid = ''; paintClient(); return; }
-        const q = ev.target.closest('[data-teq]'); if (q) $('#ted').value = plus(+q.dataset.teq);
+        const q = ev.target.closest('[data-teq]'); if (q) $('#ted').value = u.addDays(u.today(), +q.dataset.teq);
       });
       $('#tef').addEventListener('submit', async (ev) => {
         ev.preventDefault();

@@ -2,7 +2,6 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, MP = PL.monthplan, D = PL.dlg, esc = u.esc, db = () => PL.adapter.db;
   const WD = ['Κυρ', 'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ'];
-  const MN = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
   const st = { y: new Date().getFullYear(), m: new Date().getMonth(), edit: '' };
   const mkey = () => st.y + '-' + String(st.m + 1).padStart(2, '0');
   const cityMap = () => { const cm = {}; M.live().forEach((c) => (cm[c.city] = 1)); return cm; };
@@ -20,7 +19,7 @@
       const $ = (s) => el.querySelector(s);
       ['clients', 'prospects', 'notes', 'plans', 'visits', 'sos', 'settings', 'month', 'brands'].forEach((c) => S.use(c));
       const MON = () => JSON.parse(JSON.stringify(S.get('month', mkey()) || { days: {} }));
-      const saveMon = async (doc) => { S.put('month', mkey(), doc); try { await db().set('month/' + mkey(), doc); } catch (e) { D.toast('Δεν αποθηκεύτηκε'); } };
+      const saveMon = async (doc) => { try { await db().set('month/' + mkey(), doc); } catch (e) { D.toast('Δεν αποθηκεύτηκε'); } };
 
       const editor = (SET, k, x) => {
         const sel = new Set(x.cities || []), cm = cityMap();
@@ -43,9 +42,9 @@
       const paint = () => {
         if (!S.loaded('settings') || !S.loaded('clients')) { $('#mobody').innerHTML = '<p class="mu">Φορτώνω…</p>'; return; }
         const SET = MP.settings(), mon = MON(), days = MP.workdays(st.y, st.m), W = MP.weeksOf(days), td = MP.iso(new Date()), has = Object.keys(mon.days || {}).length;
-        $('#motl').textContent = MN[st.m] + ' ' + st.y;
+        $('#motl').textContent = u.MONTHS[st.m] + ' ' + st.y;
         const [s, a] = MP.coverage(st.y, st.m);
-        $('#mocov').innerHTML = `<b>Κάλυψη ${MN[st.m].toLowerCase()}:</b> είδες ${s} από τους ${a} ενεργούς πελάτες (${a ? Math.round(s / a * 100) : 0}%)<div class="prog" style="height:8px;background:var(--bd);border-radius:4px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${a ? s / a * 100 : 0}%;background:var(--ac)"></div></div>`;
+        $('#mocov').innerHTML = `<b>Κάλυψη ${u.MONTHS_OF[st.m]}:</b> είδες ${s} από τους ${a} ενεργούς πελάτες (${a ? Math.round(s / a * 100) : 0}%)<div class="prog" style="height:8px;background:var(--bd);border-radius:4px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${a ? s / a * 100 : 0}%;background:var(--ac)"></div></div>`;
         let h = has ? '' : '<p class="mu" style="margin-top:12px">Δεν έχει στηθεί ακόμα πρόγραμμα γι\' αυτόν τον μήνα. Πάτα «✨ Πρότεινέ μου μήνα» ή «✎» σε μια μέρα για να τη συμπληρώσεις μόνος σου.</p>';
         W.forEach((wk, wi) => {
           const trips = [...new Set(wk.map((k) => (mon.days[k] || {}).trip).filter(Boolean))].map((id) => (SET.trips.find((t) => t.id === id) || {}).name).filter(Boolean);
@@ -55,7 +54,7 @@
             const di = days.indexOf(k), d = new Date(k + 'T12:00:00'), x = mon.days[k] || {}, t = SET.trips.find((q) => q.id === x.trip), cs = x.cities || [];
             const n = cs.reduce((sum, c) => sum + MP.targets(c).length, 0), kmv = cs.length ? MP.dayKm(SET, mon.days, days, di) : 0;
             h += `<div class="day${k < td ? ' past' : ''}${k === td ? ' today' : ''}"><div class="dd">${WD[d.getDay()]}<small>${d.getDate()}/${st.m + 1}</small></div><div>${cs.length
-              ? `<div class="cty"><span class="tdot" style="background:${t ? t.color : 'var(--mu)'}"></span>${esc(cs.join(', '))}</div><div class="dm">${t ? esc(t.name) + ' · ' : ''}${n} πελάτες${t && t.island ? ' · ✈️/⛴ ταξίδι' : kmv ? ' · ~' + Math.round(kmv) + ' χλμ (' + MP.fmtT(kmv) + ' οδήγηση)' : ''}${x.ovNext ? ' · 🛏 διανυκτέρευση' : ''}</div>`
+              ? `<div class="cty"><span class="tdot" style="background:${t ? t.color : 'var(--mu)'}"></span>${esc(cs.join(', '))}</div><div class="dm">${t ? esc(t.name) + ' · ' : ''}${u.custs(n)}${t && t.island ? ' · ✈️/⛴ ταξίδι' : kmv ? ' · ~' + Math.round(kmv) + ' χλμ (' + MP.fmtT(kmv) + ' οδήγηση)' : ''}${x.ovNext ? ' · 🛏 διανυκτέρευση' : ''}</div>`
               : `<div class="mu">${x.off ? '🚫 Χωρίς επισκέψεις' + (x.note ? ' · ' + esc(x.note) : '') : '— κενή μέρα —'}</div>`}${st.edit === k ? editor(SET, k, x) : `<div class="dbt">${cs.length ? `<button class="pri" data-mogo="${k}">▶ Πρόγραμμα ημέρας</button>` : ''}<button data-moed="${k}">✎ Αλλαγή</button></div>`}</div></div>`;
           });
         });
@@ -83,7 +82,6 @@
           el.querySelectorAll('[data-mofq]').forEach((s) => { const q = SET.trips.find((x) => x.id === s.dataset.mofq); if (q) q.freq = +s.value; });
           el.querySelectorAll('[data-mocity]').forEach((s) => { const c = s.dataset.mocity, to = s.value; SET.trips.forEach((q) => { q.cities = q.cities.filter((x) => x !== c); }); const q = SET.trips.find((x) => x.id === to); if (q) q.cities.push(c); });
         } else return;
-        S.put('settings', 'trips', SET);
         try { await db().set('settings/trips', SET); } catch (e) { D.toast('Δεν αποθηκεύτηκε'); }
         paint();
       });

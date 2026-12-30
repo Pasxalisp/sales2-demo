@@ -22,7 +22,7 @@
   PL.nvo = {
     count: () => open().length,
     list() {
-      PL.menu.open('Ανοιχτά προγράμματα', open().map(info).map((x) => ({ e: ring(x), label: `${esc(x.name)} <em>${x.d}/${x.n}</em>${x.id === here() ? ' ✓' : ''}`, d: x.next ? 'Επόμενος: ' + esc(x.next) : '', fn: () => go(x.id) }))
+      PL.menu.open('Ανοιχτά προγράμματα', open().map(info).map((x) => ({ e: ring(x), html: `${esc(x.name)} <em>${x.d}/${x.n}</em>${x.id === here() ? ' ✓' : ''}`, d: x.next ? 'Επόμενος: ' + x.next : '', fn: () => go(x.id) }))
         .concat({ e: '＋', label: 'Νέο πρόγραμμα ημέρας', fn: () => PL.nav.push('dayplan') }));
     },
   };

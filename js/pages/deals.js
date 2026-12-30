@@ -18,7 +18,7 @@
     return `<div class="dlbtns"><button data-dlm="${esc(id)}">💬 ${label}</button><button class="dlsb${d ? ' on' : ''}" data-dlsent="${esc(id)}">✓ Ενημερώθηκε<span>${d ? dmy(d) : 'όχι ακόμα'}</span></button></div>` +
       `<div class="dlig"><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : '🚫 Αγνόηση'}</button></div>`; };
   async function save(id, patch, msg) {
-    const doc = Object.assign({}, mine(id), patch); if (!doc.ign) delete doc.ign; S.put('dealmsg', id, doc);
+    const doc = Object.assign({}, mine(id), patch); if (!doc.ign) delete doc.ign;
     try { await PL.adapter.db.set('dealmsg/' + id, doc); PL.dlg.toast(msg); } catch (e) { PL.dlg.toast('Δεν αποθηκεύτηκε'); }
   }
   const markSent = (id) => save(id, { d: u.today() }, '✓ Ενημερώθηκε σήμερα (' + dmy(u.today()) + ')');
@@ -55,7 +55,7 @@
       `<div class="row"><b style="color:var(--sem)">🤝 Συμφωνία ${eur(x.goal)}${ig ? ' <span class="mu" style="font-weight:400">· σε αγνόηση</span>' : ''}</b><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div>${bar(x)}` +
       `<div class="dlr"><span>${sub}</span><span class="dlkc" aria-hidden="true">▾</span></div></div>` +
       `<button class="dlkmsg" data-dlm="${esc(id)}" aria-label="Μήνυμα στον πελάτη">${PL.icon.msg}</button></div>` +
-      `<div class="dlkd">${row('Φέτος / πέρσι', eur(x.ty) + ' / ' + eur(x.ly))}${i.done ? '' : row('Χρειάζεται', '~' + eur(i.perM) + '/μήνα')}${P ? row('💡 Πρόταση', P.N + ' × ~' + eur(P.per)) + row('Συνήθως παίρνει', '~' + eur(P.avg) + '/μήνα') : ''}` +
+      `<div class="dlkd">${row('Φέτος / πέρσι', eur(x.ty) + ' / ' + eur(x.ly))}${i.done || i.last ? '' : row('Χρειάζεται', '~' + eur(i.perM) + '/μήνα')}${P ? row('💡 Πρόταση', P.N + ' × ~' + eur(P.per)) + row('Συνήθως παίρνει', '~' + eur(P.avg) + '/μήνα') : ''}` +
       `<div class="dlr dlka"><span>Ενημερώθηκε: <b style="color:var(--tx)">${d ? dmy(d) : 'όχι ακόμα'}</b></span><span class="dlkb"><button class="dlsb${d ? ' on' : ''}" data-dlsent="${esc(id)}">✓ Ενημερώθηκε</button><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : 'Αγνόηση'}</button></span></div></div></div>`; };
 
   /* Κείμενο μηνύματος (ένα): χαιρετισμός ανάλογα με την ώρα, συμφωνία / μέχρι σήμερα / απομένουν, πρόταση. Χωρίς υπογραφή. */
@@ -114,14 +114,14 @@
         if (!S.loaded('deals')) return;
         const L = list(), tg = L.reduce((a, [, x]) => a + (x.goal || 0), 0), tt = L.reduce((a, [, x]) => a + (x.ty || 0), 0);
         const nd = L.filter(([, x]) => M.deal(x).done).length, nb = L.filter(([, x]) => !M.deal(x).done && M.deal(x).ahead < 0).length;
-        el.querySelector('#dlsum').innerHTML = `<div class="dlbox" style="margin-top:0"><div class="row"><b>${L.length} συμφωνίες · ${eur(tg)}</b><b>${tg ? Math.round(tt / tg * 100) : 0}%</b></div>${bar({ goal: tg, ty: tt })}<div class="dlr"><span>Φέτος ${eur(tt)}</span><span>Μένουν ${eur(Math.max(0, tg - tt))}</span></div><div class="dlr"><span class="up">✓ ${nd} την έπιασαν</span><span class="dn">▼ ${nb} πίσω από τον ρυθμό</span></div></div>`;
+        el.querySelector('#dlsum').innerHTML = `<div class="dlbox" style="margin-top:0"><div class="row"><b>${u.many(L.length, 'συμφωνία', 'συμφωνίες')} · ${eur(tg)}</b><b>${tg ? Math.round(tt / tg * 100) : 0}%</b></div>${bar({ goal: tg, ty: tt })}<div class="dlr"><span>Φέτος ${eur(tt)}</span><span>Μένουν ${eur(Math.max(0, tg - tt))}</span></div><div class="dlr"><span class="up">✓ ${nd} την έπιασαν</span><span class="dn">▼ ${nb} πίσω από τον ρυθμό</span></div></div>`;
         el.querySelector('#dlsort').innerHTML = Object.entries(SORTS).map(([k, [l]]) => `<button class="chip${k === sortK ? ' on' : ''}" data-dls="${k}">${l}</button>`).join('');
         /* οι συμφωνίες σε αγνόηση πάνε τέρμα κάτω, αχνά (μετράνε κανονικά στα σύνολα) */
         const on = L.filter(([id]) => !ignored(id)).sort(SORTS[sortK][1]), off = L.filter(([id]) => ignored(id)).sort(SORTS[sortK][1]);
         const card = ([id, x]) => { const c = M.byId(id), i = M.deal(x), P = plan(id);
-          return `<div class="card dlc${ignored(id) ? ' dlx' : ''}" data-dlo="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div><div class="mu">${esc(c.city)} · συμφωνία ${eur(x.goal)}</div>${bar(x)}<div class="dlr"><span>Φέτος ${eur(x.ty)}</span><span>${i.done ? '<b style="color:var(--ok)">✓ Την έπιασε</b>' : 'Μένουν <b style="color:var(--tx)">' + eur(i.left) + '</b> · ~' + eur(i.perM) + '/μήνα'}</span></div>${P ? `<div class="dlr" style="color:var(--tx)"><span>💡 ${P.N} × ~${eur(P.per)}</span><span class="mu">συνήθως ~${eur(P.avg)}/μήνα</span></div>` : ''}${btns(id, 'Μήνυμα')}</div>`; };
+          return `<div class="card dlc${ignored(id) ? ' dlx' : ''}" data-dlo="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div><div class="mu">${esc(c.city)} · συμφωνία ${eur(x.goal)}</div>${bar(x)}<div class="dlr"><span>Φέτος ${eur(x.ty)}</span><span>${i.done ? '<b style="color:var(--ok)">✓ Την έπιασε</b>' : 'Μένουν <b style="color:var(--tx)">' + eur(i.left) + '</b>' + (i.last ? '' : ' · ~' + eur(i.perM) + '/μήνα')}</span></div>${P ? `<div class="dlr" style="color:var(--tx)"><span>💡 ${P.N} × ~${eur(P.per)}</span><span class="mu">συνήθως ~${eur(P.avg)}/μήνα</span></div>` : ''}${btns(id, 'Μήνυμα')}</div>`; };
         el.querySelector('#dll').innerHTML = (on.map(card).join('') + (off.length ? `<h3 class="mu" id="dlxh" style="margin-top:22px">🚫 Σε αγνόηση (${off.length})</h3>` + off.map(card).join('') : '')) || '<p class="mu">Δεν υπάρχουν συμφωνίες.</p>';
-        el.querySelector('#dlsrc').textContent = 'Πηγή: orders, «GOLDWELL – Πελάτες με συμφωνίες» (' + ((DL()._d) || '—') + '). Η κάθετη γραμμή δείχνει πού θα έπρεπε να είναι σήμερα με σταθερό ρυθμό.';
+        el.querySelector('#dlsrc').textContent = 'Πηγή: orders, «GOLDWELL – Πελάτες με συμφωνίες» (' + (u.fd(DL()._d) || '—') + '). Η κάθετη γραμμή δείχνει πού θα έπρεπε να είναι σήμερα με σταθερό ρυθμό.';
       };
       paint();
       const offs = ['deals', 'cats', 'clients', 'dealmsg'].map((c) => S.on(c, paint));

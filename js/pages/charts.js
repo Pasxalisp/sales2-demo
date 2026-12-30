@@ -109,7 +109,7 @@
       const offs = ['cats', 'brands', 'clients', 'extra', 'settings'].map((c) => S.on(c, repaint));
       $('#gfl').addEventListener('change', (e) => { if (e.target.id === 'gk') { st.k = e.target.value; st.chosen = true; } else st.city = e.target.value; fill(); paint(); });
       $('#wbopen').onclick = () => PL.nav.push('whobought');
-      const tip = (ev, d) => { const t = $('#gtip'); t.innerHTML = `<b>${esc(d.n)}</b>${d.city ? '<br>' + esc(d.city) : ''}<br>Πέρσι ίδια περ.: ${eur(d.a)}<br>Φέτος: ${eur(d.b)}${d.cnt != null ? '<br>' + d.cnt + ' πελάτες με αγορές' : ''}`; t.style.display = 'block'; t.style.left = Math.min(ev.clientX + 12, innerWidth - 270) + 'px'; t.style.top = Math.max(ev.clientY - 70, 10) + 'px'; clearTimeout(tip.h); tip.h = setTimeout(() => { t.style.display = 'none'; }, 3500); };
+      const tip = (ev, d) => { const t = $('#gtip'); t.innerHTML = `<b>${esc(d.n)}</b>${d.city ? '<br>' + esc(d.city) : ''}<br>Πέρσι ίδια περ.: ${eur(d.a)}<br>Φέτος: ${eur(d.b)}${d.cnt != null ? '<br>' + u.custs(d.cnt) + ' με αγορές' : ''}`; t.style.display = 'block'; t.style.left = Math.min(ev.clientX + 12, innerWidth - 270) + 'px'; t.style.top = Math.max(ev.clientY - 70, 10) + 'px'; clearTimeout(tip.h); tip.h = setTimeout(() => { t.style.display = 'none'; }, 3500); };
       $('#gbody').addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'mouse') return; const t = ev.target.closest('[data-tip]'); if (!t) return; try { tip(ev, JSON.parse(t.dataset.tip)); } catch (e) { /* τίποτα */ } });
       $('#gbody').addEventListener('click', async (ev) => {
         const t = ev.target;
@@ -128,13 +128,13 @@
             if (!(v > 0)) { $('#gxst').textContent = 'Γράψε το ποσό, π.χ. 45 ή 45,50'; return; }
             const cv = $('#gxc').value.trim(), m = cv.match(/(c\d+)\s*$/), cid = m && M.byId(m[1]) ? m[1] : '', cname = cid ? M.byId(cid).name : cv, id = 'x' + Date.now();
             const rec = { amount: Math.round(v * 100) / 100, date: $('#gxdt').value || u.today(), cid, cname, note: $('#gxn').value.trim(), t: new Date().toISOString() };
-            S.put('extra', id, rec); st.xOpen = false; paint(); try { await db().set('extra/' + id, rec); } catch (e) { /* τίποτα */ }
+            const job = db().set('extra/' + id, rec); st.xOpen = false; paint(); try { await job; } catch (e) { D.toast('Δεν αποθηκεύτηκε η λιανική πώληση των ' + eur(rec.amount) + '. Δοκίμασε ξανά.'); }
           } else if (t.id === 'gset') { st.gEdit = true; paint(); const i = $('#ginp'); if (i) { i.focus(); i.select(); } }
           else if (t.id === 'gcancel') { st.gEdit = false; paint(); }
           else if (t.id === 'gsave') {
             const v = parseFloat(String($('#ginp').value).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')); if (!(v > 0)) { $('#gst').textContent = 'Γράψε ένα ποσό, π.χ. 210000'; return; }
             const y = M.turnYear(), G = Object.assign({}, S.get('settings', 'goal') || {}, { ['y' + y]: Math.round(v * 100) / 100, ['d' + y]: new Date().toISOString() });
-            S.put('settings', 'goal', G); st.gEdit = false; paint(); try { await db().set('settings/goal', G); } catch (e) { /* τίποτα */ }
+            const job = db().set('settings/goal', G); st.gEdit = false; paint(); try { await job; } catch (e) { D.toast('Δεν αποθηκεύτηκε ο στόχος. Δοκίμασε ξανά.'); }
           } else if (t.closest('[data-id]')) PL.nav.push('client', { id: t.closest('[data-id]').dataset.id });
           else if (t.closest('[data-gk]')) { st.k = t.closest('[data-gk]').dataset.gk; st.chosen = true; fill(); paint(); window.scrollTo(0, 0); }
           else if (t.closest('[data-gc]')) { st.city = t.closest('[data-gc]').dataset.gc; fill(); paint(); window.scrollTo(0, 0); }

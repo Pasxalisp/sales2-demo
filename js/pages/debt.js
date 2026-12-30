@@ -5,13 +5,11 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, H = PL.sheet, esc = u.esc, money = u.money;
   const COLS = ['clients', 'prospects', 'balances', 'balnotes', 'notes', 'deals', 'campaigns'];
-  const fdd = (d) => (d ? String(d).split('-').reverse().join('/') : '');
-  const ymd = (d) => d.getFullYear() + '-' + u.pad(d.getMonth() + 1) + '-' + u.pad(d.getDate());
   /* γρήγορες ημερομηνίες: σήμερα, αύριο, την (επόμενη) Παρασκευή, τέλος του μήνα */
   const QUICK = [['0', 'Σήμερα'], ['1', 'Αύριο'], ['fri', 'Παρασκευή'], ['eom', 'Τέλος μήνα']];
   const quick = (k) => { const d = new Date(Date.parse(u.today()) + 12 * 36e5);
     if (k === 'fri') { d.setDate(d.getDate() + (((5 - d.getDay() + 7) % 7) || 7)); } else if (k === 'eom') { d.setMonth(d.getMonth() + 1, 0); } else d.setDate(d.getDate() + +k);
-    return ymd(d); };
+    return u.iso(d); };
   const bv = M.bal.v;   // υπόλοιπα: από το μοντέλο
   const open = (n) => n && n.pay && n.pdone !== n.pay;   // υπόσχεση που δεν έχει κλείσει
   const reminder = (id) => PL.sheet.greet() + '\nΜια φιλική υπενθύμιση για το υπόλοιπο του λογαριασμού σας, ' + money(bv(id, 'amount')) + '.\nΕυχαριστώ πολύ!';
@@ -33,12 +31,12 @@
         if (!filled && S.loaded('balnotes')) { filled = true; $('#dbpay').value = (n && n.pay) || ''; $('#dbtx').value = (n && n.t) || ''; }
         $('#dbdel').hidden = !n;
         const k = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${money(v)}</b></div>`;
-        $('#dbtop').innerHTML = H.head(c, esc(c.city) + (c.code ? ' · κωδ. ' + esc(c.code) : ''), b.d ? 'ενημέρωση orders ' + esc(fdd(b.d)) : '') +
-          `<div class="shk">${k('Υπόλοιπο', bv(id, 'amount'), bv(id, 'amount') >= 1 ? 'dn' : '')}${bv(id, 'over') ? k('Υπέρβαση', bv(id, 'over'), 'dn') : ''}${bv(id, 'bounced') ? k('Διαμαρτυρημένα', bv(id, 'bounced'), 'dn') : ''}${bv(id, 'warn') && bv(id, 'warn') !== bv(id, 'over') ? k('Προειδοποίηση', bv(id, 'warn')) : ''}</div>` +
-          H.acts(H.call(c), H.sms(c, reminder(id), 'Υπενθύμιση'), open(n) ? '<button class="shdone" id="dbpaid">✓ Πλήρωσε</button>' : '') +
+        $('#dbtop').innerHTML = H.head(c, esc(c.city) + (c.code ? ' · κωδ. ' + esc(c.code) : ''), b.d ? 'ενημέρωση orders ' + esc(u.fd(b.d)) : '') +
+          `<div class="shk">${k(bv(id, 'amount') < 0 ? 'Πιστωτικό' : 'Υπόλοιπο', Math.abs(bv(id, 'amount')), bv(id, 'amount') >= 1 ? 'dn' : '')}${bv(id, 'over') ? k('Υπέρβαση', bv(id, 'over'), 'dn') : ''}${bv(id, 'bounced') ? k('Διαμαρτυρημένα', bv(id, 'bounced'), 'dn') : ''}${bv(id, 'warn') && bv(id, 'warn') !== bv(id, 'over') ? k('Προειδοποίηση', bv(id, 'warn')) : ''}</div>` +
+          H.acts(H.call(c), M.bal.owes(id) ? H.sms(c, reminder(id), 'Υπενθύμιση') : '', open(n) ? '<button class="shdone" id="dbpaid">✓ Πλήρωσε</button>' : '') +
           H.facts(c, { debt: true }) +
-          (n && (n.pay || n.t) ? H.box('Υπόσχεση πληρωμής', `${n.pay ? `<div style="font-size:calc(18*var(--u))"><b class="${late && open(n) ? 'dn' : ''}">${esc(fdd(n.pay))}</b>${late && open(n) ? ' <span class="dn">· πέρασε η ημερομηνία</span>' : ''}${n.pdone === n.pay ? ' <span class="up">· ✓ πλήρωσε</span>' : ''}</div>` : ''}${n.t ? `<div>${esc(n.t)}</div>` : ''}` +
-            `<div class="mu" style="font-size:calc(13*var(--u));margin-top:4px">Ενημέρωση ${esc(fdd(n.d))} · ${stt === 'err' ? '<span class="dn">⚠️ Δεν αποθηκεύτηκε ακόμα (σύνδεση). Ξαναδοκιμάζω μόνο μου.</span>' : stt ? '⏳ Αποθηκεύεται…' : '✓ Αποθηκεύτηκε'}</div>`, 'hi') : '');
+          (n && (n.pay || n.t) ? H.box('Υπόσχεση πληρωμής', `${n.pay ? `<div style="font-size:calc(18*var(--u))"><b class="${late && open(n) ? 'dn' : ''}">${esc(u.fd(n.pay))}</b>${late && open(n) ? ' <span class="dn">· πέρασε η ημερομηνία</span>' : ''}${n.pdone === n.pay ? ' <span class="up">· ✓ πλήρωσε</span>' : ''}</div>` : ''}${n.t ? `<div>${esc(n.t)}</div>` : ''}` +
+            `<div class="mu" style="font-size:calc(13*var(--u));margin-top:4px">Ενημέρωση ${esc(u.fd(n.d))} · ${stt === 'err' ? '<span class="dn">⚠️ Δεν αποθηκεύτηκε ακόμα (σύνδεση). Ξαναδοκιμάζω μόνο μου.</span>' : stt ? '⏳ Αποθηκεύεται…' : '✓ Αποθηκεύτηκε'}</div>`, 'hi') : '');
         $('#dbbot').innerHTML = H.last(id) + H.nav(id);
       };
       paint();
@@ -64,12 +62,12 @@
     const B = M.bal, t = u.today(), ids = B.ids(), name = (id) => esc(M.byId(id).name);
     const P = ids.filter((id) => open(PL.balnotes.get(id))).sort((a, b) => PL.balnotes.get(a).pay.localeCompare(PL.balnotes.get(b).pay));
     const row = (id, right, cls, sub) => ({ attr: `data-dbo="${esc(id)}"`, name: name(id), sub: esc(M.byId(id).city) + (sub ? ' · ' + sub : ''), right, cls });
-    const noNote = ids.filter((id) => B.big(id) && bv(id, 'amount') >= 1 && !PL.balnotes.get(id)).sort((a, b) => bv(b, 'amount') - bv(a, 'amount'));
+    const noNote = ids.filter(PL.balnotes.missing).sort((a, b) => bv(b, 'amount') - bv(a, 'amount'));
     const over = ids.filter((id) => bv(id, 'over') >= 1).sort((a, b) => bv(b, 'over') - bv(a, 'over'));
     const late = P.filter((id) => PL.balnotes.get(id).pay < t).length;
     return `<h2 style="margin-top:0">Τι να κυνηγήσεις</h2><p class="mu" style="margin-top:-6px">Πάτα έναν πελάτη για το φύλλο είσπραξης.</p>` +
       H.box(`Υποσχέθηκαν πληρωμή (${P.length}${late ? ' · <span class="dn">' + late + ' άργησαν</span>' : ''})`, H.list(P.map((id) => { const n = PL.balnotes.get(id), lt = n.pay < t;
-        return row(id, (lt ? 'από ' : n.pay === t ? 'σήμερα ' : '') + fdd(n.pay).slice(0, 5), lt ? 'dn' : 'up', money(bv(id, 'amount')) + (n.t ? ' · ' + esc(n.t) : '')); }), 'Καμία υπόσχεση πληρωμής.')) +
+        return row(id, (lt ? 'από ' : n.pay === t ? 'σήμερα ' : '') + u.fd(n.pay).slice(0, 5), lt ? 'dn' : 'up', money(bv(id, 'amount')) + (n.t ? ' · ' + esc(n.t) : '')); }), 'Καμία υπόσχεση πληρωμής.')) +
       H.box(`Χωρίς ενημέρωση (${noNote.length})`, H.list(noNote.slice(0, 8).map((id) => row(id, money(bv(id, 'amount')), 'dn'))) + (noNote.length > 8 ? `<div class="mu" style="margin-top:6px">+${noNote.length - 8} ακόμα στη λίστα</div>` : '')) +
       (over.length ? H.box(`Με υπέρβαση (${over.length})`, H.list(over.slice(0, 5).map((id) => row(id, money(bv(id, 'over')), 'dn', 'υπόλοιπο ' + money(bv(id, 'amount')))))) : '');
   }

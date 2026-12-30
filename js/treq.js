@@ -28,7 +28,7 @@
     return { name: c.name || '', code: c.code || '', addr: c.addr || '', city: c.city || '', area: c.area || '', zip: c.zip || '', t1: c.t1 || '', t2: c.t2 || '', cats };
   }
   const kept = {};
-  const put = async (id, r) => { await db().set('treq/' + id, r); S.put('treq', id, r); return r; };
+  const put = async (id, r) => { await db().set('treq/' + id, r); return r; };
   const step = (r, st, extra) => { const at = nowIso(), by = me().id; return Object.assign({}, r, extra || {}, { st, upd: at, by, log: (r.log || []).concat([{ st, at, by }]) }); };
 
   PL.treq = {
@@ -49,7 +49,7 @@
     /* χωρίς συνεργαζόμενο τεχνικό δεν μπαίνει πελάτης στη λίστα (Τεχνική υποστήριξη, καρτέλα, Υπαγόρευση): μήνυμα αντί για προσθήκη */
     NEED_MATE: 'Διάλεξε πρώτα συνεργαζόμενο τεχνικό, πάνω-πάνω στην «Τεχνική υποστήριξη».',
     canAdd: () => !PL.treq.on() || PL.treq.techSide() || !!PL.treq.mate(),
-    async setMate(tid) { const d = { tid }; await db().set('settings/techmate', d); S.put('settings', 'techmate', d); },
+    async setMate(tid) { const d = { tid }; await db().set('settings/techmate', d); },
     /* ένα αίτημα· και όποιο παλιό άνοιξε από τα «Ολοκληρωμένα» (keep), χωρίς να μπει στις λίστες */
     get: (id) => all()[id] || kept[id] || null,
     keep: (id, r) => { kept[id] = r; },
@@ -98,7 +98,7 @@
       const r = { sid: my.id, sname: my.name, tid: m.id, tname: m.name, cid, st: 'new', sent: u.today(), note: note || '', c: snap(cid), log: [{ st: 'new', at, by: my.id }], upd: at, by: my.id };
       await put(id, r);
       const t = Object.assign({}, S.get('tech', cid) || { d: u.today() }, { note: note || '', rid: id });
-      await db().set('tech/' + cid, t); S.put('tech', cid, t);
+      await db().set('tech/' + cid, t);
       return id;
     },
     cancel: async (id) => put(id, step(PL.treq.get(id), 'cancel')),
@@ -132,7 +132,7 @@
       lead: [['new', 'Νέο αίτημα'], ['appt', 'Κλείστηκε ραντεβού'], ['post', 'Αναβολή'], ['done', 'Ολοκλήρωση (με τα σχόλια)'], ['cancel', 'Ακύρωση αιτήματος']] },
     notifyKind: () => (PL.treq.isLead() ? 'lead' : PL.treq.isTech() ? 'tech' : 'sales'),
     notifyOn: (k) => { const s = S.get('settings', 'tnotify') || {}; return s[k] !== false; },
-    async setNotify(k, on) { const d = Object.assign({}, S.get('settings', 'tnotify') || {}, { [k]: !!on }); await db().set('settings/tnotify', d); S.put('settings', 'tnotify', d); },
+    async setNotify(k, on) { const d = Object.assign({}, S.get('settings', 'tnotify') || {}, { [k]: !!on }); await db().set('settings/tnotify', d); },
     /* μήνυμα για ό,τι άλλαξε ο άλλος: «🧰 Στέλιος: Ραντεβού Τρι 2/12, 11:00 · ΒΑΣΙΛΕΙΑΔΟΥ» */
     say(r) {
       const first0 = (n, d) => (n || d).split(' ')[0];

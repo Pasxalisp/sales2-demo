@@ -5,7 +5,6 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, db = () => PL.adapter.db;
   const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'treq', 'treqstat', 'tnotes', 'balances', 'seminars', 'campaigns', 'xout', 'ndfix', 'deals', 'dealmsg', 'brands', 'cats', 'items', 'orders', 'plans'];
-  const n1 = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const day = (d) => esc(u.fd(d)), dm = (d) => esc(u.fd(d).slice(0, 5));
 
   /* γραμμή που ανοίγει με πάτημα: τίτλος, σύνοψη, περιεχόμενο. Η συσκευή θυμάται ποιες άφησες ανοιχτές (αρχικά: στη μεγάλη οθόνη το
@@ -35,7 +34,7 @@
     r.sort((a, b) => (M.isEx(a) - M.isEx(b)) || (d[b][1] - d[a][1]));
     let A = 0, Bt = 0; r.forEach((k) => { if (!M.isEx(k)) { A += +d[k][0] || 0; Bt += +d[k][1] || 0; } });
     const gone = (k) => (+d[k][0] || 0) >= M.WORKED && (+d[k][1] || 0) < 1, L = r.filter(gone).map((k) => M.BRL[k] || k);
-    return [L.length ? stopped(L) : n1(r.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th></tr>` +
+    return [L.length ? stopped(L) : u.many(r.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th></tr>` +
       r.map((k) => { const [a, b] = d[k].map((x) => +x || 0); return `<tr><td>${esc(M.BRL[k] || k)}${M.isEx(k) ? ' <span class="mu">✕</span>' : ''}${gone(k) ? ' <span class="dn">σταμάτησε</span>' : a < 1 && b >= 1 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td></tr>`; }).join('') +
       `<tr><td><b>Γενικός τζίρος</b></td><td><b>${money(A)}</b></td><td class="${Bt >= A ? 'up' : 'dn'}"><b>${money(Bt)}</b></td></tr></table><div class="cbf">«Πέρσι» = ίδια περίοδος με φέτος · ✕ = δεν μετράει στον γενικό τζίρο · στοιχεία ${day(B._d || '')}</div>${tzNotes(c)}`];
   }
@@ -43,7 +42,7 @@
     const all = S.get('cats', 'all') || {}, d = all[id]; if (!d) return null;
     const r = M.CATN.filter((k) => Array.isArray(d[k]) && d[k].some((x) => x)); if (!r.length) return null;
     const v = (k) => d[k].map((x) => +x || 0), lost = (k) => { const [a, b, f] = v(k); return a > 0 && f >= M.WORKED && b <= 0; }, L = r.filter(lost).map((k) => M.CATL[k] || k);
-    return [L.length ? stopped(L) : n1(r.length, 'κατηγορία', 'κατηγορίες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th><th>Όλο πέρσι</th></tr>` +
+    return [L.length ? stopped(L) : u.many(r.length, 'κατηγορία', 'κατηγορίες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th><th>Όλο πέρσι</th></tr>` +
       r.map((k) => { const [a, b, f] = v(k); return `<tr><td>${esc(M.CATL[k] || k)}${lost(k) ? ' <span class="dn">σταμάτησε</span>' : a <= 0 && b > 0 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td><td>${money(f)}</td></tr>`; }).join('') + `</table><div class="cbf">«Πέρσι» = ίδια περίοδος με φέτος · στοιχεία ${day(d.d || all._d || '')}</div>`];
   }
   function itemsPart(id) {
@@ -55,7 +54,7 @@
     const cell = (c, p, f) => `<td class="mu">${p || '—'}</td>${hasF ? `<td class="mu">${f || '—'}</td>` : ''}<td${c === 0 && (p > 0 || f > 0) ? ' class="dn"' : c > 0 && p === 0 && !f ? ' class="up"' : ''}>${c || '—'}</td>`;
     const rows = G.map((g) => `<tr class="cig"><td>${esc(g.g)}</td><td>${g.qp}</td>${hasF ? `<td>${g.qf}</td>` : ''}<td>${g.qc}</td></tr>` +
       g.it.sort((a, b) => ((+b.qc || 0) - (+a.qc || 0)) || ((+b.qp || 0) - (+a.qp || 0))).map((x) => `<tr class="cii"><td>${esc(x.n)}</td>${cell(+x.qc || 0, +x.qp || 0, +x.qf || 0)}</tr>`).join('')).join('');
-    return [n1(nNow, 'είδος', 'είδη') + ' φέτος', `<table class="ctab cit"><tr><th>Είδος</th><th>Πέρσι</th>${hasF ? '<th>Όλο πέρσι</th>' : ''}<th>Φέτος</th></tr>${rows}</table>` +
+    return [u.many(nNow, 'είδος', 'είδη') + ' φέτος', `<table class="ctab cit"><tr><th>Είδος</th><th>Πέρσι</th>${hasF ? '<th>Όλο πέρσι</th>' : ''}<th>Φέτος</th></tr>${rows}</table>` +
       `<div class="cbf"><span class="dn">Κόκκινο</span>: το έπαιρνε πέρσι, φέτος όχι · <span class="up">Πράσινο</span>: νέο φέτος · σε τεμάχια · «Πέρσι» = ίδια περίοδος με φέτος · στοιχεία ${day(d.d || '')}</div>`];
   }
 
@@ -82,7 +81,7 @@
   function ordPart(id) {
     const A = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id).sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')) || String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))); if (!A.length) return null;
     return [(A.length > 1 ? A.length + ' · τελευταία ' : '') + dm(A[0][1].date), A.slice(0, 6).map(([k, o]) => { const s = PL.orders.sums(o);
-      return `<div class="oi" data-oo="${esc(k)}"><span>${day(o.date)} · ${PL.orders.badge(o)}</span><span>${n1((o.lines || []).length, 'είδος', 'είδη')} · ${money(s.t)}</span></div>`; }).join('')];
+      return `<div class="oi" data-oo="${esc(k)}"><span>${day(o.date)} · ${PL.orders.badge(o)}</span><span>${u.many((o.lines || []).length, 'είδος', 'είδη')} · ${money(s.t)}</span></div>`; }).join('')];
   }
   /* προσωρινός: αν μοιάζει με κανονικό πελάτη (π.χ. πέρασε στο orders), πρόταση ένωσης· αλλιώς ένωση με το χέρι */
   const prospPanel = (id) => { const m = PL.prospects.matches().find((x) => x.pid === id), mc = m && M.byId(m.cid);
@@ -110,7 +109,7 @@
     if (!L.length && !(tn && (tn.entries || []).length)) return '';
     const req = L.map(([rid, r]) => `<div class="trli" data-treq="${esc(rid)}"><div class="row"><b>${esc(u.fd(r.sent).slice(0, 5))} · ${esc(lead ? (r.sname || '').split(' ')[0] + ' → ' + (r.tname || '').split(' ')[0] : tech ? 'από ' + (r.sname || '') : (r.tname || 'Τεχνικός'))}</b><span class="trp ${TR.cls(r)}">${esc(TR.label(r))}</span></div>` +
       (r.note ? `<div class="mu">${esc(r.note)}</div>` : '') + (r.rep ? `<div class="trrep"><div><b>Σχόλια τεχνικού · ${esc(u.fd(r.rep.at.slice(0, 10)).slice(0, 5))}</b>${esc(r.rep.t)}</div></div>` : '') + '</div>').join('');
-    const notes = !tech && tn ? (tn.entries || []).map((x) => `<div class="ent"><b>${esc(x.d)}</b> ${x.products ? `<span class="pr">${esc(x.products)}</span>` : ''}<div>${esc(x.text)}</div>${x.todo ? `<div><b>Να πω:</b> ${esc(x.todo)}</div>` : ''}</div>`).join('') : '';
+    const notes = !tech && tn ? (tn.entries || []).map((x) => `<div class="ent"><b>${day(x.d)}</b> ${x.products ? `<span class="pr">${esc(x.products)}</span>` : ''}<div>${esc(x.text)}</div>${x.todo ? `<div><b>Να πω:</b> ${esc(x.todo)}</div>` : ''}</div>`).join('') : '';
     /* ο πωλητής: κλειστή γραμμή μαζί με τα νούμερα· ο τεχνικός: ανοιχτό κουτί, είναι η δουλειά του */
     const body = (tech && L[0] ? `<h3>Τι δουλεύει</h3>${TR.catsTable(L[0][1].c)}<h3>Αιτήματα</h3>` : '') + req + (notes ? `<h3>Σημειώσεις τεχνικού · ${esc(tn.tname || '')}</h3>${notes}` : '') +
       ((S.get('treqstat', 'all') || {}).old ? '<button class="shlink" data-trold="1">Παλιότερα αιτήματα ›</button>' : '');
@@ -152,7 +151,7 @@
  <div class="csv"><button class="pri" id="sv">Αποθήκευση</button> <span class="mu" id="svmsg"></span></div>`;
 
   const histHtml = (id) => { const e = M.entries(id);
-    return '<h3>Ιστορικό</h3>' + (e.length ? e.map((x, k) => `<div class="ent"><button data-del="${k}" aria-label="Διαγραφή καταγραφής">✕</button><b>${day(x.d)}</b> ${x.products ? `<span class="pr">${esc(x.products)}</span>` : ''}<div>${esc(x.text)}</div>${x.todo ? `<div><b>Να πω:</b> ${esc(x.todo)}</div>` : ''}${x.next ? `<div class="mu">Επόμενη: ${day(x.next)}</div>` : ''}</div>`).join('') : '<p class="mu">Καμία καταγραφή ακόμα.</p>'); };
+    return '<h3>Ιστορικό</h3>' + (e.length ? e.map((x) => `<div class="ent"><button data-del="${PL.notes.keyOf(x)}" aria-label="Διαγραφή καταγραφής">✕</button><b>${day(x.d)}</b> ${x.products ? `<span class="pr">${esc(x.products)}</span>` : ''}<div>${esc(x.text)}</div>${x.todo ? `<div><b>Να πω:</b> ${esc(x.todo)}</div>` : ''}${x.next ? `<div class="mu">Επόμενη: ${day(x.next)}</div>` : ''}</div>`).join('') : '<p class="mu">Καμία καταγραφή ακόμα.</p>'); };
 
   /* Βάζει τον πελάτη στο ανοιχτό πρόγραμμα της πόλης του, μετά την τελευταία στάση της ίδιας πόλης. */
   async function addToPlan(cid) {
@@ -165,7 +164,7 @@
     let at = -1; stops.forEach((s, k) => { if (M.byId(s.id) && M.byId(s.id).city === c.city) at = k; });
     const st = { id: cid, why: 'Προστέθηκε από εσένα', say: [], done: false, added: true };
     if (at >= 0) stops.splice(at + 1, 0, st); else stops.push(st);
-    try { const doc = Object.assign({}, p, { stops }); await db().set('plans/' + pid, doc); S.put('plans', pid, doc); D.toast('✓ Ο «' + c.name + '» μπήκε στο πρόγραμμα ' + PL.plans.planName(p) + '.'); }
+    try { const doc = Object.assign({}, p, { stops }); await db().set('plans/' + pid, doc); D.toast('✓ Ο «' + c.name + '» μπήκε στο πρόγραμμα ' + PL.plans.planName(p) + '.'); }
     catch (e) { D.toast('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.'); }
   }
   const focusEl = (el) => { if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { try { el.focus(); } catch (x) { /* τίποτα */ } }, 350); };
@@ -254,8 +253,9 @@
             $('#svmsg').textContent = 'Αποθηκεύτηκε.'; t.disabled = false;
           }
           else if (t.dataset.del !== undefined) {
+            const entry = PL.notes.byKey(id, t.dataset.del); if (!entry) return;
             if (!await D.confirm('Να διαγραφεί αυτή η καταγραφή από το ιστορικό;')) return;
-            await PL.trash.note(id, M.entries(id)[+t.dataset.del], 'Σημείωση · ' + ((M.byId(id) || {}).name || ''));   // στον κάδο, με «Αναίρεση»
+            await PL.trash.note(id, entry, 'Σημείωση · ' + ((M.byId(id) || {}).name || ''));   // στον κάδο, με «Αναίρεση»
           }
         } catch (e) { const m = $('#svmsg'); if (m) m.textContent = 'Δεν αποθηκεύτηκε: ' + ((e && e.message) || e); const b = $('#sv'); if (b) b.disabled = false; }
       });

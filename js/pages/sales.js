@@ -13,7 +13,7 @@
   const items = () => { const [L0, dd] = M.itemRows(st.city); return [M.itemAgg(st.g ? L0.filter(([, x]) => (x.g || 'Άλλα') === st.g) : L0), dd]; };
   function asideHtml() {
     const H = PL.sheet; if (!S.loaded('items')) return '<p class="mu">Φορτώνω…</p>';
-    const [A] = items(), row = (o, right, cls) => ({ attr: `data-sli2="${esc(o.n)}"`, name: esc(o.n), sub: esc(o.g) + ' · ' + o.cc.size + ' πελάτες φέτος · ' + o.cp.size + ' πέρσι', right, cls });
+    const [A] = items(), row = (o, right, cls) => ({ attr: `data-sli2="${esc(o.n)}"`, name: esc(o.n), sub: esc(o.g) + ' · ' + u.custs(o.cc.size) + ' φέτος · ' + o.cp.size + ' πέρσι', right, cls });
     const drop = A.filter((o) => o.qp > o.qc).sort((a, b) => (b.qp - b.qc) - (a.qp - a.qc)).slice(0, 8), nw = A.filter((o) => !o.qp && o.qc > 0).sort((a, b) => b.tc - a.tc).slice(0, 6);
     const flt = [st.g, st.city].filter(Boolean).map(esc).join(' · ') || 'όλες οι κατηγορίες και περιοχές';
     return `<h2 style="margin-top:0;color:var(--ac)">Πού χάνεις, τι κερδίζεις</h2><p class="mu" style="margin-top:-6px">${flt}. Πάτα ένα είδος για ποιοι το πήραν και ποιοι σταμάτησαν.</p>` +
@@ -52,10 +52,10 @@
         const q = nn(st.q), IL = A.filter((o) => (o.qc || o.qp || o.qf) && (!q || nn(o.n).includes(q))).sort(SORTS[st.sort][1]);
         h += `<h3 style="margin:16px 0 4px">${st.g ? esc(st.g) + ' · ' : ''}Είδη (${IL.length})</h3><input id="slq" placeholder="Αναζήτηση είδους…" value="${esc(st.q)}" style="margin:4px 0"><div class="slsort">${Object.entries(SORTS).map(([k, [l]]) => `<button class="chip${k === st.sort ? ' on' : ''}" data-sls="${k}">${l}</button>`).join('')}</div>
           <div style="overflow-x:auto"><table class="slt"><tr><th>Είδος</th><th>Πέρσι<br>ίδια περ.</th><th>Πέρσι<br>όλο</th><th>Φέτος</th><th>Αξία<br>φέτος</th></tr>${IL.slice(0, 400).map((o) => { const cls = o.qc === 0 && o.qp > 0 ? 'color:var(--rd);font-weight:700' : o.qc > 0 && o.qp === 0 ? 'color:var(--ac);font-weight:700' : 'font-weight:700', op = !PL.WIDE.matches && st.open === o.n;   /* τάμπλετ: οι πελάτες στο φύλλο είδους δεξιά */
-            return `<tr class="cl" data-sli="${esc(o.n)}"><td>${op ? '▾' : '▸'} ${esc(o.n)}${st.g ? '' : `<div class="mu" style="font-size:calc(11.5*var(--u))">${esc(o.g)}</div>`}<div class="mu" style="font-size:calc(11.5*var(--u))">${o.cc.size} πελάτες φέτος · ${o.cp.size} πέρσι</div></td><td style="color:var(--mu)">${o.qp || '—'}</td><td style="color:var(--mu)">${o.qf || '—'}</td><td style="${cls}">${o.qc || '—'}</td><td>${o.tc ? eur(o.tc) : '—'}</td></tr>` +
+            return `<tr class="cl" data-sli="${esc(o.n)}"><td>${op ? '▾' : '▸'} ${esc(o.n)}${st.g ? '' : `<div class="mu" style="font-size:calc(11.5*var(--u))">${esc(o.g)}</div>`}<div class="mu" style="font-size:calc(11.5*var(--u))">${u.custs(o.cc.size)} φέτος · ${o.cp.size} πέρσι</div></td><td style="color:var(--mu)">${o.qp || '—'}</td><td style="color:var(--mu)">${o.qf || '—'}</td><td style="${cls}">${o.qc || '—'}</td><td>${o.tc ? eur(o.tc) : '—'}</td></tr>` +
               (op ? `<tr class="sub"><td colspan="5">${o.who.filter(([, x]) => (+x.qc || 0) || (+x.qp || 0) || (+x.qf || 0)).sort((a, b) => (+b[1].qc || 0) - (+a[1].qc || 0) || (+b[1].qp || 0) - (+a[1].qp || 0)).map(([id, x]) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--bd);cursor:pointer" data-slo="${esc(id)}"><span><b>${esc((M.byId(id) || {}).name)}</b> <span class="mu">· ${esc((M.byId(id) || {}).city)}</span></span><span style="white-space:nowrap"><span class="mu">${+x.qp || 0} →</span> <b style="${(+x.qc || 0) === 0 ? 'color:var(--rd)' : ''}">${+x.qc || 0}</b></span></div>`).join('')}</td></tr>` : ''); }).join('')}</table></div>${IL.length > 400 ? '<p class="mu">Εμφανίζονται τα 400 πρώτα.</p>' : ''}`;
         $('#slbody').innerHTML = h;
-        $('#slsrc').textContent = 'Πηγή: orders, «Πελάτες με πωλήσεις είδους» (' + dd + '). Τεμάχια και αξία χωρίς ΦΠΑ. Κόκκινο: το έπαιρναν πέρσι, φέτος όχι · Πράσινο: νέο φέτος.';
+        $('#slsrc').textContent = 'Πηγή: orders, «Πελάτες με πωλήσεις είδους» (' + (u.fd(dd) || '—') + '). Τεμάχια και αξία χωρίς ΦΠΑ. Κόκκινο: το έπαιρναν πέρσι, φέτος όχι · Πράσινο: νέο φέτος.';
       };
       fillSel(); render();
       const offs = ['items', 'clients'].map((c) => S.on(c, () => { fillSel(); render(); }));

@@ -10,7 +10,6 @@
   const LABEL = Object.assign(Object.fromEntries(FIELDS.map(([k, l]) => [k, l])), { vat: 'ΦΠΑ' });
   const ATTR = { zip: 'type="tel" maxlength="6"', afm: 'type="tel"', t1: 'type="tel"', t2: 'type="tel"', city: 'list="fxcity"' };
   const deny = (el) => { el.innerHTML = '<h2>Χωρίς πρόσβαση</h2><p class="mu">Στοιχεία πελατών αλλάζει όποιος έχει το δικαίωμα «Αλλάζει στοιχεία πελάτη».</p>'; };
-  const cnt = (n) => n + (n === 1 ? ' πελάτης' : ' πελάτες');
   const num = (v) => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
   /* όλοι οι πελάτες που βλέπει: {uid: πωλητής, id, c: στοιχεία, who: όνομα πωλητή, s: κείμενο αναζήτησης} */
   const load = () => O.sellers().flatMap((x) => { const src = O.data(x.id); return !src ? [] : Object.entries(src.all('clients')).map(([id, c]) =>
@@ -35,7 +34,7 @@
           return L.filter((x) => W.every((w) => x.s.includes(w)) || (x.c.codes || [x.c.code]).some((k) => k && u.nn(k).startsWith(d)) || (/^\d{3,}$/.test(d) && String(x.c.afm || '').includes(d)))
             .sort((a, b) => String(a.c.name).localeCompare(String(b.c.name), 'el')); };
         const paintList = () => { const R = find(st.q), b = $('#fxr'); b.classList.toggle('shut', !open);
-          b.innerHTML = st.q.trim().length < 2 ? (st.id ? '' : `<p class="mu">${cnt(L.length)}. Γράψε όνομα, κωδικό ή ΑΦΜ.</p>`) : R.length ? `<div class="fxb fxl">${R.slice(0, 40).map((x) =>
+          b.innerHTML = st.q.trim().length < 2 ? (st.id ? '' : `<p class="mu">${u.custs(L.length)}. Γράψε όνομα, κωδικό ή ΑΦΜ.</p>`) : R.length ? `<div class="fxb fxl">${R.slice(0, 40).map((x) =>
             `<button data-pick="${esc(x.uid)}|${esc(x.id)}"${x.uid === st.uid && x.id === st.id ? ' class="on"' : ''}><b>${esc(x.c.name)}</b><small>${esc([x.c.city, x.c.code && 'κωδ. ' + x.c.code, x.who].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>${R.length > 40 ? `<p class="mu">και άλλοι ${R.length - 40}, γράψε λίγο ακόμα</p>` : ''}` : '<p class="mu">Κανένας πελάτης.</p>'; };
         /* η φόρμα */
         const val = (k) => { const i = $(`[data-f="${k}"]`); return i ? i.value.trim() : ''; };
@@ -95,7 +94,7 @@
         const $ = (s) => el.querySelector(s), today = u.today();
         const card = (t) => { const n = {}; let hands = 0; L.forEach((x) => { const v = V.of(x.c, null, t); if (v.hand) hands++; else n[v.zone] = (n[v.zone] || 0) + 1; });
           const row = (b, s, r, g) => `<div class="fxz"><span><b>${esc(b)}</b><small>${esc(s)}</small></span><b class="fxzp${g ? ' g' : ''}">${r}%</b></div>`;
-          return `<section class="fxb fxl">${row('Όλη η υπόλοιπη Ελλάδα', cnt(n[''] || 0), t.base, 1)}${t.zones.map((z) => row(z.n, zipText(z.z) + (n[z.n] ? ' · ' + cnt(n[z.n]) : ''), z.r)).join('')}${hands ? `<div class="fxz"><span><small>${hands === 1 ? '1 πελάτης έχει' : hands + ' πελάτες έχουν'} ποσοστό με το χέρι</small></span></div>` : ''}</section>` +
+          return `<section class="fxb fxl">${row('Όλη η υπόλοιπη Ελλάδα', u.custs(n[''] || 0), t.base, 1)}${t.zones.map((z) => row(z.n, zipText(z.z) + (n[z.n] ? ' · ' + u.custs(n[z.n]) : ''), z.r)).join('')}${hands ? `<div class="fxz"><span><small>${hands === 1 ? '1 πελάτης έχει' : hands + ' πελάτες έχουν'} ποσοστό με το χέρι</small></span></div>` : ''}</section>` +
             `<p class="mu fxnote">Ισχύει από ${esc(u.fd(t.from))}${t.src ? ' · ' + esc(t.src) : ''}</p>${ADMIN ? `<button data-ed="${esc(t.from)}"${t.from <= today ? ' class="pri"' : ''}>${t.from <= today ? 'Αλλαγή ποσοστού' : 'Διόρθωση ή ακύρωση'}</button>` : ''}`; };
         const form = () => `<section class="fxb fxe"><div class="fxz"><span><b>Όλη η υπόλοιπη Ελλάδα</b></span><label class="fxpc"><input id="vzb" type="number" inputmode="decimal" value="${ed.base}" aria-label="Ποσοστό">%</label></div>` +
           ed.zones.map((z, i) => `<div class="fxz" data-i="${i}"><span><input data-zf="n" value="${esc(z.n)}" placeholder="Όνομα περιοχής" aria-label="Περιοχή"><input data-zf="z" value="${esc(z.z)}" placeholder="Τ.Κ., π.χ. 84" aria-label="Τ.Κ."></span><label class="fxpc"><input data-zf="r" type="number" inputmode="decimal" value="${z.r}" aria-label="Ποσοστό">%</label><button class="fxx" data-zx="${i}" aria-label="Αφαίρεση περιοχής">✕</button></div>`).join('') +
@@ -125,7 +124,7 @@
           if (t.id === 'vzdel') { save(rest(''), `Να μη γίνει η αλλαγή που ήταν για ${u.fd(ed.was)};`, 'Ναι, ακύρωσέ την'); return; }
           if (t.id === 'vzok') { read(); const w = wrong(); if (w) { PL.dlg.toast(w); return; }
             const { was, ...x } = ed, n = L.filter((y) => V.of(y.c, x.from).r !== V.of(y.c, null, x).r).length;
-            save(rest(x.from).concat(x).sort((p, q) => (p.from < q.from ? -1 : 1)), `Από ${u.fd(x.from)} αλλάζει το ΦΠΑ σε ${cnt(n)}. Να αποθηκευτεί;`, 'Ναι, αποθήκευση'); }
+            save(rest(x.from).concat(x).sort((p, q) => (p.from < q.from ? -1 : 1)), `Από ${u.fd(x.from)} αλλάζει το ΦΠΑ σε ${u.custs(n)}. Να αποθηκευτεί;`, 'Ναι, αποθήκευση'); }
         });
         return PL.store.on('vat', () => { if (!ed) paint(); });
       });

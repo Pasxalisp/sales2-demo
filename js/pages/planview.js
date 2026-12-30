@@ -7,7 +7,7 @@
   const PV = (PL.planview = {});
   let cur = null;                                    // ανοιχτό πρόγραμμα: {id, saved, cities, parts?, created, stops, note, mode, sort, did}
   const plOpen = new Set();                          // στάσεις με ανοιχτές «Προτάσεις»
-  let apEdit = -1;                                   // στάση με ανοιχτό πεδίο ραντεβού
+  let apEdit = '';                                   // πελάτης με ανοιχτό πεδίο ραντεβού
   const arClosed = new Set();                        // κλειστές περιοχές της λίστας ('πρόγραμμα|πόλη|περιοχή|ΤΚ'), μόνο για αυτή τη χρήση
   /* εικονίδια της σελίδας (εμφάνιση 28/11/2026) */
   const SV = (q) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${q}</svg>`;
@@ -29,21 +29,21 @@
   /* καμπάνιες που ενδιαφέρεται (ενεργές, δεν την πήρε ακόμα) */
   const campLine = (id) => M.campsInt(id).map((t) => `<div class="camp">${PL.pct} ${esc(t)}: ενδιαφέρεται</div>`).join('');
   const debtLine = (id) => { const b = S.get('balances', id); if (!b) return ''; const a = +b.amount || 0, o = +b.over || 0, d = +b.bounced || 0; if (Math.abs(a) < 1 && o < 1 && !d) return '';
-    return `<div class="debt">💶 Χρέος ${money(a)}${o > 0 ? ` · <span class="dn">υπέρβαση ${money(o)}</span>` : ''}${d ? ` · <span class="dn">διαμαρτυρημένα ${money(d)}</span>` : ''}${b.d ? ` <span class="mu">(${esc(b.d)})</span>` : ''}</div>`; };
+    return `<div class="debt">💶 ${a < 0 ? 'Πιστωτικό' : 'Χρέος'} ${money(Math.abs(a))}${o > 0 ? ` · <span class="dn">υπέρβαση ${money(o)}</span>` : ''}${d ? ` · <span class="dn">διαμαρτυρημένα ${money(d)}</span>` : ''}${b.d ? ` <span class="mu">(${u.fd(b.d)})</span>` : ''}</div>`; };
 
   /* ---------- Πρόχειρα (μη αποθηκευμένα προγράμματα) ---------- */
   let pdT = null;
   function draftSave() {
     if (!cur) return;
-    if (cur.saved) { if (cur.did) { clearTimeout(pdT); const d = cur.did; delete cur.did; db().remove('pdrafts/' + d).catch(() => {}); S.drop('pdrafts', d); } return; }
+    if (cur.saved) { if (cur.did) { clearTimeout(pdT); const d = cur.did; delete cur.did; db().remove('pdrafts/' + d).catch(() => {}); } return; }
     if (!cur.did) cur.did = 'd' + Date.now();
     clearTimeout(pdT); const d = cur.did, x = { cities: cur.cities || [], parts: cur.parts, created: cur.created || u.today(), stops: cur.stops || [], note: cur.note || '', mode: cur.mode || '', sort: cur.sort || '', ts: new Date().toISOString() };
-    pdT = setTimeout(() => { const doc = clone(x); db().set('pdrafts/' + d, doc).then(() => S.put('pdrafts', d, doc)).catch(() => {}); }, 600);
+    pdT = setTimeout(() => { const doc = clone(x); db().set('pdrafts/' + d, doc).catch(() => {}); }, 600);
   }
   PV.draftsHtml = () => {
     const L = Object.entries(S.all('pdrafts')).sort((a, b) => String(b[1].ts).localeCompare(String(a[1].ts)));
     if (!L.length) return '';
-    return '<h3>📝 Πρόχειρα (δεν αποθηκεύτηκαν)</h3>' + L.map(([id, x]) => `<div class="card" style="cursor:default;border-style:dashed"><div class="row"><span class="nm">${esc(E.planName(x))}</span><span class="mu">${(x.stops || []).length} πελάτες</span></div><div class="mu" style="font-size:calc(13*var(--u))">Τελευταία αλλαγή ${esc((() => { try { return new Date(x.ts).toLocaleString('el-GR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })())}</div><div style="display:flex;gap:6px;margin-top:8px"><button class="pri" data-pdo="${esc(id)}">▶ Συνέχεια</button><button data-pdx="${esc(id)}">🗑 Διαγραφή</button></div></div>`).join('');
+    return '<h3>📝 Πρόχειρα (δεν αποθηκεύτηκαν)</h3>' + L.map(([id, x]) => `<div class="card" style="cursor:default;border-style:dashed"><div class="row"><span class="nm">${esc(E.planName(x))}</span><span class="mu">${u.custs((x.stops || []).length)}</span></div><div class="mu" style="font-size:calc(13*var(--u))">Τελευταία αλλαγή ${esc((() => { try { return new Date(x.ts).toLocaleString('el-GR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })())}</div><div style="display:flex;gap:6px;margin-top:8px"><button class="pri" data-pdo="${esc(id)}">▶ Συνέχεια</button><button data-pdx="${esc(id)}">🗑 Διαγραφή</button></div></div>`).join('');
   };
   PV.openDraft = (id) => { const x = S.get('pdrafts', id); if (!x) return; PV.openNew(Object.assign(clone(x), { id: null, saved: false, did: id })); };
   /* ο χρήστης σβήνει πρόχειρο: στον κάδο, με «Αναίρεση» (js/trash.js) */
@@ -86,12 +86,13 @@
       let alive = true;
       const canon = E.canonCity;
 
+      const stopOf = (id) => (cur && cur.stops.find((s) => s.id === id)) || null;
       const savePlan = async () => { if (!cur || !cur.saved) return; try { await E.savePlan(cur.id, cleanPlan(cur)); } catch (e) { D.toast('Δεν αποθηκεύτηκε η αλλαγή'); } };
 
       /* σύρσιμο: η στάση μπαίνει πριν/μετά τον στόχο· σε σειρά «κατά περιοχή» η εφαρμογή μαθαίνει τη διαδρομή */
       const drag = E.drag({ root: el, list: () => $('#plb'), card: '.pcard', onCancel: () => renderPlan(),
         onDrop: (a, b, after) => {
-          const mv = cur && cur.stops[+a.dataset.sk], tg = cur && cur.stops[+b.dataset.sk];
+          const mv = stopOf(a.dataset.sk), tg = stopOf(b.dataset.sk);
           if (!mv || !tg) { renderPlan(); return; }
           cur.stops.splice(cur.stops.indexOf(mv), 1); const i = cur.stops.indexOf(tg); cur.stops.splice(after ? i + 1 : i, 0, mv);
           if (cur.sort !== 'tz') E.learnRoute(cur.stops).catch(() => {}); renderPlan(); savePlan();
@@ -104,7 +105,7 @@
         $('#plt').textContent = E.planName(p) + E.modeLbl(p.mode); $('#plsum').innerHTML = E.area.sum([...E.selOf(p)], p.id || 'x');
         const open = p.saved && p.mode !== 'free' ? PL.nvo.count() : 0; $('#plsw').hidden = open < 2; $('#plsw').textContent = open + ' ανοιχτά ▾';
         const d = p.stops.filter((s) => s.done).length;
-        $('#plp').textContent = p.saved ? d + '/' + p.stops.length + ' επισκέψεις · ' + u.fd(p.created) : 'Πρόχειρο: αφαίρεσε ή πρόσθεσε πελάτες και πάτα ΟΚ για να αποθηκευτεί. Αν βγεις, κρατιέται στα «Πρόχειρα» του Προγράμματος ημέρας. Τα τικ για τις επισκέψεις εμφανίζονται μετά το ΟΚ.';
+        $('#plp').textContent = p.saved ? d + '/' + (p.stops.length === 1 ? '1 επίσκεψη' : p.stops.length + ' επισκέψεις') + ' · ' + u.fd(p.created) : 'Πρόχειρο: αφαίρεσε ή πρόσθεσε πελάτες και πάτα ΟΚ για να αποθηκευτεί. Αν βγεις, κρατιέται στα «Πρόχειρα» του Προγράμματος ημέρας. Τα τικ για τις επισκέψεις εμφανίζονται μετά το ΟΚ.';
         let h = '', cc = '', ga = '';
         /* ταξινόμηση σαν διακόπτης δύο θέσεων (όπως «Μήνας | Εβδομάδα» στο Ημερολόγιο), για να χωράει σε μία γραμμή */
         h += `<div class="pvsort" role="group" aria-label="Ταξινόμηση"><button class="${p.sort !== 'tz' ? 'on' : ''}" data-psort="area" aria-pressed="${p.sort !== 'tz'}">${IC.pin}Κατά περιοχή</button><button class="${p.sort === 'tz' ? 'on' : ''}" data-psort="tz" aria-pressed="${p.sort === 'tz'}">${IC.coins}Κατά τζίρο</button></div>`;
@@ -112,8 +113,8 @@
         p.stops.forEach((x) => { const c = M.byId(x.id); if (c && !x.done) { (gcnt[c.city] = gcnt[c.city] || new Set()).add(gkey(c)); gn[c.city + '|' + gkey(c)] = (gn[c.city + '|' + gkey(c)] || 0) + 1; } });
         /* η πόλη γράφεται μόνο όταν το πρόγραμμα έχει πάνω από μία (με μία, τη λέει ήδη ο τίτλος) */
         const many = Object.keys(gcnt).length > 1, ck = (c) => (p.id || p.did || 'x') + '|' + c.city + '|' + gkey(c);
-        const ord = p.stops.map((s, k) => [s, k]), doneL = ord.filter((x) => x[0].done); let dh = false;
-        ord.filter((x) => !x[0].done).concat(doneL).forEach(([s, k]) => {
+        const doneL = p.stops.filter((s) => s.done); let dh = false;
+        p.stops.filter((s) => !s.done).concat(doneL).forEach((s) => {
           const c = M.byId(s.id); if (!c) return;
           if (s.done && !dh) { dh = true; cc = ''; ga = ''; h += `<h3 class="mu" style="margin-top:22px">✓ Ολοκληρωμένες (${doneL.length})</h3>`; }
           if (!s.done && c.city !== cc) { cc = c.city; ga = ''; if (many) h += `<h3 class="pvcity">${esc(cc)}</h3>`; }
@@ -122,7 +123,7 @@
           const callb = PL.call.cbtn(c), mapb = PL.call.map(c), tz = M.tz(c);
           /* κάρτα (εμφάνιση 28/11/2026): τικ · όνομα και διεύθυνση · τζίρος σε πράσινο κουτάκι · ✕ πάνω δεξιά·
              από κάτω Κλήση/Οδηγίες, χρέη/καμπάνιες, και «Προτάσεις | Ραντεβού». Σειρά: κράτα πατημένο το κουτί. */
-          h += `<div class="card pcard pvc${s.done ? ' done' : ''}${p.saved ? ' ck' : ''}" data-sk="${k}"><div class="pvt">${p.saved ? `<input type="checkbox" class="pvck" data-done="${k}" ${s.done ? 'checked' : ''} aria-label="Έγινε η επίσκεψη">` : ''}<div class="pvm"><div class="nm" data-open="${esc(c.i)}">${s.appt ? `<span class="appt">🕐 ${esc(s.appt)}</span> ` : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}${s.sos ? ' <span class="dn">🆘 SOS</span>' : ''}${s.zero ? ' <span class="mu">· χωρίς τζίρο</span>' : ''}</div><div class="mu pvad">${esc(c.addr)}</div></div>${tz > 0 ? `<span class="pvtz">${money(tz)}</span>` : ''}<div class="pvx">${s.zero && !s.done ? `<button data-swap="${k}" aria-label="Αλλαγή πελάτη">🔄</button>` : ''}<button data-rm="${k}" aria-label="Αφαίρεση">${IC.x}</button></div></div>${callb || mapb ? `<div class="pvbt">${callb}${mapb}</div>` : ''}${debtLine(c.i)}${campLine(c.i)}${(s.why || (s.say || []).length) && plOpen.has(s.id) ? `<div class="pvwhy">${esc(s.why || '')}${(s.say || []).length ? `<ul>${s.say.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}${s.why || (s.say || []).length || !s.done ? `<div class="acts pvacts">${s.why || (s.say || []).length ? `<button class="pvexp" data-exp="${k}">${plOpen.has(s.id) ? '▾ Λιγότερα' : '▸ Προτάσεις'}</button>` : ''}${s.done ? '' : `<button class="pvap" data-appt="${k}">${IC.cal}${s.appt ? 'Ώρα' : 'Ραντεβού'}</button>`}</div>` : ''}${apEdit === k ? `<div class="aped"><label style="margin:0;color:var(--tx)">Ραντεβού</label><input type="date" id="apd" value="${esc(s.apptD || p.created || u.today())}"><input type="time" id="apt" value="${esc(s.appt || '')}"><button class="pri" data-apsave="${k}">OK</button>${s.appt ? `<button data-apdel="${k}">Χωρίς ραντεβού</button>` : ''}<button data-apx="1">Άκυρο</button></div>` : ''}</div>`;
+          h += `<div class="card pcard pvc${s.done ? ' done' : ''}${p.saved ? ' ck' : ''}" data-sk="${esc(s.id)}"><div class="pvt">${p.saved ? `<input type="checkbox" class="pvck" data-done="${esc(s.id)}" ${s.done ? 'checked' : ''} aria-label="Έγινε η επίσκεψη">` : ''}<div class="pvm"><div class="nm" data-open="${esc(c.i)}">${s.appt ? `<span class="appt">🕐 ${esc(s.appt)}</span> ` : ''}${PL.names.badge(c)}${PL.prospects.tag(c)}${esc(c.name)}${s.sos ? ' <span class="dn">🆘 SOS</span>' : ''}${s.zero ? ' <span class="mu">· χωρίς τζίρο</span>' : ''}</div><div class="mu pvad">${esc(c.addr)}</div></div>${tz > 0 ? `<span class="pvtz">${money(tz)}</span>` : ''}<div class="pvx">${s.zero && !s.done ? `<button data-swap="${esc(s.id)}" aria-label="Αλλαγή πελάτη">🔄</button>` : ''}<button data-rm="${esc(s.id)}" aria-label="Αφαίρεση">${IC.x}</button></div></div>${callb || mapb ? `<div class="pvbt">${callb}${mapb}</div>` : ''}${debtLine(c.i)}${campLine(c.i)}${(s.why || (s.say || []).length) && plOpen.has(s.id) ? `<div class="pvwhy">${esc(s.why || '')}${(s.say || []).length ? `<ul>${s.say.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}${s.why || (s.say || []).length || !s.done ? `<div class="acts pvacts">${s.why || (s.say || []).length ? `<button class="pvexp" data-exp="${esc(s.id)}">${plOpen.has(s.id) ? '▾ Λιγότερα' : '▸ Προτάσεις'}</button>` : ''}${s.done ? '' : `<button class="pvap" data-appt="${esc(s.id)}">${IC.cal}${s.appt ? 'Ώρα' : 'Ραντεβού'}</button>`}</div>` : ''}${apEdit === s.id ? `<div class="aped"><label style="margin:0;color:var(--tx)">Ραντεβού</label><input type="date" id="apd" value="${esc(s.apptD || p.created || u.today())}"><input type="time" id="apt" value="${esc(s.appt || '')}"><button class="pri" data-apsave="${esc(s.id)}">OK</button>${s.appt ? `<button data-apdel="${esc(s.id)}">Χωρίς ραντεβού</button>` : ''}<button data-apx="1">Άκυρο</button></div>` : ''}</div>`;
         });
         const A = p.stops.filter((s) => s.appt && !s.done && M.byId(s.id)).sort((a, b) => ((a.apptD || '') + a.appt).localeCompare((b.apptD || '') + b.appt));
         if (A.length) h = `<div class="apsum"><b>📅 Ραντεβού:</b> ${A.map((s) => '<b>' + (s.apptD && s.apptD !== p.created ? esc(s.apptD.split('-').reverse().slice(0, 2).join('/')) + ' ' : '') + esc(s.appt) + '</b> ' + esc(M.byId(s.id).name)).join(' · ')}</div>` + h;
@@ -135,24 +136,25 @@
       }
       PV.repaint = renderPlan;
       const offs = [];
-      /* το πρόγραμμα που ανοίγει: από τη βάση (id) ή πρόχειρο (did). Μένει στο «cur» όσο γυρνάς μέσα-έξω. */
+      /* το πρόγραμμα που ανοίγει: από τη βάση (id) ή πρόχειρο (did). Το αποθηκευμένο διαβάζεται πάντα από την
+         αρχή (μπορεί να άλλαξε από τις Εκκρεμότητες, το φύλλο επίσκεψης ή άλλη συσκευή)· το πρόχειρο μένει στο «cur» όσο γυρνάς μέσα-έξω. */
       const start = () => {
         if (!alive) return;
-        if (params.id) { if (!cur || cur.id !== params.id) { const p = S.get('plans', params.id); if (!p) { PL.nav.back(); return; } cur = Object.assign(clone(p), { id: params.id, saved: true }); } }
+        if (params.id) { const p = S.get('plans', params.id); if (p) cur = Object.assign(clone(p), { id: params.id, saved: true }); else if (!cur || cur.id !== params.id) { PL.nav.back(); return; } }
         else if (params.did) { if (!cur || cur.did !== params.did) { const x = S.get('pdrafts', params.did); if (!x) { PL.nav.back(); return; } cur = Object.assign(clone(x), { id: null, saved: false, did: params.did }); } }
         else { PL.nav.back(); return; }
         renderPlan();
         offs.push(...['plans', 'clients', 'prospects', 'sos', 'balances', 'cats', 'campaigns'].map((c) => S.on(c, () => {
           if (cur && cur.saved && c === 'plans') { const p = S.get('plans', cur.id); if (p) { cur = Object.assign(clone(p), { id: cur.id, saved: true }); } else { cur = null; PL.nav.back(); return; } }
-          if (apEdit < 0 && cur) renderPlan();
+          if (!apEdit && cur) renderPlan();
         })));
       };
       Promise.all([E.use(), S.use('pdrafts'), S.use('campaigns')]).then(start);
 
 
       /* ---- αλλαγή πελάτη χωρίς τζίρο ---- */
-      async function swapStop(k) {
-        const s = cur && cur.stops[k]; if (!s) return; const old = M.byId(s.id), z = S.get('zskip', s.id) || { n: 0 };
+      async function swapStop(id) {
+        const s = stopOf(id); if (!s) return; const old = M.byId(s.id), z = S.get('zskip', s.id) || { n: 0 };
         if ((z.n || 0) >= 1 && !(await D.confirm('Τον «' + (old ? old.name : '') + '» τον αλλάζεις για δεύτερη φορά, οπότε δεν θα σου ξαναπροταθεί για 6 μήνες. Συνέχεια;', 'Ναι, αλλαγή'))) return;
         if (!cur) return;
         const q = E.zeroQueue(E.selOf(cur), new Set(cur.stops.map((x) => x.id))), nx = q.find((c) => old && c.city === old.city) || q[0];
@@ -165,8 +167,8 @@
 
       /* ---- τικ επίσκεψης ---- */
       el.addEventListener('change', async (ev) => {
-        const k = ev.target.dataset.done; if (k === undefined || !cur) return;
-        const s = cur.stops[+k], wasAll = cur.stops.every((x) => x.done);
+        const s = ev.target.dataset.done && stopOf(ev.target.dataset.done); if (!s) return;
+        const wasAll = cur.stops.every((x) => x.done);
         s.done = ev.target.checked; s.doneDate = s.done ? u.today() : ''; renderPlan(); savePlan();
         E.PLDONE = cur.mode !== 'free' && s.done && !wasAll && cur.stops.every((x) => x.done) ? { p: clone(cur) } : null;
         /* Επίσκεψη και SOS γράφονται στο παρασκήνιο· η ερώτηση δεν περιμένει τη βάση. */
@@ -195,20 +197,20 @@
           if (!cur) return;
           /* τάμπλετ: πάτημα στην κάρτα ή στο όνομα (όχι σε κουμπί) → φύλλο επίσκεψης δεξιά */
           const pc = t.closest('.pcard');
-          if (PL.WIDE.matches && cur.saved && pc && !t.closest('button,input,a,label,select,textarea')) { const s = cur.stops[+pc.dataset.sk]; if (s) PL.nav.push('visit', { pid: cur.id, id: s.id }); return; }
+          if (PL.WIDE.matches && cur.saved && pc && !t.closest('button,input,a,label,select,textarea')) { PL.nav.push('visit', { pid: cur.id, id: pc.dataset.sk }); return; }
           /* κινητό: πάτημα οπουδήποτε στο κουτί του πελάτη (όχι σε κουμπί) → καρτέλα (28/11/2026· χωρίς κουμπί «Καρτέλα») */
           const op = t.closest('[data-open]') || (pc && !t.closest('button,input,a,label,select,textarea') && pc.querySelector('[data-open]'));
           if (op) PL.nav.push('client', { id: op.dataset.open });
           else if (t.dataset.rm !== undefined) {
-            const k = +t.dataset.rm, c = M.byId((cur.stops[k] || {}).id);
+            const sid = t.dataset.rm, c = M.byId(sid);
             const RS = [['later', 'Άλλη φορά (ξαναμπαίνει κανονικά)'], ['closed', 'Έκλεισε το κομμωτήριο'], ['no', 'Δεν ενδιαφέρεται'], ['x', 'Άκυρο']];
             const ri = await D.choice('Γιατί βγαίνει ο «' + (c ? c.name : '') + '» από το πρόγραμμα;', RS.map((r) => r[1])), rr = (RS[ri] || ['x'])[0];
-            if (rr === 'x' || !cur) return;
-            const sid = (cur.stops[k] || {}).id; cur.stops.splice(k, 1); renderPlan(); savePlan();
-            if (sid) { try { await E.setExit(sid, rr); } catch (e) { /* τίποτα */ } }
+            if (rr === 'x' || !stopOf(sid)) return;
+            cur.stops = cur.stops.filter((s) => s.id !== sid); renderPlan(); savePlan();
+            try { await E.setExit(sid, rr); } catch (e) { D.toast('Δεν αποθηκεύτηκε ο λόγος. Δοκίμασε ξανά από την καρτέλα του.'); }
           }
-          else if (t.dataset.swap !== undefined) await swapStop(+t.dataset.swap);
-          else if (t.dataset.exp !== undefined) { const id = (cur.stops[+t.dataset.exp] || {}).id; plOpen.has(id) ? plOpen.delete(id) : plOpen.add(id); renderPlan(); }
+          else if (t.dataset.swap !== undefined) await swapStop(t.dataset.swap);
+          else if (t.dataset.exp !== undefined) { const id = t.dataset.exp; plOpen.has(id) ? plOpen.delete(id) : plOpen.add(id); renderPlan(); }
           else if (t.id === 'plok') {
             t.disabled = true; const id = 'pl' + Date.now(); cur.id = id; cur.saved = true; params.id = id; delete params.did;
             try { await E.savePlan(id, cleanPlan(cur)); } catch (e) { cur.saved = false; delete params.id; params.did = cur.did; D.toast('Δεν αποθηκεύτηκε'); t.disabled = false; return; }
@@ -256,19 +258,19 @@
             t.disabled = false;
           }
           /* ραντεβού */
-          else if (t.dataset.appt !== undefined) { apEdit = apEdit === +t.dataset.appt ? -1 : +t.dataset.appt; renderPlan(); setTimeout(() => { const i = document.getElementById('apt'); if (i) i.focus(); }, 50); }
-          else if (t.dataset.apx) { apEdit = -1; renderPlan(); }
+          else if (t.dataset.appt !== undefined) { apEdit = apEdit === t.dataset.appt ? '' : t.dataset.appt; renderPlan(); setTimeout(() => { const i = document.getElementById('apt'); if (i) i.focus(); }, 50); }
+          else if (t.dataset.apx) { apEdit = ''; renderPlan(); }
           else if (t.dataset.apsave !== undefined) {
-            const s = cur.stops[+t.dataset.apsave], v = ($('#apt') || {}).value || '', dv = ($('#apd') || {}).value || '';
+            const s = stopOf(t.dataset.apsave), v = ($('#apt') || {}).value || '', dv = ($('#apd') || {}).value || '';
             if (s) { if (v) { s.appt = v; s.apptD = dv || cur.created || u.today(); } else { delete s.appt; delete s.apptD; } }
-            apEdit = -1; renderPlan(); savePlan();
+            apEdit = ''; renderPlan(); savePlan();
           }
-          else if (t.dataset.apdel !== undefined) { const s = cur.stops[+t.dataset.apdel]; if (s) { delete s.appt; delete s.apptD; } apEdit = -1; renderPlan(); savePlan(); }
+          else if (t.dataset.apdel !== undefined) { const s = stopOf(t.dataset.apdel); if (s) { delete s.appt; delete s.apptD; } apEdit = ''; renderPlan(); savePlan(); }
         } catch (e) { D.toast('Δεν έγινε. Δοκίμασε ξανά.'); }
       });
 
       return () => {
-        alive = false; offs.forEach((f) => f()); PV.repaint = null; apEdit = -1; drag.off();
+        alive = false; offs.forEach((f) => f()); PV.repaint = null; apEdit = ''; drag.off();
       };
     },
   });

@@ -21,7 +21,7 @@
   PL.register('order', {
     title: 'Παραγγελία',
     render(el, params) {
-      let id = params.id || null, cur = null, hdOpen = false, pkOpen = false, U = [], R = [], svT = null, dirty = false, gone = false, saveErr = false, lastT = '';
+      let id = params.id || null, cur = null, hdOpen = false, pkOpen = false, U = [], R = [], svT = null, dirty = false, busy = null, gone = false, saveErr = false, lastT = '';
       ['orders', 'clients', 'prospects', 'ocat', 'items', 'balances', 'deals', 'brands'].forEach((c) => S.use(c));
       el.innerHTML = `<div class="odp">
         <div class="od-top"><h1 id="odt">Παραγγελία</h1><span id="odst"></span><button class="od-s od-hib" id="odhi" hidden aria-expanded="false">${ICH}Ιστορικό</button><span class="od-sv" id="odsv"></span>
@@ -33,12 +33,17 @@
         <div class="od-dlg" id="oddlg" hidden><div class="od-dbx" id="oddbx"></div></div></div>`;
       const $ = (s) => el.querySelector(s), page = $('.odp');
       const ro = () => O().status(cur) !== 'draft';
-      const line = (c) => cur.lines.find((l) => l.c === c);
+      const line = (c) => cur.lines.find((l) => l.c === c), kinds = () => u.many(cur.lines.length, 'είδος', 'είδη');
 
       /* ---- αποθήκευση: ΜΟΝΟ αφού πατηθεί «Αποθήκευση παραγγελίας»· μετά κάθε αλλαγή αμέσως ---- */
-      const paintSv = () => { const s = $('#odsv'); if (!id) { s.textContent = ''; return; } s.className = 'od-sv' + (saveErr ? ' no' : ''); s.textContent = saveErr ? '⚠ Δεν αποθηκεύτηκε' : dirty ? 'Αποθηκεύεται…' : lastT ? '✓ Αποθηκεύτηκε ' + lastT : '✓ Αποθηκευμένη'; };
-      const flush = async () => { clearTimeout(svT); if (!id || !dirty || gone) return; const d = JSON.parse(JSON.stringify(cur));
-        try { await db().set('orders/' + id, d); S.put('orders', id, d); dirty = false; saveErr = false; lastT = hms(); } catch (e) { saveErr = true; } paintSv(); };
+      const paintSv = () => { const s = $('#odsv'); if (!id) { s.textContent = ''; return; } s.className = 'od-sv' + (saveErr ? ' no' : ''); s.textContent = saveErr ? '⚠ Δεν αποθηκεύτηκε' : dirty || busy ? 'Αποθηκεύεται…' : lastT ? '✓ Αποθηκεύτηκε ' + lastT : '✓ Αποθηκευμένη'; };
+      /* dirty: άλλαξε κάτι μετά την τελευταία αποθήκευση που έφυγε. Ό,τι πατηθεί όσο μία αποθήκευση ταξιδεύει (busy) φεύγει αμέσως μετά, και το
+         «✓ Αποθηκεύτηκε» βγαίνει μόνο όταν έχουν φύγει όλα (30/12/2026: το τελευταίο «+» χανόταν) */
+      const flush = () => { clearTimeout(svT); if (busy || !id || !dirty || gone) return busy;
+        busy = (async () => {
+          while (dirty && !gone) { dirty = false; try { await db().set('orders/' + id, cur); saveErr = false; lastT = hms(); } catch (e) { dirty = true; saveErr = true; break; } }
+          busy = null; paintSv(); })();
+        return busy; };
       const save = () => { if (!id) return; dirty = true; paintSv(); clearTimeout(svT); svT = setTimeout(flush, 250); };
       const snap = () => { U.push(JSON.stringify(cur.lines)); if (U.length > 100) U.shift(); R = []; };
       const paintUR = () => { $('#odur').hidden = !id || ro(); $('#odun').disabled = !U.length; $('#odre').disabled = !R.length; };
@@ -97,7 +102,7 @@
             <td class="od-og od-og1"><span class="od-stp"><button data-m="${esc(x[0])}" ${RO ? 'disabled' : ''} aria-label="λιγότερο">−</button><input inputmode="numeric" data-q="${esc(x[0])}" value="${+l.q || ''}" placeholder="0" ${RO ? 'disabled' : ''} aria-label="Ποσότητα"><button data-p="${esc(x[0])}" ${RO ? 'disabled' : ''} aria-label="περισσότερο">+</button></span></td>
             <td class="od-og">${sel('g', x[0], l.gf, RO || !+x[4], 'Δώρα')}</td></tr>`; }).join('')
           : `<tr><td colspan="${NC()}" class="od-empty">${only ? 'Ο πελάτης δεν έχει αγορές.' : q.trim() ? 'Δεν βρέθηκε είδος.' : 'Δεν υπάρχουν είδη σε αυτή την υποομάδα.'}</td></tr>`;
-        const ps = $('#odpks'); if (ps) ps.textContent = `· στο καλάθι ${cur.lines.length} είδη · ${money(O().sums(cur).t)}`; };
+        const ps = $('#odpks'); if (ps) ps.textContent = `· στο καλάθι ${kinds()} · ${money(O().sums(cur).t)}`; };
       /* κάθε αλλαγή του καλαθιού: αναίρεση, ζωγράφισμα, αποθήκευση */
       const setQ = (c, q, g, d) => { snap(); let l = line(c); if (!l) { const x = O().byCode(c); if (!x) return; l = O().lineFrom(x, 0, 0); cur.lines.push(l); }
         if (q != null) l.q = Math.max(0, q); if (g != null) l.gf = Math.max(0, g); if (d != null) l.d = Math.min(100, Math.max(0, d));
@@ -120,11 +125,11 @@
             <td>${RO ? +l.gf || 0 : sel('cg', l.c, l.gf, !+l.p, 'Δώρα')}</td><td>${RO ? +l.d || 0 : sel('cd', l.c, l.d, !+l.p, 'Έκπτωση %')}</td>
             <td class="num">${money(+l.p || 0)}</td><td class="num od-pw">${money(n)}</td><td class="num od-pw">${money(v)}</td><td class="num"><b>${money(n + v)}</b></td><td>${RO ? '' : `<button class="od-x" data-rm="${esc(l.c)}" aria-label="αφαίρεση">✕</button>`}</td></tr>`; };
         $('#odcart').innerHTML = win
-          ? `<h2>Καλάθι <span class="od-cnt">${cur.lines.length} είδη</span></h2><div class="od-wbar">${!RO && id ? '<button class="pri" id="odadd">+ Προσθήκη ειδών</button>' : ''}<span class="od-sp"></span>${alld}</div>
+          ? `<h2>Καλάθι <span class="od-cnt">${kinds()}</span></h2><div class="od-wbar">${!RO && id ? '<button class="pri" id="odadd">+ Προσθήκη ειδών</button>' : ''}<span class="od-sp"></span>${alld}</div>
             ${cur.lines.length ? `<div class="od-scroll"><table class="od-t od-wt"><thead><tr><th style="width:96px">Κωδικός</th><th>Περιγραφή</th><th style="width:144px">Ποσότητα</th><th style="width:80px">Δώρα</th><th style="width:80px">Έκπτ.%</th><th class="num" style="width:84px">Τιμή</th><th class="num od-pw" style="width:96px">Καθ. αξία</th><th class="num od-pw" style="width:84px">ΦΠΑ</th><th class="num" style="width:96px">Σύνολο</th><th style="width:44px"></th></tr></thead><tbody>${L.map(trow).join('')}</tbody></table></div>` : `<p class="od-empty">${id ? 'Πάτα «+ Προσθήκη ειδών».' : 'Αποθήκευσε πρώτα την παραγγελία.'}</p>`}
             <div class="od-wtot"><div><label>Ποσότητα</label><b>${sa.q}</b></div><div><label>Δώρα</label><b>${sa.g}</b></div><div><label>Σύνολο ποσοτήτων</label><b>${sa.q + sa.g}</b></div><div><label>Έκπτωση σε είδος</label><b>${sa.dv ? '−' + money(sa.dv) : money(0)}</b></div><div><label>Καθαρή αξία</label><b>${money(sa.n)}</b></div><div><label>${vl}</label><b>${money(sa.v)}</b></div><div class="od-big"><label>Σύνολο</label><b>${money(sa.t)}</b></div></div>
             <div class="od-act">${acts}</div>`
-          : `<h2>Καλάθι <span class="od-cnt">${cur.lines.length} είδη</span></h2>${alld}${cur.lines.length ? L.map(row).join('') : `<p class="od-empty">${id ? 'Διάλεξε είδη από αριστερά.' : 'Αποθήκευσε πρώτα την παραγγελία.'}</p>`}
+          : `<h2>Καλάθι <span class="od-cnt">${kinds()}</span></h2>${alld}${cur.lines.length ? L.map(row).join('') : `<p class="od-empty">${id ? 'Διάλεξε είδη από αριστερά.' : 'Αποθήκευσε πρώτα την παραγγελία.'}</p>`}
             <div class="od-tot"><div class="od-fr"><span>Ποσότητα / Δώρα</span><b>${sa.q} / ${sa.g}</b></div>${sa.dv ? `<div class="od-fr"><span>Έκπτωση σε είδος</span><span>−${money(sa.dv)}</span></div>` : ''}<div class="od-fr"><span>Καθαρή αξία</span><b>${money(sa.n)}</b></div><div class="od-fr"><span>${vl}</span><span>${money(sa.v)}</span></div><div class="od-fr od-big"><span>Σύνολο</span><b>${money(sa.t)}</b></div></div>
             <div class="od-act">${acts}</div>`; };
 
@@ -141,7 +146,7 @@
         if (!O().apprOk(cur)) err.push('Ο πελάτης θέλει «Έγκριση εταιρείας» με αιτιολογία.');
         cur.lines.forEach((l) => { const s = O().stock(O().byCode(l.c)); if (s && (+l.q + +l.gf) > s.av) warn.push(`${l.n}: ζητάς ${+l.q + +l.gf}, διαθέσιμα ${s.av} (στοκ ${s.st}, δεσμευμένα ${s.res}, αναμενόμενα ${s.exp})`); });
         if (err.length) { hdOpen = true; paintHead(); dlg(`<h2>Δεν μπορεί να ολοκληρωθεί</h2><ul>${err.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><div class="od-db"><button class="pri" data-x>Εντάξει</button></div>`); return; }
-        dlg(`<h2>Ολοκληρώθηκε η παραγγελία;</h2><p>${esc(c ? c.name : '')} · ${esc(cur.pay)} · ${cur.lines.length} είδη · ${money(O().sums(cur).t)}</p>${warn.length ? `<p class="od-r"><b>Πρόβλημα με διαθέσιμες ποσότητες</b></p><ul class="f">${warn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+        dlg(`<h2>Ολοκληρώθηκε η παραγγελία;</h2><p>${esc(c ? c.name : '')} · ${esc(cur.pay)} · ${kinds()} · ${money(O().sums(cur).t)}</p>${warn.length ? `<p class="od-r"><b>Πρόβλημα με διαθέσιμες ποσότητες</b></p><ul class="f">${warn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
           <div class="od-db"><button class="od-s" data-x>Πίσω</button><button class="pri" id="odgo">${warn.length ? 'Ολοκληρώθηκε, παρ\' όλα αυτά' : 'Ναι, ολοκληρώθηκε'}</button></div>`);
         $('#odgo').onclick = () => { U = []; R = []; O().setSt(cur, 'ready'); closeD(); paintAll(); save(); showText(); }; };
 
@@ -161,7 +166,7 @@
 
       const boot = () => {
         if (id) { const o = S.get('orders', id); if (!o) { if (S.loaded('orders')) $('#odhd').innerHTML = '<div class="stub"><b>Δεν βρέθηκε η παραγγελία</b></div>'; return; }
-          if (cur && dirty) return; const n = JSON.parse(JSON.stringify(o)); if (cur && JSON.stringify(n) === JSON.stringify(cur)) return;
+          if (cur && (dirty || busy)) return; const n = JSON.parse(JSON.stringify(o)); if (cur && JSON.stringify(n) === JSON.stringify(cur)) return;
           cur = Object.assign(O().blank(), n); cur.lines = (cur.lines || []).map((l) => Object.assign({ gf: 0, d: 0 }, l)); }
         else if (!cur) cur = O().blank(params.cid);
         paintAll(); };
@@ -214,7 +219,7 @@
             const txt = $('#odtt').value.trim(); if (!txt || ro() || !id) return; $('#odts').textContent = 'Το Claude ψάχνει τα είδη…'; t.disabled = true;
             const r = await PL.adapter.ai.json(`Είσαι βοηθός πωλητή προϊόντων κομμωτηρίου. Ο πωλητής υπαγορεύει είδη για παραγγελία. Για ΚΑΘΕ είδος κάλεσε το εργαλείο search_items (μόνο λέξεις του είδους, π.χ. «βαφή 7n», «silklift strong», «οξυζενέ 6% λίτρο») και διάλεξε το σωστό από τα αποτελέσματα. Μην επινοείς κωδικούς. Αν κάτι δεν βρίσκεται ή είναι αβέβαιο, βάλ' το στο unclear. Δώρο = gift:true. Απάντησε ΜΟΝΟ με JSON: {"lines":[{"code":"","q":1,"gift":false}],"unclear":[""]}\n\nΚείμενο: ${txt}`, { modelTier: 'default', cache: false, tools: [{ name: 'search_items', description: 'Ψάχνει στον κατάλογο ειδών. Επιστρέφει έως 8 είδη [κωδικός, περιγραφή, υποομάδα, τιμή].', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }, execute: ({ query }) => O().search(query, '', '', 8).map((x) => [x[0], x[1], x[3], x[4]]) }] });
             snap(); let n = 0; ((r && r.lines) || []).forEach((l) => { const x = O().byCode(String(l.code)); if (!x) return; const q = Math.max(1, +l.q || 1); let m = line(x[0]); if (!m) { m = O().lineFrom(x, 0, 0); cur.lines.push(m); } if (l.gift) m.gf = (+m.gf || 0) + q; else m.q = (+m.q || 0) + q; n++; });
-            $('#odts').textContent = (n ? '✓ Προστέθηκαν ' + n + ' είδη.' : 'Δεν πρόσθεσα τίποτα.') + (r && r.unclear && r.unclear.length ? '\nΔεν κατάλαβα: ' + r.unclear.join(', ') + ' (ψάξε τα με την αναζήτηση)' : ''); $('#odtt').value = ''; t.disabled = false; changed();
+            $('#odts').textContent = (n ? '✓ Μπήκαν στην παραγγελία: ' + u.many(n, 'είδος', 'είδη') + '.' : 'Δεν πρόσθεσα τίποτα.') + (r && r.unclear && r.unclear.length ? '\nΔεν κατάλαβα: ' + r.unclear.join(', ') + ' (ψάξε τα με την αναζήτηση)' : ''); $('#odtt').value = ''; t.disabled = false; changed();
           }
         } catch (err) { const s = $('#odts'); if (s) s.textContent = 'Δεν έγινε: ' + ((err && err.message) || 'σφάλμα'); const g = $('#odtg'); if (g) g.disabled = false; const sv = $('#odsave'); if (sv) sv.disabled = false; }
       });

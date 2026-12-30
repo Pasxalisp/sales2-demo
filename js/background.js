@@ -40,7 +40,7 @@
     Object.values(S.all('plans')).forEach((p) => (p.stops || []).forEach((x) => { if (x.done) { const d = x.doneDate || p.created; if (d) (add[x.id] = add[x.id] || new Set()).add(d); } }));
     for (const id in add) {
       const cur0 = (S.get('visits', id) && S.get('visits', id).dates) || [], all = [...new Set(cur0.concat([...add[id]]))].sort();
-      if (all.length !== cur0.length) { const nv = { dates: all.slice(-60), name: (M.byId(id) || {}).name || '' }; await db().set('visits/' + id, nv); S.put('visits', id, nv); }
+      if (all.length !== cur0.length) { const nv = { dates: all.slice(-60), name: (M.byId(id) || {}).name || '' }; await db().set('visits/' + id, nv); }
     }
   }
 

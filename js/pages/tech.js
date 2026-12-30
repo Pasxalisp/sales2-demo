@@ -93,7 +93,7 @@
       async function done(id) {
         const c = M.byId(id), t = S.get('tech', id) || {}, r = t.rid ? TR.get(t.rid) : null, nm = '«' + (c ? c.name : '') + '»';
         if (!(r && !TR.open(r)) && !(await D.confirm(!on ? 'Ολοκληρώθηκε η τεχνική επίσκεψη στον ' + nm + '; Θα φύγει από τη λίστα.' : 'Να φύγει ο ' + nm + ' από τη λίστα; Δεν έχει σταλεί στον τεχνικό.', on ? 'Ναι, αφαίρεση' : 'Ναι, ολοκληρώθηκε'))) return;
-        await db().remove('tech/' + id); S.drop('tech', id); paint();
+        await db().remove('tech/' + id); paint();
         if (r && !TR.open(r)) D.toast('Θα το βρίσκεις στα «Ολοκληρωμένα»');
       }
       paint();
@@ -104,7 +104,7 @@
       $('#tl').addEventListener('change', async (e) => {
         const id = e.target.dataset.tn, t = id && S.get('tech', id); if (!t || (t.note || '') === e.target.value.trim()) return;
         const doc = Object.assign({}, t, { note: e.target.value.trim() });
-        try { await db().set('tech/' + id, doc); S.put('tech', id, doc); } catch (x) { D.toast('Δεν αποθηκεύτηκε το σημείωμα'); }
+        try { await db().set('tech/' + id, doc); } catch (x) { D.toast('Δεν αποθηκεύτηκε το σημείωμα'); }
       });
       el.addEventListener('click', async (ev) => {
         const t = ev.target;
@@ -114,7 +114,7 @@
           const more = t.closest('[data-tmore]');
           if (more) {
             const id = more.dataset.tmore;
-            PL.menu.open(esc(M.byId(id).name), [{ e: '👤', label: 'Καρτέλα πελάτη', fn: () => PL.nav.push('client', { id }) }, { e: '✕', label: 'Αφαίρεση από τη λίστα', fn: () => done(id) }]); return;
+            PL.menu.open(M.byId(id).name, [{ e: '👤', label: 'Καρτέλα πελάτη', fn: () => PL.nav.push('client', { id }) }, { e: '✕', label: 'Αφαίρεση από τη λίστα', fn: () => done(id) }]); return;
           }
           if (t.dataset.tsend) {
             const id = t.dataset.tsend, n = (el.querySelector('#tn' + id) || {}).value || '';
@@ -132,7 +132,7 @@
             const id = PL.dclId($('#tadd').value);
             if (!M.byId(id)) { D.toast('Διάλεξε πελάτη από τη λίστα'); return; }
             const doc = { d: u.today(), note: $('#tnote0').value.trim() };
-            await db().set('tech/' + id, doc); S.put('tech', id, doc); $('#tadd').value = ''; $('#tnote0').value = ''; paint();
+            await db().set('tech/' + id, doc); $('#tadd').value = ''; $('#tnote0').value = ''; paint();
           }
         } catch (e) { D.toast('Δεν αποθηκεύτηκε'); }
       });

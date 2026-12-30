@@ -30,7 +30,6 @@
 
   /* ---------- Ημερομηνίες ---------- */
   const pad = (n) => String(n).padStart(2, '0');
-  const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   /* ορθόδοξο Πάσχα (Meeus, ιουλιανό + 13 μέρες· ισχύει 1900–2099) */
   function easter(y) {
@@ -43,14 +42,14 @@
   function dateOf(f, y) {
     if (f.d) return y + '-' + f.d;
     const E = easter(y);
-    if (f.e != null) return ymd(addDays(E, f.e));
-    if (f.g === 'george') { const g = new Date(y, 3, 23); return ymd(g <= E ? addDays(E, 1) : g); }   // μετά το Πάσχα, αλλιώς Δευτέρα του Πάσχα
-    if (f.g === 'mark') { const k = new Date(y, 3, 25); return ymd(k <= E ? addDays(E, 2) : k); }
-    if (f.g === 'chloe') return ymd(sundayFrom(y, 1, 13));          // Κυριακή 13–19 Φεβρουαρίου
-    if (f.g === 'forefathers') return ymd(sundayFrom(y, 11, 11));   // Κυριακή 11–17 Δεκεμβρίου
+    if (f.e != null) return PL.u.iso(addDays(E, f.e));
+    if (f.g === 'george') { const g = new Date(y, 3, 23); return PL.u.iso(g <= E ? addDays(E, 1) : g); }   // μετά το Πάσχα, αλλιώς Δευτέρα του Πάσχα
+    if (f.g === 'mark') { const k = new Date(y, 3, 25); return PL.u.iso(k <= E ? addDays(E, 2) : k); }
+    if (f.g === 'chloe') return PL.u.iso(sundayFrom(y, 1, 13));          // Κυριακή 13–19 Φεβρουαρίου
+    if (f.g === 'forefathers') return PL.u.iso(sundayFrom(y, 11, 11));   // Κυριακή 11–17 Δεκεμβρίου
     return '';
   }
-  const tomorrow = (day) => ymd(addDays(new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)), 1));
+  const tomorrow = (day) => PL.u.iso(addDays(new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)), 1));
   /* όλες οι γιορτές ενός έτους ανά ημερομηνία (μία φορά για κάθε έτος) */
   const BYDAY = {};
   function daysOf(y) {
@@ -108,8 +107,8 @@
   }
   /* f: κλειδί γιορτής, '-' ή '' (επιστροφή στην αναγνώριση από το όνομα) */
   async function setFix(c, f) {
-    if (!f) { await PL.adapter.db.remove('ndfix/' + c.i); S.drop('ndfix', c.i); return; }
-    const doc = { f, name: c.name }; await PL.adapter.db.set('ndfix/' + c.i, doc); S.put('ndfix', c.i, doc);
+    if (!f) { await PL.adapter.db.remove('ndfix/' + c.i); return; }
+    const doc = { f, name: c.name }; await PL.adapter.db.set('ndfix/' + c.i, doc);
   }
   /* σύντομο όνομα για τη μπάρα γιορτών: το μικρό όνομα που αναγνωρίστηκε, με τόνους («ΦΩΤΙΑΔΟΥ ΜΙΧΑΛΗΣ» → Μιχάλης)·
      με διόρθωση από το χέρι ή χωρίς γνωστό όνομα, ολόκληρο το όνομα */
@@ -123,7 +122,7 @@
   const wished = (day, id) => ((S.get('wish', day) || {}).ids || []).includes(id);
   async function markWished(day, id) {
     const cur = S.get('wish', day) || { ids: [] }; if (cur.ids.includes(id)) return;
-    const doc = { ids: cur.ids.concat([id]) }; S.put('wish', day, doc);
+    const doc = { ids: cur.ids.concat([id]) };
     try { await PL.adapter.db.set('wish/' + day, doc); } catch (e) { /* μένει τοπικά */ }
   }
 

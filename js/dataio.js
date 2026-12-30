@@ -142,7 +142,6 @@
       const all = await PL.dataio.exportAll();
       await PL.adapter.files.save('pelatologio-' + all._meta.date + '.json', JSON.stringify(all));
       const doc = { d: all._meta.date };
-      PL.store.put('settings', 'backup', doc);
       try { await PL.adapter.db.set('settings/backup', doc); } catch (e) { /* το αρχείο κατέβηκε· η ημερομηνία ξαναγράφεται την επόμενη φορά */ }
       return all._meta.date;
     },
