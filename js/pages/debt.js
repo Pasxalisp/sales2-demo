@@ -21,7 +21,7 @@
       COLS.forEach((c) => S.use(c));
       el.innerHTML = '<div id="dbtop"></div><div class="shbox"><h3>Ενημέρωση</h3><label style="margin-top:0">Θα πληρώσει</label><div class="shrow" style="margin:0">' +
         QUICK.map(([k, l]) => `<button class="chip" data-dbd="${k}">${l}</button>`).join('') + '<input type="date" id="dbpay" style="width:auto"></div>' +
-        '<label>Λόγος καθυστέρησης / σημειώσεις</label><textarea id="dbtx" placeholder="π.χ. Περιμένει πληρωμή από ασφαλιστικό, είπε μέχρι τέλος του μήνα"></textarea>' +
+        '<label>Λόγος καθυστέρησης / σημειώσεις</label><textarea id="dbtx" placeholder="π.χ. Περιμένει πληρωμή από ασφαλιστικό"></textarea>' +
         '<div class="shrow"><button class="pri" id="dbsave" style="flex:1">Αποθήκευση</button><button id="dbdel" hidden style="color:var(--rd)">Σβήσε την ενημέρωση</button></div><div class="mu" id="dbmsg"></div></div><div id="dbbot"></div>';
       const $ = (s) => el.querySelector(s);
       let filled = false;

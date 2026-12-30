@@ -23,9 +23,9 @@
     if (!S.loaded('clients')) return { bar: '', list: '' };
     const N = PL.names, G = N.celebrants(k), fts = (g) => esc(g.feasts.map(N.label).join(', '));
     let txt, g = null;
-    if (G.list.length) { const nm = G.list.map((c) => N.given(c)); txt = `<b>${fts(G)}</b> · ${esc(nm.slice(0, 2).join(', '))}${nm.length > 2 ? ' +' + (nm.length - 2) : ''}`; g = G; }
-    else if (G.feasts.length) { txt = `<b>${fts(G)}</b> · κανένας πελάτης`; g = G; }
-    else { const nx = N.next(k); if (nx) { txt = `Επόμενη: <b>${esc(shortDay(nx.day))} · ${fts(nx)}</b> · ${u.custs(nx.list.length)}`; g = nx; } else txt = 'Καμία γιορτή πελάτη τον επόμενο χρόνο'; }
+    if (G.list.length) { const nm = G.list.map((c) => N.given(c)); txt = `<b>${fts(G)}</b><span> · ${esc(nm.slice(0, 2).join(', '))}${nm.length > 2 ? ' +' + (nm.length - 2) : ''}</span>`; g = G; }
+    else if (G.feasts.length) { txt = `<b>${fts(G)}</b><span> · κανένας πελάτης</span>`; g = G; }
+    else { const nx = N.next(k); if (nx) { txt = `<span>Επόμενη: </span><b>${esc(shortDay(nx.day))} · ${fts(nx)}</b><span> · ${u.custs(nx.list.length)}</span>`; g = nx; } else txt = '<b>Καμία γιορτή πελάτη τον επόμενο χρόνο</b>'; }
     const open = !!g && st.ndOpen, wish = g === G && k === N.today() && G.list.length > 0;
     const names = (f) => `<div class="ndnm"><b>${esc(f.s.join(', '))}</b></div>`;
     const row = (c) => { if (!wish) return `<div class="ndr"><div class="ndn"><span class="nm" data-open="${esc(c.i)}">${PL.prospects.tag(c)}${esc(c.name)}</span><span class="mu">${esc(c.city)}</span></div></div>`;

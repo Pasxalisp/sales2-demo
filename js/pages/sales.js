@@ -32,7 +32,7 @@
     },
     render(el, params) {
       if (params && params.g != null) { st.g = params.g; st.open = null; }
-      el.innerHTML = '<h2 style="color:var(--ac)">📊 Πωλήσεις ανά κατηγορία</h2><div style="display:flex;gap:6px;margin:4px 0 8px"><select id="slg" style="flex:1;min-width:0" aria-label="Κατηγορία"></select><select id="slc" style="flex:1;min-width:0" aria-label="Περιοχή"></select></div><div id="slsum"></div><div id="slbody"></div><p class="mu" id="slsrc" style="font-size:calc(12*var(--u))"></p>';
+      el.innerHTML = '<h2 style="color:var(--ac)">📊 Πωλήσεις ανά κατηγορία</h2><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px"><select id="slg" style="flex:1 1 calc(174*var(--u));width:auto;min-width:0;max-width:100%" aria-label="Κατηγορία"></select><select id="slc" style="flex:1 1 calc(174*var(--u));width:auto;min-width:0;max-width:100%" aria-label="Περιοχή"></select></div><div id="slsum"></div><div id="slbody"></div><p class="mu" id="slsrc" style="font-size:calc(12*var(--u))"></p>';
       ['items', 'clients', 'prospects'].forEach((c) => S.use(c));
       const $ = (s) => el.querySelector(s);
       const fillSel = () => { const [L] = M.itemRows(st.city), gs = {}; L.forEach(([, x]) => { const g = x.g || 'Άλλα'; gs[g] = (gs[g] || 0) + (+x.tc || 0) + (+x.tp || 0) * 0.001; });

@@ -3,10 +3,10 @@
 .wb .cts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px 6px;
   max-height: 132px;
   overflow: auto;
-  padding: 2px 0;
+  padding: 6px 0;
 }
 .wb .cts button {
   margin: 0;

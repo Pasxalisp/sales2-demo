@@ -665,6 +665,17 @@
   padding-left: 12px;
   border-left: 1px solid var(--bd);
 }
+/* μεγάλα γράμματα στο κινητό: μία στήλη, αλλιώς τα ποσά και οι λέξεις δεν χωράνε */
+@media (max-width: 480px) {
+  html.big .gv .flgrid {
+    grid-template-columns: 1fr;
+  }
+  html.big .gv .flgrid > div:nth-child(n+2) {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--bd);
+  }
+}
 .gv .flgi {
   flex: none;
   display: inline-flex;
@@ -811,7 +822,7 @@
   box-shadow: 0 0 0 1px var(--card);   /* να φαίνεται και πάνω στη σκούρα μπάρα */
 }
 .gv .fll {
-  font-size: calc(12 * var(--u));
+  font-size: min(calc(12 * var(--u)), 3vw);   /* 12 μήνες στο πλάτος του κινητού */
   color: var(--mu);
 }
 .gv .flm.on .fll {

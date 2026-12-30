@@ -103,6 +103,75 @@ button {
   color: var(--tx);
   padding: 10px 14px;
 }
+/* Περιοχή αφής (30/12/2026): όσα κουμπιά φαίνονται χαμηλά (χάπια, τηλέφωνα, κατάσταση, ✕) πιάνουν ~42 στιγμές ύψος για το δάχτυλο χωρίς να αλλάζει
+   η εμφάνισή τους: η περιοχή τους απλώνεται πάνω και κάτω κατά --tap. Για ένα μόνο κουμπί: class="tap". Μετριέται στο tests/look_test.mjs. */
+.tap,
+.chip,
+.callb,
+.shlink,
+.ccs,
+.gbtn,
+.pvexp,
+.pvx button,
+.fsauto,
+.tmck,
+.acts button,
+.calh button,
+.dlig button,
+.dbt button,
+.cts button,
+.segs button,
+.acseg button,
+.acppl button,
+.dpst,
+#lmmode button {
+  position: relative;
+}
+.tap::after,
+.chip::after,
+.callb::after,
+.shlink::after,
+.ccs::after,
+.gbtn::after,
+.pvexp::after,
+.pvx button::after,
+.ent button::after,
+.fsauto::after,
+.tmck::after,
+.acts button::after,
+.calh button::after,
+.dlig button::after,
+.dbt button::after,
+.cts button::after,
+.segs button::after,
+.acseg button::after,
+.acppl button::after,
+.dpst::after,
+#lmmode button::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--tap, 5px)) calc(-1 * var(--tapx, 0px));
+}
+.callb {
+  --tap: 8px;
+}
+.acseg button,
+.acppl button,
+.dlig button {
+  --tap: 6px;
+}
+.tap,
+.ccs,
+.fsauto,
+.tmck {
+  --tap: 10px;
+}
+.ccs,
+.dpst,
+.ent button,
+.pvx button {
+  --tapx: 4px;
+}
 a.btn {
   display: inline-block;
   text-decoration: none;
@@ -123,6 +192,14 @@ input[type=text],
 input[type=search],
 textarea {
   padding-right: 38px !important;
+}
+/* άδειο πεδίο: δεν έχει ✕ ακόμα, το παράδειγμα παίρνει όλο το πλάτος */
+input:placeholder-shown {
+  padding-right: 10px !important;
+}
+input:placeholder-shown,
+select {
+  text-overflow: ellipsis;
 }
 /* το ✕ καθαρισμού είναι ένα, δικό μας (js/gestures.js) */
 input[type=search]::-webkit-search-cancel-button {
@@ -161,7 +238,8 @@ body::-webkit-scrollbar {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding: 8px 0 2px;
+  padding: 8px 0 6px;   /* χώρος για την περιοχή αφής των κουμπιών (αλλιώς η σειρά θα κυλούσε και κάθετα) */
+  margin-bottom: -4px;
 }
 /* Ρυθμίσεις → μέγεθος γραμμάτων: ρυθμιστικό με 7 σκαλιά όπως στο iPhone (μικρό Α … μεγάλο Α) */
 .fsbox {
@@ -385,7 +463,7 @@ input.sw:disabled {
 }
 .segs b {
   margin-left: 4px;
-  opacity: .75;
+  opacity: .9;
 }
 .chip.on {
   background: var(--ac);
@@ -490,6 +568,7 @@ main>.page>h2:first-of-type {
 }
 .pnav.ptt .pbk {
   flex: none;
+  min-width: 38px;
   max-width: 34%;
 }
 .pnav.ptt+h2 {
@@ -710,12 +789,20 @@ main>.page>h2:first-of-type {
 .ndbar.on {
   border-radius: 10px 10px 0 0;
 }
+/* όταν δεν χωράνε όλα, κόβονται τα ονόματα της γιορτής· το πόσοι πελάτες φαίνεται πάντα */
 .ndbar .tx {
+  display: flex;
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
+  white-space: pre;
+}
+.ndbar .tx b {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.ndbar .tx span {
+  flex: none;
 }
 .ndbar .ndc {
   color: var(--mu);
@@ -759,7 +846,7 @@ main>.page>h2:first-of-type {
   border-top: 1px solid rgba(217,169,31,.3);
 }
 .ndr.done {
-  opacity: .55;
+  opacity: .75;
 }
 .ndr .ndn {
   flex: 1;
@@ -910,7 +997,7 @@ html.big .cal {
 .cmk .p { background: #8a5cc8; }
 /* εβδομάδα (28/11/2026): μέρες άλλου μήνα αχνές */
 .cday.o span:first-child {
-  opacity: .5;
+  opacity: .65;
 }
 .cdh {
   margin: 12px 0 6px;
@@ -947,7 +1034,7 @@ html.big .cal {
 .notord {
   display: inline-block;
   background: rgba(201,113,28,.14);
-  color: #b5651d;
+  color: #8f4c10;
   border-radius: 8px;
   padding: 1px 7px;
   font-size: calc(12 * var(--u));
@@ -1003,11 +1090,11 @@ a.btn.callo {
 :root {
   --pmon: #2563c9;
   --pmonbg: rgba(37,99,201,.09);
-  --tech: #a87400;
+  --tech: #855c00;
   --techbg: rgba(242,190,40,.16);
   --sem: #7a3fb8;
   --sembg: rgba(122,63,184,.09);
-  --camp: #b5470f;
+  --camp: #a5400c;
   --campbg: rgba(214,96,30,.10);
   --nbk: #eef0f2;
   --nbkf: #4a5560;
@@ -1018,16 +1105,17 @@ a.btn.callo {
   --bg: #f6f4ef;
   --card: #fff;
   --tx: #1f2421;
-  --mu: #6b716c;
+  --mu: #5e645f;   /* διαβάζεται και πάνω στα χρωματιστά κουτιά (αντίθεση 4,5· έλεγχος 30/12/2026, tests/look_test.mjs) */
   --ac: #2f6f5e;
   --ac2: #e3efe9;
   --bd: #e2ded4;
-  --rd: #b3402e;
+  --rd: #a93a29;
   --go: #218457;   /* ανοιχτό πρόγραμμα στην κάτω μπάρα (js/nvo.js), άσπρα γράμματα */
   --on: #fff;      /* γράμματα πάνω σε γεμάτο --ac (κουμπιά .pri, πατημένα) */
-  --ok: #23875a;   /* «έγινε»: γράμματα και πλαίσια */
-  --trw: #c06a12;  /* αιτήματα τεχνικού: σε αναμονή · ραντεβού */
-  --tra: #8a6508;
+  --ok: #1c754b;   /* «έγινε»: γράμματα και πλαίσια */
+  --okb: #1c754b;  /* «έγινε»: γεμάτο κουμπί με άσπρα γράμματα (ίδιο και στο σκούρο) */
+  --trw: #8c4a08;  /* αιτήματα τεχνικού: σε αναμονή · ραντεβού */
+  --tra: #745305;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top,0px);
   padding-bottom: env(safe-area-inset-bottom,0px);
@@ -1740,7 +1828,7 @@ main {
 }
 .sha {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);
   gap: 8px;
   margin: 12px 0;
 }
@@ -1751,6 +1839,7 @@ main {
   justify-content: center;
   gap: 8px;
   min-height: 52px;
+  padding-inline: 6px;
   font-size: calc(16 * var(--u));
   border-radius: 14px;
   margin: 0;
@@ -1774,8 +1863,8 @@ html.big .sha > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 .sha .shdone {
-  background: #23875a;
-  border-color: #23875a;
+  background: var(--okb);
+  border-color: var(--okb);
   color: #fff;
   font-weight: 700;
 }
@@ -2014,7 +2103,7 @@ html.big .sha > :last-child:nth-child(odd) {
     min-width: 0;
   }
   #nav .nb.on {
-    margin: -2px 3px;
+    margin: -2px 0;
   }
   #nav .nx:not([data-a="plan"]) {
     display: flex;
@@ -2173,7 +2262,7 @@ html.big .sha > :last-child:nth-child(odd) {
   margin-bottom: 10px;
 }
 /* Σεμινάρια κοινά (28/11/2026): άτομα ανά κομμωτήριο, δηλώσεις άλλων πωλητών, ποιος φτιάχνει σεμινάρια */
-.acppl { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: calc(14 * var(--u)); color: var(--mu); }
+.acppl { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: calc(14 * var(--u)); color: var(--mu); }
 .acppl button { min-width: 38px; padding: 4px 0; font-size: calc(18 * var(--u)); line-height: 1; }
 .acppl b { min-width: 22px; text-align: center; color: var(--tx); font-size: calc(16 * var(--u)); }
 .acoth { border-bottom: 1px solid var(--bd); padding: 8px 2px; }

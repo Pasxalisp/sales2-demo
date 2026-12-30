@@ -33,7 +33,7 @@
     render(el) {
       el.innerHTML = `<h2>Η κάρτα μου</h2><div id="cdq"></div><div id="cdi" class="cdinfo"></div>
 <p class="mu" style="text-align:center">Ο πελάτης σκανάρει το QR με την κάμερα του κινητού και αποθηκεύει την επαφή σου.</p>
-<details id="cded" class="card" style="cursor:default"><summary style="cursor:pointer;color:var(--ac);font-weight:600">✏️ Αλλαγή στοιχείων</summary>
+<details id="cded" class="card" style="cursor:default"><summary class="tap" style="cursor:pointer;color:var(--ac);font-weight:600">✏️ Αλλαγή στοιχείων</summary>
 ${F.map(([k, l]) => `<label>${l}</label><input id="cd_${k}" autocomplete="off">`).join('')}<p><button class="pri" id="cdsave">Αποθήκευση</button></p></details>`;
       const $ = (s) => el.querySelector(s);
       S.use('settings');

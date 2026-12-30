@@ -36,7 +36,7 @@
 .acseg {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 10px 5px;
   margin-top: 8px;
 }
 .acseg button {
@@ -59,7 +59,7 @@
   font-weight: 600;
 }
 .acold .card {
-  opacity: .7;
+  opacity: .8;
 }
 /* υπενθύμιση καμπάνιας στο κουτί του προγράμματος */
 .camp {
@@ -425,11 +425,11 @@
 .trsub {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .trsub button {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -568,7 +568,7 @@
 }
 .trtk em {
   font-style: normal;
-  color: #b7791f;
+  color: var(--tech);
   font-weight: 700;
 }
 .trtk.on {

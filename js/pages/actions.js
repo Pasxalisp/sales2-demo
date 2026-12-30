@@ -132,7 +132,7 @@
       render(el, params) {
         const id = params.id, p = K.p, pe = p + 'e', RO = ro(), MK = !RO && K.mayCreate(); let gone = false;
         el.innerHTML = `<h2 id="${p}h"></h2><div id="${p}i" class="warn"></div>
-<details id="${p}edit" style="margin-bottom:10px"><summary style="cursor:pointer;color:var(--ac);font-weight:600">✏️ Αλλαγή στοιχείων</summary><label>Τίτλος</label><input id="${pe}t">${fieldsHtml(pe)}
+<details id="${p}edit" style="margin-bottom:10px"><summary class="tap" style="cursor:pointer;color:var(--ac);font-weight:600">✏️ Αλλαγή στοιχείων</summary><label>Τίτλος</label><input id="${pe}t">${fieldsHtml(pe)}
 <label>Παρατηρήσεις</label><textarea id="${pe}n" rows="2"></textarea><p><button class="pri" id="${p}esave">Αποθήκευση</button></p></details>
 <button class="pri" id="${p}pick" style="width:100%;padding:12px;font-size:calc(16*var(--u))">+ Πρόσθεσε πελάτες από το πελατολόγιο</button>
 <div style="display:flex;gap:6px;margin-top:8px"><input id="${p}add" list="dcl" placeholder="ή γράψε όνομα πελάτη…" style="flex:1;min-width:0"><button id="${p}addb">Προσθήκη</button></div>
@@ -150,7 +150,7 @@
           const L = members(x).map(([i, s]) => [M.byId(i), s]).sort((a, b) => String(a[0].city).localeCompare(String(b[0].city), 'el') || String(a[0].name).localeCompare(String(b[0].name), 'el'));
           /* κατάσταση: μικρά κουμπιά σε μία σειρά· το τρέχον χρωματισμένο */
           const seg = (c, s) => '<div class="acseg">' + K.ST.map(([k, e, l]) => `<button data-${p}st="${esc(c.i)}" data-v="${k}" class="${s === k ? 'on' : ''}" aria-pressed="${s === k}"><span>${e}</span>${l}</button>`).join('') + '</div>';
-          const card = ([c, s]) => { const tel = PL.call.first(c); return `<div class="card" style="cursor:default"><div class="row"><span class="nm acnm" data-open="${esc(c.i)}">${PL.prospects.tag(c)}${esc(c.name)} <span class="mu">›</span></span>${RO ? '' : `<button data-${p}rm="${esc(c.i)}" aria-label="Αφαίρεση" style="padding:2px 10px">✕</button>`}</div><div class="mu">${esc(c.addr || '')}${tel ? ` · ${PL.call.btn(tel, c.name, true)}` : ''}</div>${RO ? '' : seg(c, s)}${K.ppl && !RO ? pplBox(x, c.i) : K.ppl ? `<div class="mu">👥 ${ppl(x, c.i)}</div>` : ''}</div>`; };
+          const card = ([c, s]) => { const tel = PL.call.first(c); return `<div class="card" style="cursor:default"><div class="row"><span class="nm acnm" data-open="${esc(c.i)}">${PL.prospects.tag(c)}${esc(c.name)} <span class="mu">›</span></span>${RO ? '' : `<button data-${p}rm="${esc(c.i)}" class="tap" aria-label="Αφαίρεση" style="padding:2px 10px">✕</button>`}</div><div class="mu">${esc(c.addr || '')}${tel ? ` · ${PL.call.btn(tel, c.name, true)}` : ''}</div>${RO ? '' : seg(c, s)}${K.ppl && !RO ? pplBox(x, c.i) : K.ppl ? `<div class="mu">👥 ${ppl(x, c.i)}</div>` : ''}</div>`; };
           const sec = ([k]) => { const arr = L.filter(([, s]) => s === k); let cc = ''; return arr.length ? `<h3 style="margin-top:16px">${stTxt(k)} (${arr.length})</h3>` + arr.map((r) => { const hd = r[0].city !== cc ? (cc = r[0].city, `<div class="mu" style="font-weight:600;margin:8px 0 2px">${esc(cc)}</div>`) : ''; return hd + card(r); }).join('') : ''; };
           $('#' + p + 'dl').innerHTML = noCust() ? '' : L.length ? K.ST.map(sec).join('') : '<p class="mu">Κανένας πελάτης ακόμα.</p>';
           /* δηλώσεις των άλλων πωλητών: όνομα, άτομα, πωλητής (πλήρη: + πόλη, τηλέφωνο, κατάσταση) */

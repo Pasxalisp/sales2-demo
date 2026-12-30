@@ -38,7 +38,7 @@
     /* ---- Τι να πεις: έως τέσσερα σημεία ---- */
     if (todo) say.push('Να πω: ' + todo);
     if (owes) say.push('Ζήτα την εξόφληση του υπολοίπου');
-    if (di && !di.done) say.push('Για τη συμφωνία μένουν ' + eur(di.left) + ' (~' + eur(di.perM) + ' τον μήνα)');
+    if (di && !di.done) say.push('Για τη συμφωνία μένουν ' + eur(di.left) + (di.last ? ' ως το τέλος του χρόνου' : ' (~' + eur(di.perM) + ' τον μήνα)'));
     M.campsInt(id).forEach((x) => say.push('Θύμισέ του την καμπάνια «' + x + '»'));
     C.filter((x) => Math.max(x.a, x.f) >= M.WORKED && x.b <= 0).sort((p, q) => q.f - p.f).slice(0, 2).forEach((x) => say.push('Ρώτα γιατί σταμάτησε ' + lbl(x.k) + ' (πέρσι ' + eur(Math.max(x.a, x.f)) + ')'));
     C.filter((x) => x.a >= M.WORKED && x.b > 0 && x.b < x.a / 2).slice(0, 1).forEach((x) => say.push('Πέφτει ' + lbl(x.k) + ': ' + eur(x.b) + ' έναντι ' + eur(x.a) + ' πέρσι'));

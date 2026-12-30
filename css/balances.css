@@ -11,7 +11,7 @@
 .bsg .bsr b { font-size: calc(21 * var(--u)); }
 .bsb { margin-top: 6px; font-size: calc(14 * var(--u)); }
 .bsf { margin-top: 8px; font-size: calc(13.5 * var(--u)); color: var(--mu); }
-.bchips { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px 10px; padding: 0 14px; }
+.bchips { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -5px -14px 5px; padding: 5px 14px; }
 .bchips::-webkit-scrollbar { display: none; }
 .bchips .chip { flex: none; padding: 6px 10px; font-size: calc(13.5 * var(--u)); white-space: nowrap; }
 .bsrch { position: relative; margin-bottom: 10px; }

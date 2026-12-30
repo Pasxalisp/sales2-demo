@@ -13,7 +13,7 @@
       const id = params.id;
       COLS.forEach((c) => S.use(c));
       el.innerHTML = '<div id="dktop"></div><div class="shbox" id="dkmb"><h3>Μήνυμα στον πελάτη</h3><textarea id="dkmt" rows="8" style="min-height:170px;font-size:calc(15*var(--u));line-height:1.4"></textarea>' +
-        '<div class="mu" id="dkmn" style="font-size:calc(12.5*var(--u))"></div><div class="shrow"><a class="btn" id="dksms" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#23875a;border-color:#23875a;color:#fff;font-weight:700">📱 Άνοιγμα SMS</a><button id="dkcp" style="flex:1">📋 Αντιγραφή</button><button id="dkre" title="Ξανά το αρχικό κείμενο">↺</button></div>' +
+        '<div class="mu" id="dkmn" style="font-size:calc(12.5*var(--u))"></div><div class="shrow"><a class="btn" id="dksms" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;background:var(--okb);border-color:var(--okb);color:#fff;font-weight:700">📱 Άνοιγμα SMS</a><button id="dkcp" style="flex:1">📋 Αντιγραφή</button><button id="dkre" title="Ξανά το αρχικό κείμενο">↺</button></div>' +
         '<div class="shrow" id="dkst"></div></div><div id="dkbot"></div>';
       const $ = (s) => el.querySelector(s);
       let filled = false;

@@ -18,7 +18,7 @@
         `<div class="shbox"><h3>Πότε</h3><div class="tewhen"><input type="date" id="ted" value="${esc(old.next || params.day || u.today())}" required aria-label="Μέρα">` +
         `<input type="time" id="tetm" value="${esc(old.nt || '')}" aria-label="Ώρα (προαιρετικά)"></div>` +
         `<div class="chips wrap">${QUICK.map(([n, l]) => `<button type="button" class="chip" data-teq="${n}">${l}</button>`).join('')}</div></div>` +
-        `<div class="shbox"><h3>Πού <span class="tew">(προαιρετικά)</span></h3><input type="text" id="tewh" value="${esc(old.w || '')}" placeholder="π.χ. στο κομμωτήριο, τηλεφωνικά, Καλαμαριά"></div>` +
+        `<div class="shbox"><h3>Πού <span class="tew">(προαιρετικά)</span></h3><input type="text" id="tewh" value="${esc(old.w || '')}" placeholder="π.χ. στο κομμωτήριο, τηλεφωνικά"></div>` +
         `<p class="teact"><button type="submit" class="pri" id="tesave">Αποθήκευση</button><span id="teerr" class="dn" aria-live="polite"></span></p></form>`;
       const $ = (s) => el.querySelector(s), err = (t) => { $('#teerr').textContent = t; };
 

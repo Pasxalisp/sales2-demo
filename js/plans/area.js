@@ -51,7 +51,7 @@
       const key = keys.slice().sort().join('|'), cs = [...new Set(keys.map((k) => k.split('|')[0]))], of = (cy) => keys.filter((k) => k.split('|')[0] === cy);
       if (cs.length < 2) return box(keys, 'all:' + key, 'Στοιχεία περιοχής');
       const sel = pick[pk] && cs.includes(pick[pk]) ? pick[pk] : '';
-      const chips = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0">${['', ...cs].map((c) => `<button class="chip${c === sel ? ' on' : ''}" data-apick="${esc(c)}" style="padding:6px 12px;border-radius:99px${c === sel ? ';background:var(--ac);color:#fff;border-color:var(--ac)' : ''}">${c ? esc(c) : 'Όλες οι περιοχές'}</button>`).join('')}</div>`;
+      const chips = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0">${['', ...cs].map((c) => `<button class="chip${c === sel ? ' on' : ''}" data-apick="${esc(c)}" style="padding:6px 12px;border-radius:99px">${c ? esc(c) : 'Όλες οι περιοχές'}</button>`).join('')}</div>`;
       return chips + (sel ? box(of(sel), 'city:' + sel, 'Στοιχεία ' + esc(sel)) : box(keys, 'all:' + key, 'Στοιχεία όλων των περιοχών'));
     },
     /* πάτημα στο κουτί (data-atog) ή σε πόλη (data-apick) */

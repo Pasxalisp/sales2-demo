@@ -45,15 +45,15 @@
     render(el) {
       el.classList.add('wb');
       el.innerHTML = `<h2>🔎 Ποιος αγόρασε…</h2>
-        <label>Προϊόν</label><input id="wbq" placeholder="π.χ. ρεφλέ 5na, βαφή 7n, silklift strong, lagoom" autocomplete="off">
+        <label>Προϊόν</label><input id="wbq" placeholder="π.χ. ρεφλέ 5na, βαφή 7n, lagoom" autocomplete="off">
         <label>Περιοχές <span id="wbcn" class="mu"></span></label><input id="wbcq" placeholder="Αναζήτηση περιοχής…" autocomplete="off" style="margin-bottom:6px"><div class="cts" id="wbc"></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button id="wbclr" style="flex:none">Όλες οι περιοχές</button><select id="wbs" style="flex:1;min-width:0"><option value="c">Ταξινόμηση: φέτος</option><option value="p">Ταξινόμηση: πέρσι</option><option value="v">Ταξινόμηση: αξία φέτος</option></select></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button id="wbclr" style="flex:none">Όλες οι περιοχές</button><select id="wbs" style="flex:1;min-width:0"><option value="c">Σειρά: φέτος</option><option value="p">Σειρά: πέρσι</option><option value="v">Σειρά: αξία φέτος</option></select></div>
         <div id="wbr"></div><p class="mu" style="font-size:calc(12*var(--u));margin-top:14px" id="wbn"></p>`;
       ['items', 'clients', 'prospects'].forEach((c) => S.use(c));
       const $ = (s) => el.querySelector(s);
       $('#wbq').value = st.q; $('#wbs').value = st.sort;
       const renderC = () => { const f = nn($('#wbcq').value), cm = {}; M.live().forEach((c) => { if (!c.prospect) cm[c.city] = (cm[c.city] || 0) + 1; });
-        $('#wbc').innerHTML = Object.keys(cm).sort((a, b) => (st.sel.has(b) - st.sel.has(a)) || a.localeCompare(b, 'el')).filter((k) => !f || nn(k).includes(f) || st.sel.has(k)).map((k) => `<button class="${st.sel.has(k) ? 'on' : ''}" data-c="${esc(k)}">${st.sel.has(k) ? '✓ ' : ''}${esc(k)} <span style="opacity:.6">${cm[k]}</span></button>`).join('');
+        $('#wbc').innerHTML = Object.keys(cm).sort((a, b) => (st.sel.has(b) - st.sel.has(a)) || a.localeCompare(b, 'el')).filter((k) => !f || nn(k).includes(f) || st.sel.has(k)).map((k) => `<button class="${st.sel.has(k) ? 'on' : ''}" data-c="${esc(k)}">${st.sel.has(k) ? '✓ ' : ''}${esc(k)} <span style="opacity:.8">${cm[k]}</span></button>`).join('');
         $('#wbcn').textContent = st.sel.size ? '· ' + st.sel.size + ' επιλεγμένες' : '· όλες'; };
       const render = () => {
         asidePaint();

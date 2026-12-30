@@ -10,8 +10,9 @@
   --a-key: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.05));
   --a-keyon: linear-gradient(180deg, #f6fbf8, #dcebe4);
   --a-keytx: #e6f2ec;
-  --a-g: #23875a;
+  --a-g: #1c754b;
   --a-y: #c98a12;
+  --a-yt: #8a5f00;   /* κίτρινο σε γράμματα */
   --a-r: #d0453a;
   --a-shadow: 0 1px 2px rgba(16,40,32,.06), 0 6px 18px rgba(16,40,32,.06);
 }
@@ -34,6 +35,7 @@
     --a-keyon: linear-gradient(180deg, #3b6f60, #2d5a4d);
     --a-g: #5cc08f;
     --a-y: #e0a93a;
+    --a-yt: #e0a93a;
     --a-r: #ef8a77;
     --a-shadow: 0 1px 2px rgba(0,0,0,.3);
   }
@@ -47,6 +49,7 @@
   --a-keyon: linear-gradient(180deg, #3b6f60, #2d5a4d);
   --a-g: #5cc08f;
   --a-y: #e0a93a;
+  --a-yt: #e0a93a;
   --a-r: #ef8a77;
   --a-shadow: 0 1px 2px rgba(0,0,0,.3);
 }
@@ -451,7 +454,7 @@ body.admmode {
   height: 18px;
 }
 .admki.k1 { background: #fdf0d8; color: #b7790e; }
-.admki.k2 { background: #e2f3ea; color: #23875a; }
+.admki.k2 { background: #e2f3ea; color: #1c754b; }
 .admki.k3 { background: #e5edfb; color: #2a62c9; }
 .admki.k4 { background: #f1e7fb; color: #7a3fb8; }
 .admrow {
@@ -587,7 +590,7 @@ body.admmode {
 .admpct.up,
 .admpct.g { color: var(--a-g); }
 .admpct.mid,
-.admpct.y { color: var(--a-y); }
+.admpct.y { color: var(--a-yt); }
 .admpct.dn,
 .admpct.r { color: var(--a-r); }
 .admatt > .admpct {
@@ -755,7 +758,7 @@ body.admmode {
 }
 .admstat.y {
   background: color-mix(in srgb, var(--a-y) 13%, transparent);
-  color: var(--a-y);
+  color: var(--a-yt);
 }
 .admstat.r {
   background: color-mix(in srgb, var(--a-r) 12%, transparent);

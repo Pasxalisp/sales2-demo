@@ -94,7 +94,7 @@
 
   /* ---------- γραφήματα (SVG, χρώματα από το CSS για ανοιχτό/σκούρο) ---------- */
   const donut = (p, size, sub) => { const r = size / 2 - 8, c = 2 * Math.PI * r, f = Math.max(0, Math.min(p, 100)) / 100 * c;
-    return `<svg class="tmdon" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p}% ${sub || ''}"><circle class="tk" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="v ${pc(p)}" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${f} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="${sub ? '47%' : '55%'}" class="big" style="font-size:${Math.round(size / 4.3)}px">${p}%</text>${sub ? `<text x="50%" y="66%" class="sm">${sub}</text>` : ''}</svg>`; };
+    return `<svg class="tmdon" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${p}% ${sub || ''}"><circle class="tk" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="v ${pc(p)}" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${f} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="${sub ? '47%' : '55%'}" class="big" style="font-size:${Math.round(Math.min(size / 4.3, (2 * r - 16) / (String(p).length + 1) / 0.62))}px">${p}%</text>${sub ? `<text x="50%" y="66%" class="sm">${sub}</text>` : ''}</svg>`; };
   const bar = (p) => `<div class="tmbar"><i style="width:${Math.max(0, Math.min(100, p))}%" class="${pc(p)}"></i></div>`;
   function monthly(months) {
     const W = 340, Hh = 150, n = months.length, bw = W / Math.max(n, 6), mx = Math.max(1, ...months.map((x) => Math.max(x.target, x.sales))), y = (v) => Hh - 18 - v / mx * (Hh - 30);

@@ -12,7 +12,7 @@
     render(el, params) {
       const id = params.id;
       COLS.forEach((c) => S.use(c));
-      el.innerHTML = '<div id="trtop"></div><div class="shbox hi" id="trnb"><h3>Τι χρειάζεται</h3><textarea id="trn" placeholder="π.χ. Εκπαίδευση στο Elumen, ρύθμιση χρωμάτων"></textarea><div class="shrow" style="margin:0"><button class="pri" id="trsave">Αποθήκευση</button><span class="mu" id="trmsg" style="align-self:center"></span></div></div><div id="trbot"></div>';
+      el.innerHTML = '<div id="trtop"></div><div class="shbox hi" id="trnb"><h3>Τι χρειάζεται</h3><textarea id="trn" placeholder="π.χ. Εκπαίδευση στο Elumen"></textarea><div class="shrow" style="margin:0"><button class="pri" id="trsave">Αποθήκευση</button><span class="mu" id="trmsg" style="align-self:center"></span></div></div><div id="trbot"></div>';
       const $ = (s) => el.querySelector(s);
       let filled = false;
       const paint = () => {

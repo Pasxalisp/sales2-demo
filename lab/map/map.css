@@ -10,6 +10,7 @@
 .lmm{display:flex;gap:4px;padding:4px;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
 .lmm button{flex:1 1 auto;margin:0;padding:8px 6px;border:0;border-radius:10px;background:none;color:var(--tx);font-size: calc(14 * var(--u));line-height:1.15;white-space:nowrap}
 @media (max-width:370px){.lmm button{white-space:normal}}
+html.big .lmm button{white-space:normal}
 .lmm button.on{background:#2f6f5e;color:#fff;font-weight:600}
 /* φίλτρα: μικρά κουμπάκια, το ενεργό απαλό πράσινο με πράσινα γράμματα· το SOS κόκκινο */
 .lmf{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}

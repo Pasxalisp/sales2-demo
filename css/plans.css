@@ -360,7 +360,7 @@
   padding: 12px 12px 10px;
 }
 .pvc.done {
-  opacity: .55;
+  opacity: .75;
 }
 .pvc.done .nm {
   text-decoration: line-through;
@@ -373,11 +373,17 @@
   align-items: flex-start;
   gap: 10px;
 }
-.pvck {
+/* το τικ, με αόρατο περιθώριο γύρω του για το δάχτυλο */
+.pvcl {
   flex: none;
+  margin: -8px;
+  padding: 9px 8px 8px;
+}
+.pvck {
+  display: block;
   width: 26px;
   height: 26px;
-  margin: 1px 0 0;
+  margin: 0;
 }
 .pvm {
   flex: 1;
@@ -386,11 +392,6 @@
 .pvm .nm {
   cursor: pointer;
   font-size: calc(16 * var(--u));
-}
-.pvad {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .pvtz {
   flex: none;
@@ -513,9 +514,6 @@
 .arl {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .ard {
   flex: none;
@@ -564,7 +562,7 @@
   margin: 6px 0;
 }
 .mo .day.past {
-  opacity: .55;
+  opacity: .75;
 }
 .mo .day.today {
   border-color: var(--ac);
@@ -713,8 +711,8 @@
   z-index: 11;
 }
 #xvsh .chip.on {
-  background: #c9711c;
-  border-color: #c9711c;
+  background: #b05f10;
+  border-color: #b05f10;
   color: #fff;
 }
 .xvr {
@@ -726,8 +724,8 @@
   font-size: calc(15.5 * var(--u));
 }
 .xvdone {
-  background: #23875a;
-  border-color: #23875a;
+  background: var(--okb);
+  border-color: var(--okb);
   color: #fff;
   font-weight: 700;
 }

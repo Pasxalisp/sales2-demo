@@ -82,9 +82,9 @@
 .cbox .cbh { margin-bottom: 8px; font-size: calc(16 * var(--u)); }
 
 /* ---- Δουλεύει ήδη, νέα επαφή, ιστορικό ---- */
-.cpr { display: flex; flex-wrap: wrap; gap: 6px 5px; }
+.cpr { display: flex; flex-wrap: wrap; gap: 8px 5px; }
 .cpr .chip { margin: 0; padding: 5px 9px; font-size: calc(12.5 * var(--u)); }
-.cpr .chip.on { border-color: transparent; background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); font-weight: 600; }
+.cpr .chip.on { border-color: transparent; background: color-mix(in srgb, var(--ac) 13%, transparent); color: var(--ac); font-weight: 600; }
 .cform { border: 1px solid var(--bd); border-radius: 14px; background: var(--card); overflow: hidden; }
 .cform .cpr { padding: 10px 11px 2px; }
 .cform input, .cform textarea { display: block; border: 0; border-radius: 0; background: none; padding: 9px 13px; }

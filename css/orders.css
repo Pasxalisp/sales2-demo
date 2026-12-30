@@ -144,7 +144,7 @@
 .ol-f { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
 .ol-f input { max-width: 320px; margin: 0; }
 .ol-f .seg { display: inline-flex; border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
-.ol-f .seg button { border: 0; border-radius: 0; padding: 8px 12px; font-size: calc(14 * var(--u)); }
+.ol-f .seg button { border: 0; border-radius: 0; padding: 9px 12px; font-size: calc(14 * var(--u)); }
 .ol-f .seg button.on { background: var(--ac); color: var(--on); }
 .ol-tb { background: var(--card); border: 1px solid var(--bd); border-radius: 14px; overflow: auto; }
 .ol-t tbody tr { cursor: pointer; }

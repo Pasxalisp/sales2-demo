@@ -12,7 +12,7 @@
   const HELLO = 'Πες μου ποιους πελάτες είδες ή με ποιους μίλησες, τι συζητήσατε και τι θες να πεις την επόμενη φορά. Τα γράφω στις καρτέλες, και αν δεν είμαι σίγουρος για κάτι, σε ρωτάω.';
 
   const bubbleHtml = (m, k) => {
-    if (m.kind === 'rem') return `<div class="mb mbc">📅 ${esc(m.title)}<br>${esc(m.date)}${m.time ? ' ' + esc(m.time) : ''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button data-copy="${k}">Αντιγραφή για το chat</button></div><div class="mu" data-rmsg="${k}" style="margin-top:6px;font-size:calc(13*var(--u))">Η σελίδα δεν μπορεί να γράψει στο ημερολόγιο. Πάτα «Αντιγραφή για το chat» και επικόλλησέ το στη συνομιλία του project: εκεί μπαίνει κατευθείαν στο ημερολόγιο του iPhone.</div></div>`;
+    if (m.kind === 'rem') return `<div class="mb mbc">📅 ${esc(m.title)}<br>${esc(u.fd(m.date))}${m.time ? ' ' + esc(m.time) : ''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button data-copy="${k}">Αντιγραφή για το chat</button></div><div class="mu" data-rmsg="${k}" style="margin-top:6px;font-size:calc(13*var(--u))">Η σελίδα δεν μπορεί να γράψει στο ημερολόγιο. Πάτα «Αντιγραφή για το chat» και επικόλλησέ το στη συνομιλία του project: εκεί μπαίνει κατευθείαν στο ημερολόγιο του iPhone.</div></div>`;
     return `<div class="mb ${m.kind === 'user' ? 'mbu' : m.kind === 'act' ? 'mba' : 'mbc'}">${esc(m.text)}</div>`;
   };
   const dfinUI = () => { if (ui) ui.fin.hidden = !PL.plans.PLDONE; };
