@@ -3,7 +3,7 @@
   const PL = (window.PL = window.PL || {});
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   const money = (n) => (n == null ? '' : Number(n).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
-  const eur = (n) => Math.round(n).toLocaleString('el-GR') + ' €';
+  const eur = (n) => Math.round(+n || 0).toLocaleString('el-GR') + ' €';
   const pad = (n) => String(n).padStart(2, '0');
   const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = () => iso(new Date());

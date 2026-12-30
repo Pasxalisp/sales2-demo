@@ -9,8 +9,7 @@
    του πωλητή, ώστε ο υπεύθυνος να βλέπει ακριβώς ό,τι βλέπει ο πωλητής. Εδώ μόνο συνδυάζονται και ζωγραφίζονται. */
 (function () {
   const PL = window.PL, O = PL.adapter.org; if (!PL || !O) return;
-  const u = PL.u, esc = u.esc, money = u.money, me = O.me, H = PL.sheet;
-  const m0 = (n) => Math.round(+n || 0).toLocaleString('el-GR') + ' €';
+  const u = PL.u, esc = u.esc, money = u.money, eur = u.eur, me = O.me, H = PL.sheet;
   const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
   const yo = (a, b) => (a > 0 ? Math.round((b - a) / a * 100) : null);
   const yoyTxt = (a, b) => { const p = yo(a, b); return p == null ? (b > 0 ? '▲ νέο' : '—') : (p >= 0 ? '▲ +' : '▼ −') + Math.abs(p) + '%'; };
@@ -111,7 +110,7 @@
   function monthly(months) {
     const W = 340, Hh = 150, n = months.length, bw = W / Math.max(n, 6), mx = Math.max(1, ...months.map((x) => Math.max(x.target, x.sales))), y = (v) => Hh - 18 - v / mx * (Hh - 30);
     return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Πωλήσεις και στόχος ανά μήνα">` + months.map((x, i) => { const p = x.target ? x.sales / x.target * 100 : 0;
-      return `<rect x="${i * bw + 5}" y="${y(x.sales)}" width="${bw - 10}" height="${Hh - 18 - y(x.sales)}" rx="3" class="b ${pc(p)}${i === n - 1 ? ' cur' : ''}"><title>${u.MONTHS_OF[i]}: ${m0(x.sales)} / ${m0(x.target)}</title></rect>` +
+      return `<rect x="${i * bw + 5}" y="${y(x.sales)}" width="${bw - 10}" height="${Hh - 18 - y(x.sales)}" rx="3" class="b ${pc(p)}${i === n - 1 ? ' cur' : ''}"><title>${u.MONTHS_OF[i]}: ${eur(x.sales)} / ${eur(x.target)}</title></rect>` +
         (x.target ? `<line x1="${i * bw + 2}" x2="${i * bw + bw - 2}" y1="${y(x.target)}" y2="${y(x.target)}" class="t"/>` : '') + `<text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${MN[i]}</text>`; }).join('') + '</svg>';
   }
   function simpleBars(L, labels, cur) {
@@ -121,7 +120,7 @@
   /* γραμμές πέρσι/φέτος (κατηγορίες, μάρκες) — πατιούνται: data-cat */
   const pairs = (L, who) => { const mx = Math.max(1, ...L.map((x) => Math.max(x.a, x.b)));
     return '<div class="tmleg"><span><i class="ly"></i>πέρσι ίδια περίοδο</span><span><i class="ty"></i>φέτος</span></div>' + L.map((x) => { const dn = x.b < x.a;
-      return `<div class="tmpair" data-cat="${esc(x.k)}" data-who="${esc(who)}"><span class="l">${esc(x.label)}</span><span class="bs"><i class="ly" style="width:${x.a / mx * 100}%"></i><i class="ty${dn ? ' dn' : ''}" style="width:${x.b / mx * 100}%"></i></span><span class="r"><b class="${dn ? 'dn' : 'up'}">${yoyTxt(x.a, x.b)}</b><small>${m0(x.b)}</small></span></div>`; }).join(''); };
+      return `<div class="tmpair" data-cat="${esc(x.k)}" data-who="${esc(who)}"><span class="l">${esc(x.label)}</span><span class="bs"><i class="ly" style="width:${x.a / mx * 100}%"></i><i class="ty${dn ? ' dn' : ''}" style="width:${x.b / mx * 100}%"></i></span><span class="r"><b class="${dn ? 'dn' : 'up'}">${yoyTxt(x.a, x.b)}</b><small>${eur(x.b)}</small></span></div>`; }).join(''); };
   const rows = (L, f, empty) => (L.length ? L.map(f).join('') : `<span class="mu">${empty}</span>`);
   const kp = (label, val, cls, sub) => `<div><span>${label}</span><b class="${cls || ''}">${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const card = (title, body, cls) => `<section class="tmcard${cls ? ' ' + cls : ''}"><h3>${title}</h3>${body}</section>`;
@@ -145,7 +144,7 @@
     if (g != null && g <= -20) why.push({ t: `Goldwell −${Math.abs(g)}%` });
     if (ctx.v > 0 && f.v30 < ctx.v * 0.5) why.push({ t: `λίγες επισκέψεις (${f.v30} σε 30 μέρες, η ομάδα ~${ctx.v})` });
     if (f.due.length >= 8 && f.due.length >= ctx.d * 2) why.push({ t: `${f.due.length} εκκρεμότητες (η ομάδα ~${ctx.d})` });
-    if (f.over >= 3000) why.push({ t: `ληξιπρόθεσμα ${m0(f.over)}` });
+    if (f.over >= 3000) why.push({ t: `ληξιπρόθεσμα ${eur(f.over)}` });
     const worst = f.cats.filter((c) => c.a >= 500).map((c) => Object.assign({ p: yo(c.a, c.b) }, c)).sort((a, b) => a.p - b.p)[0];
     if (worst && worst.p <= -50) why.push({ t: `${worst.label} −${Math.abs(worst.p)}%`, k: worst.k });
     if (lvl === 'g' && why.length >= 2) lvl = 'y'; else if (lvl === 'y' && why.length >= 3) lvl = 'r';
@@ -175,13 +174,13 @@
     const t = { target: sum(list, ({ f }) => f.fl && f.fl.now.target), sales: sum(list, ({ f }) => f.fl && f.fl.now.sales), ga: sum(list, ({ f }) => f.gold.a), gb: sum(list, ({ f }) => f.gold.b),
       v30: sum(list, ({ f }) => f.v30), due: sum(list, ({ f }) => f.due.length) };
     const fl = (list.find(({ f }) => f.fl) || { f: {} }).f.fl, p = pct(t.sales, t.target), left = t.target - t.sales;
-    return `<section class="tmcard tmsum">${donut(p, 96)}<div class="tmsumb"><div class="tmhero">${m0(t.sales)}</div>` +
-      `<div class="mu">από ${m0(t.target)} στόχο${fl ? ' ' + esc(fl.month) : ''} · ${left > 0 ? 'λείπουν ' + m0(left) : 'πάνω από τον στόχο'}</div>` +
+    return `<section class="tmcard tmsum">${donut(p, 96)}<div class="tmsumb"><div class="tmhero">${eur(t.sales)}</div>` +
+      `<div class="mu">από ${eur(t.target)} στόχο${fl ? ' ' + esc(fl.month) : ''} · ${left > 0 ? 'λείπουν ' + eur(left) : 'πάνω από τον στόχο'}</div>` +
       `<div class="tmmini"><span>Goldwell <b class="${yoyCls(t.ga, t.gb)}">${yoyTxt(t.ga, t.gb)}</b></span><span>${t.v30} επισκ. / 30 ημ.</span><span class="${t.due ? 'dn' : ''}">${u.many(t.due, 'εκκρεμότητα', 'εκκρεμότητες')}</span></div></div></section>`;
   }
   /* «Όλα τα νούμερα ανά πωλητή»: πίνακας με ένα νούμερο ανά στήλη */
   const nums = (list) => `<div class="tmheat tmnums"><table><thead><tr><th></th><th>FLASH</th><th>Goldwell</th><th>Επισκ. 30ημ.</th><th>Εκκρ.</th><th>Υπόλοιπα</th></tr></thead><tbody>` +
-    list.map(({ x, f }) => `<tr data-mem="${esc(x.id)}"><th>${first(x.name)}</th><td class="${pc(fp(f))}">${f.fl ? fp(f) + '%' : '—'}</td><td class="${yoyCls(f.gold.a, f.gold.b)}">${yoyTxt(f.gold.a, f.gold.b)}</td><td>${f.v30}</td><td class="${f.due.length >= 4 ? 'dn' : ''}">${f.due.length}</td><td>${m0(f.debt)}</td></tr>`).join('') + '</tbody></table></div>';
+    list.map(({ x, f }) => `<tr data-mem="${esc(x.id)}"><th>${first(x.name)}</th><td class="${pc(fp(f))}">${f.fl ? fp(f) + '%' : '—'}</td><td class="${yoyCls(f.gold.a, f.gold.b)}">${yoyTxt(f.gold.a, f.gold.b)}</td><td>${f.v30}</td><td class="${f.due.length >= 4 ? 'dn' : ''}">${f.due.length}</td><td>${eur(f.debt)}</td></tr>`).join('') + '</tbody></table></div>';
   const details = (list, open) => `<button class="tmmore" data-det="1">${open ? 'Λιγότερα ▴' : 'Όλα τα νούμερα ανά πωλητή ▾'}</button>` +
     (open ? `<div class="tmgrid tmdet">${card('Νούμερα ανά πωλητή', nums(list), 'tmwide2')}${card('Κατηγορίες ανά πωλητή · φέτος σε σχέση με πέρσι', heat(list), 'tmwide2')}</div>` : '');
   /* σύγκριση πωλητών ανά κατηγορία: % αλλαγής φέτος/πέρσι (πίνακας-θερμότητα). Κάτω από M.WORKED πέρσι δεν βγαίνει
@@ -241,24 +240,24 @@
     const p = fp(f);
     return {
       talk: talk(f, st, x),
-      flash: f.fl ? `<section class="tmcard tmsum">${donut(p, 120, 'του στόχου')}<div class="tmsumb"><h3>FLASH ${esc(f.fl.month)}</h3><div class="tmbig"><b>${m0(f.fl.now.sales)}</b> <span class="mu">από ${m0(f.fl.now.target)}</span></div>` +
-        `<div class="tmmini"><span>${f.fl.now.target > f.fl.now.sales ? 'Λείπουν <b class="dn">' + m0(f.fl.now.target - f.fl.now.sales) + '</b>' : '<b class="up">Πάνω από τον στόχο</b>'}</span><span>Προς εκτέλεση ${m0(f.fl.now.pend)}</span><span>Εισπράξεις ${m0(f.fl.now.coll)}</span>${f.fl.rank ? `<span>${f.fl.rank}ος από ${f.fl.of} στην εταιρεία</span>` : ''}</div></div></section>` : '',
-      kpis: `<section class="tmcard tmkp tmwide2">${kp('Γενικός τζίρος φέτος', m0(f.all.b), '', `<span class="${yoyCls(f.all.a, f.all.b)}">${yoyTxt(f.all.a, f.all.b)}</span> · πέρσι ${m0(f.all.a)}`)}` +
-        kp('Goldwell φέτος', m0(f.gold.b), '', `<span class="${yoyCls(f.gold.a, f.gold.b)}">${yoyTxt(f.gold.a, f.gold.b)}</span> · πέρσι ${m0(f.gold.a)}`) +
+      flash: f.fl ? `<section class="tmcard tmsum">${donut(p, 120, 'του στόχου')}<div class="tmsumb"><h3>FLASH ${esc(f.fl.month)}</h3><div class="tmbig"><b>${eur(f.fl.now.sales)}</b> <span class="mu">από ${eur(f.fl.now.target)}</span></div>` +
+        `<div class="tmmini"><span>${f.fl.now.target > f.fl.now.sales ? 'Λείπουν <b class="dn">' + eur(f.fl.now.target - f.fl.now.sales) + '</b>' : '<b class="up">Πάνω από τον στόχο</b>'}</span><span>Προς εκτέλεση ${eur(f.fl.now.pend)}</span><span>Εισπράξεις ${eur(f.fl.now.coll)}</span>${f.fl.rank ? `<span>${f.fl.rank}ος από ${f.fl.of} στην εταιρεία</span>` : ''}</div></div></section>` : '',
+      kpis: `<section class="tmcard tmkp tmwide2">${kp('Γενικός τζίρος φέτος', eur(f.all.b), '', `<span class="${yoyCls(f.all.a, f.all.b)}">${yoyTxt(f.all.a, f.all.b)}</span> · πέρσι ${eur(f.all.a)}`)}` +
+        kp('Goldwell φέτος', eur(f.gold.b), '', `<span class="${yoyCls(f.gold.a, f.gold.b)}">${yoyTxt(f.gold.a, f.gold.b)}</span> · πέρσι ${eur(f.gold.a)}`) +
         kp('Πελάτες Goldwell', f.buyTy, '', 'φέτος · πέρσι ' + f.buyLy) + kp('Νέοι / χάθηκαν', `<span class="up">+${f.newc}</span> / <span class="dn">${f.lost}</span>`, '', 'φέτος σε σχέση με πέρσι') +
         kp('Επισκέψεις 30 ημ.', f.v30, '', 'σε ' + u.custs(f.vc30)) + kp('Συμφωνίες', f.deals.length ? pct(f.dt, f.dg) + '%' : '—', f.deals.length ? pc(pct(f.dt, f.dg)) : '', u.custs(f.deals.length)) +
-        kp('Υπόλοιπα', m0(f.debt), f.debt ? 'dn' : '', f.over ? 'υπερβάσεις ' + m0(f.over) : '') + kp('Εκκρεμότητες σήμερα', f.due.length, f.due.length ? 'dn' : '') + '</section>',
-      months: f.fl ? card('FLASH ανά μήνα · πωλήσεις και στόχος (γραμμή)', monthly(f.fl.months) + (f.fl.year ? `<div class="tmmini"><span>Ως τώρα φέτος: <b>${m0(sum(f.fl.months, (m) => m.sales))}</b> από ${m0(sum(f.fl.months, (m) => m.target))}</span><span>Στόχος έτους ${m0(f.fl.year.target)}</span></div>` : '')) : '',
+        kp('Υπόλοιπα', eur(f.debt), f.debt ? 'dn' : '', f.over ? 'υπερβάσεις ' + eur(f.over) : '') + kp('Εκκρεμότητες σήμερα', f.due.length, f.due.length ? 'dn' : '') + '</section>',
+      months: f.fl ? card('FLASH ανά μήνα · πωλήσεις και στόχος (γραμμή)', monthly(f.fl.months) + (f.fl.year ? `<div class="tmmini"><span>Ως τώρα φέτος: <b>${eur(sum(f.fl.months, (m) => m.sales))}</b> από ${eur(sum(f.fl.months, (m) => m.target))}</span><span>Στόχος έτους ${eur(f.fl.year.target)}</span></div>` : '')) : '',
       coll: f.fl ? card('Εισπράξεις ανά μήνα', simpleBars(f.fl.months.map((m) => Math.round(m.coll)), MN, f.fl.months.length - 1)) : '',
       weeks: card('Επισκέψεις ανά εβδομάδα · τελευταίες 8', simpleBars(f.weeks, ['', '', '', '', '', '', '', 'αυτή'], 7)),
       cats: card('Τζίρος ανά κατηγορία Goldwell · πάτα για πελάτες', pairs(f.cats, x.id)),
       brands: f.brands.length ? card('Άλλες μάρκες · πάτα για πελάτες', pairs(f.brands, x.id)) : '',
       drop: card('Είδη: μεγαλύτερη πτώση (τεμ. πέρσι → φέτος)', itemsNote(x.id) || rows(f.itemsDrop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cp.size} → ${o.cc.size} πελ.</small></span><b class="dn" style="white-space:nowrap">${o.qp} → ${o.qc}</b></div>`, 'Καμία πτώση.')),
-      top: card('Είδη: κορυφαία φέτος', itemsNote(x.id) || rows(f.itemsTop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cc.size} πελ.</small></span><b style="white-space:nowrap">${m0(o.tc)}</b></div>`, '—')),
+      top: card('Είδη: κορυφαία φέτος', itemsNote(x.id) || rows(f.itemsTop, (o) => `<div class="shr"><span>${esc(o.n)}<small class="mu"> · ${o.cc.size} πελ.</small></span><b style="white-space:nowrap">${eur(o.tc)}</b></div>`, '—')),
       due: card(`Εκκρεμότητες σήμερα (${f.due.length})`, more(f.due, open.has('due') ? 99 : 6, (e) => `<div class="shr"><span><b>${esc(e.name)}</b><div class="mu">${esc(e.t)}</div></span><span class="dn" style="white-space:nowrap">${esc(u.fd(e.d))}</span></div>`, 'Καμία.', 'due')),
       notes: card('Τελευταίες σημειώσεις', more(f.notes, open.has('notes') ? 30 : 6, (e) => `<div class="tmn"><div class="mu">${esc(u.fd(e.d))} · <b>${esc(e.name)}</b>${e.city ? ' · ' + esc(e.city) : ''}</div><div>${esc(e.text)}${e.products ? ` <span class="mu">(${esc(e.products)})</span>` : ''}${e.todo ? `<div class="mu">Να πει: ${esc(e.todo)}</div>` : ''}</div></div>`, 'Καμία σημείωση ακόμα.', 'notes')),
-      cold: card(`Καλοί πελάτες χωρίς επίσκεψη 60+ ημέρες (${f.cold.length})`, more(f.cold, open.has('cold') ? 99 : 6, (c) => `<div class="shr"><span><b>${esc(c.name)}</b><div class="mu">${esc(c.city)} · ${c.last ? 'τελευταία ' + esc(u.fd(c.last)) : 'καμία επίσκεψη'}</div></span><span style="white-space:nowrap">πέρσι ${m0(c.ly)}</span></div>`, 'Κανένας.', 'cold')),
-      deals: f.deals.length ? card('Συμφωνίες', more(f.deals, open.has('deals') ? 99 : 6, (d) => `<div class="tmdl"><span>${esc(d.name)}</span>${bar(d.pct)}<small>${m0(d.ty)} / ${m0(d.goal)} · <b class="${pc(d.pct)}">${Math.round(d.pct)}%</b></small></div>`, '', 'deals')) : '',
+      cold: card(`Καλοί πελάτες χωρίς επίσκεψη 60+ ημέρες (${f.cold.length})`, more(f.cold, open.has('cold') ? 99 : 6, (c) => `<div class="shr"><span><b>${esc(c.name)}</b><div class="mu">${esc(c.city)} · ${c.last ? 'τελευταία ' + esc(u.fd(c.last)) : 'καμία επίσκεψη'}</div></span><span style="white-space:nowrap">πέρσι ${eur(c.ly)}</span></div>`, 'Κανένας.', 'cold')),
+      deals: f.deals.length ? card('Συμφωνίες', more(f.deals, open.has('deals') ? 99 : 6, (d) => `<div class="tmdl"><span>${esc(d.name)}</span>${bar(d.pct)}<small>${eur(d.ty)} / ${eur(d.goal)} · <b class="${pc(d.pct)}">${Math.round(d.pct)}%</b></small></div>`, '', 'deals')) : '',
       debt: f.debtors.length ? card('Μεγαλύτερα υπόλοιπα', more(f.debtors, open.has('debt') ? 99 : 6, (d) => `<div class="shr"><span>${esc(d.name)}${d.o > 0 ? `<div class="mu dn">υπέρβαση ${money(d.o)}</div>` : ''}</span><b class="dn">${money(d.a)}</b></div>`, '', 'debt')) : '',
     };
   }
@@ -294,10 +293,10 @@
       const r = M.turnover(params.k), A = sum(r, (z) => z.a), B = sum(r, (z) => z.b), W = M.WORKED;
       const stop = r.filter((z) => z.a >= W && z.b <= 0).sort((a, b) => b.a - a.a), down = r.filter((z) => z.b > 0 && z.b < z.a).sort((a, b) => (a.b - a.a) - (b.b - b.a));
       const up = r.filter((z) => z.a > 0 && z.b >= z.a).sort((a, b) => (b.b - b.a) - (a.b - a.a)), nw = r.filter((z) => z.a <= 0 && z.b > 0).sort((a, b) => b.b - a.b);
-      const line = (z) => `<div class="shr"><span><b>${esc(z.name)}</b><div class="mu">${esc(z.city)}</div></span><span style="white-space:nowrap;text-align:right">${m0(z.a)} → <b>${m0(z.b)}</b><div class="${z.b >= z.a ? 'up' : 'dn'}" style="font-size:calc(12.5*var(--u))">${yoyTxt(z.a, z.b)}</div></span></div>`;
+      const line = (z) => `<div class="shr"><span><b>${esc(z.name)}</b><div class="mu">${esc(z.city)}</div></span><span style="white-space:nowrap;text-align:right">${eur(z.a)} → <b>${eur(z.b)}</b><div class="${z.b >= z.a ? 'up' : 'dn'}" style="font-size:calc(12.5*var(--u))">${yoyTxt(z.a, z.b)}</div></span></div>`;
       el.classList.add('tmpage');
       el.innerHTML = `<div class="tmhead"><h2>${esc(M.turnLabel(params.k))}</h2><p class="mu">${esc(x.name)} · πέρσι ίδια περίοδο → φέτος ${RO}</p></div>` +
-        `<div class="tmgrid"><section class="tmcard tmkp">${kp('Φέτος', m0(B), yoyCls(A, B), `<span class="${yoyCls(A, B)}">${yoyTxt(A, B)}</span> · πέρσι ${m0(A)}`)}${kp('Πελάτες φέτος', r.filter((z) => z.b > 0).length, '', 'πέρσι ' + r.filter((z) => z.a > 0).length)}${kp('Σταμάτησαν', stop.length, stop.length ? 'dn' : '', 'έπαιρναν ≥ ' + W + ' €')}${kp('Νέοι', nw.length, nw.length ? 'up' : '')}</section>` +
+        `<div class="tmgrid"><section class="tmcard tmkp">${kp('Φέτος', eur(B), yoyCls(A, B), `<span class="${yoyCls(A, B)}">${yoyTxt(A, B)}</span> · πέρσι ${eur(A)}`)}${kp('Πελάτες φέτος', r.filter((z) => z.b > 0).length, '', 'πέρσι ' + r.filter((z) => z.a > 0).length)}${kp('Σταμάτησαν', stop.length, stop.length ? 'dn' : '', 'έπαιρναν ≥ ' + W + ' €')}${kp('Νέοι', nw.length, nw.length ? 'up' : '')}</section>` +
         card(`Σταμάτησαν (${stop.length})`, rows(stop, line, 'Κανένας.')) + card(`Πέφτουν (${down.length})`, rows(down, line, 'Κανένας.')) +
         card(`Ανεβαίνουν (${up.length})`, rows(up, line, 'Κανένας.')) + card(`Νέοι φέτος (${nw.length})`, rows(nw, line, 'Κανένας.')) + '</div>';
     }),

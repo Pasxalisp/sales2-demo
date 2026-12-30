@@ -28,7 +28,7 @@
   PL.adminLink = LINK;
   /* μόλις μπήκε από την εφαρμογή λογαριασμός μόνο για Διαχείριση (lab/team/team.js): κατευθείαν στη Διαχείριση */
   if (!APP && me.admin) { let g = null; try { g = sessionStorage.getItem('pl.goadm'); sessionStorage.removeItem('pl.goadm'); } catch (e) { /* τίποτα */ } if (g) { location.replace(LINK.admin); return; } }
-  const u = PL.u, esc = u.esc, TF = PL.teamFigures;
+  const u = PL.u, esc = u.esc, eur = u.eur, TF = PL.teamFigures;
   const ROOM = matchMedia('(min-width: 760px)');   // τάμπλετ (όρθιο ή πλάγιο) και υπολογιστής
   /* τι δείχνει η Διαχείριση: από τα δικαιώματα του συνδεδεμένου (πίνακας ρόλων, js/perms.js· 29/11/2026) */
   const ADMIN = !!me.admin, CL = PL.perm('cl'), ALL = CL >= 3, LEADS = CL >= 2;   // ALL: όλες οι ομάδες· LEADS: ομάδα ή όλες
@@ -43,12 +43,10 @@
     return;
   }
   if (!LEADS && !GOADM) return;
-  const m0 = (n) => Math.round(+n || 0).toLocaleString('el-GR') + ' €';
   const pct = (a, b) => (b ? Math.round(a / b * 100) : 0);
   const sum = (L, f) => L.reduce((a, x) => a + (+f(x) || 0), 0);
   const initials = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
   const short = (n) => { const w = String(n || '').split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : w[0] || ''; };   // «Γιώργος Π.»
-  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const MN = ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ'];
   const LVT = { r: 'χρειάζεται βοήθεια', y: 'θέλει ματιά', g: 'πάει καλά' };
   const SV = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -93,7 +91,7 @@
     const grid = [0.25, 0.5, 0.75, 1].map((k) => `<line class="g" x1="0" x2="${W}" y1="${y(mx * k)}" y2="${y(mx * k)}"/>`).join('');
     return `<svg class="admch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Πωλήσεις και στόχος ανά μήνα">${grid}` + M.map((m, i) => {
       const x = 4 + i * bw, p = m.t ? m.s / m.t * 100 : 0;
-      return `<rect class="b ${TF.pc(p)}${i === n - 1 ? ' cur' : ''}" x="${x + bw * 0.2}" y="${y(m.s)}" width="${bw * 0.6}" height="${H - pad - y(m.s)}" rx="5"><title>${m0(m.s)} / στόχος ${m0(m.t)}</title></rect>` +
+      return `<rect class="b ${TF.pc(p)}${i === n - 1 ? ' cur' : ''}" x="${x + bw * 0.2}" y="${y(m.s)}" width="${bw * 0.6}" height="${H - pad - y(m.s)}" rx="5"><title>${eur(m.s)} / στόχος ${eur(m.t)}</title></rect>` +
         (m.t ? `<line class="t" x1="${x + bw * 0.12}" x2="${x + bw * 0.88}" y1="${y(m.t)}" y2="${y(m.t)}"/>` : '') + `<text x="${x + bw / 2}" y="${H - 6}">${MN[i]}</text>`;
     }).join('') + '</svg>';
   }
@@ -121,10 +119,10 @@
       name: `<td class="admtn">${dot(r.st.lvl)}<b>${esc(r.x.name)}</b>${r.x.role === 'lead' ? ' <span class="admtag">υπεύθυν.</span>' : ''}${r.x.id === me.id ? ' <small class="mu">(εσύ)</small>' : ''}</td>`,
       team: `<td>${esc((O.team(r.x.team) || {}).name || '')}</td>`,
       p: `<td><span class="admpct ${r.st.lvl}">${r.f.fl ? r.p + '%' : '—'}</span><span class="admbar"><i class="${r.st.lvl}" style="width:${Math.min(100, r.p)}%"></i>${r.f.fl ? `<u style="left:${Math.min(100, r.f.fl.exp)}%"></u>` : ''}</span></td>`,
-      sales: `<td class="num">${r.f.fl ? m0(r.f.fl.now.sales) : '—'}</td>`,
+      sales: `<td class="num">${r.f.fl ? eur(r.f.fl.now.sales) : '—'}</td>`,
       v30: `<td class="num">${r.f.v30}</td>`,
       due: `<td class="num${r.f.due.length >= 8 ? ' dn' : ''}">${r.f.due.length}</td>`,
-      debt: `<td class="num">${m0(r.f.debt)}</td>`,
+      debt: `<td class="num">${eur(r.f.debt)}</td>`,
     })[k];
     return `<div class="admtw"><table class="admtbl"><thead><tr>${cols.map(([k, t]) => `<th data-sort="${k}" class="${k === sort.k ? 'on' : ''}${['sales', 'v30', 'due', 'debt'].includes(k) ? ' num' : ''}">${t}${k === sort.k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>` +
       `<tbody>${rows.map((r) => `<tr data-k="member" data-id="${esc(r.x.id)}">${cols.map(([k]) => cell(k, r)).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -143,10 +141,10 @@
   function overview(box, D) {
     const L = D.L, T = tot(L), p = pct(T.sales, T.target), fl = (L.find((r) => r.f.fl) || { f: {} }).f.fl, dir = ALL;
     box.innerHTML = `<div class="admkpis">` +
-      kpi(IC.money, 'k1', 'Πωλήσεις ' + (fl ? fl.month : ''), m0(T.sales), 'από ' + m0(T.target) + ' στόχο') +
+      kpi(IC.money, 'k1', 'Πωλήσεις ' + (fl ? fl.month : ''), eur(T.sales), 'από ' + eur(T.target) + ' στόχο') +
       kpi(IC.target, 'k2', 'Στόχος μήνα', p + '%', fl ? 'έπρεπε ~' + fl.exp + '% σήμερα' : '', 'admpct ' + TF.pc(p)) +
       kpi(IC.pin, 'k3', 'Επισκέψεις 30 ημερών', sum(L, (r) => r.f.v30), 'σε ' + u.custs(sum(L, (r) => r.f.vc30))) +
-      kpi(IC.clock, 'k4', 'Εκκρεμότητες', sum(L, (r) => r.f.due.length), 'ανοιχτά υπόλοιπα ' + m0(sum(L, (r) => r.f.debt))) + '</div>' +
+      kpi(IC.clock, 'k4', 'Εκκρεμότητες', sum(L, (r) => r.f.due.length), 'ανοιχτά υπόλοιπα ' + eur(sum(L, (r) => r.f.debt))) + '</div>' +
       `<div class="admrow"><section class="admcard admwide"><h3>Πωλήσεις ανά μήνα <span class="admleg"><i class="b"></i>πωλήσεις <i class="t"></i>στόχος</span></h3>${chart(L)}</section>` +
       `<section class="admcard"><h3>Χρειάζεται προσοχή</h3><div class="admatts">${attention(L)}</div></section></div>` +
       (dir ? `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D.teams)}</section>` : '') +
@@ -281,7 +279,7 @@
     /* πλευρικό μενού: ενότητες, επιλογές, υποκατηγορίες (ανοίγουν όταν πατηθούν ή όταν μέσα τους είναι η σελίδα που βλέπεις) */
     const subOn = (it) => it.sub && it.sub.some((z) => z.k && cur && same(z, cur));
     const item = (it) => `<button class="admi${cur && same(it, cur) && !subOn(it) ? ' on' : ''}${subOn(it) ? ' in' : ''}" data-k="${it.k}" ${it.p ? `data-p="${esc(JSON.stringify(it.p))}"` : ''}>${it.i}<span>${esc(it.t)}</span>${it.sub ? `<i class="admcar${open.has(it.k) ? ' op' : ''}">${IC.chev}</i>` : ''}</button>`;
-    const subItem = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admsi${cur && same(z, cur) ? ' on' : ''}${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p))}" data-n="${esc(fold(z.full || z.t))}"${z.full ? ` title="${esc(z.full)}"` : ''}>` +
+    const subItem = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admsi${cur && same(z, cur) ? ' on' : ''}${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p))}" data-n="${esc(u.nn(z.full || z.t))}"${z.full ? ` title="${esc(z.full)}"` : ''}>` +
       `${z.dot ? dot(z.dot) : ''}<span>${esc(z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}</button>`);
     const paintSide = () => {
       $('#admnav').innerHTML = S.map((it) => (it.h ? `<h4>${esc(it.h)}</h4>` : `<div class="admg">${item(it)}${it.sub && open.has(it.k) ? `<div class="admsub">` +
@@ -289,7 +287,7 @@
         it.sub.map(subItem).join('') + '</div>' : ''}</div>`)).join('');
       Object.keys(q).forEach((k) => filter(k));
     };
-    const filter = (k) => { const s = fold(q[k]), box = el.querySelector(`[data-q="${k}"]`); if (!box) return;
+    const filter = (k) => { const s = u.nn(q[k]), box = el.querySelector(`[data-q="${k}"]`); if (!box) return;
       box.closest('.admsub').querySelectorAll('.admsi').forEach((b) => { b.hidden = !!s && !b.dataset.n.includes(s); }); };
     const crumbs = () => {
       const top = S.find((it) => it.k && (same(it, cur) || subOn(it))), sub = top && top.sub && top.sub.find((z) => z.k && same(z, cur));
@@ -344,13 +342,13 @@
   function phoneAdmin(el) {
     const S = menu(load());
     el.classList.add('admm');
-    const sub = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admmsi${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p || {}))}" data-n="${esc(fold(z.full || z.t))}">` +
+    const sub = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admmsi${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p || {}))}" data-n="${esc(u.nn(z.full || z.t))}">` +
       `${z.dot ? dot(z.dot) : ''}<span>${esc(z.full || z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}${IC.chev}</button>`);
     const row = (it) => `<div class="admmg"><button class="admmi" data-k="${it.k}" ${it.p ? `data-p="${esc(JSON.stringify(it.p))}"` : ''}${it.sub ? ` aria-expanded="${phoneOpen.has(it.k)}"` : ''}>` +
       `<span class="admmic">${it.i}</span><span>${esc(it.t)}</span><i class="${it.sub ? 'admcar' + (phoneOpen.has(it.k) ? ' op' : '') : ''}">${IC.chev}</i></button>` +
       (it.sub && phoneOpen.has(it.k) ? `<div class="admmsub">${it.search ? `<label class="admsrch">${IC.search}<input type="search" data-q="${it.k}" placeholder="Αναζήτηση" value="${esc(phoneQ[it.k] || '')}" aria-label="Αναζήτηση στο ${esc(it.t)}"></label>` : ''}` +
         phoneSub(it).map(sub).join('') + '</div>' : '') + '</div>';
-    const filter = (k) => { const s0 = fold(phoneQ[k]), inp = el.querySelector(`[data-q="${k}"]`); if (!inp) return;
+    const filter = (k) => { const s0 = u.nn(phoneQ[k]), inp = el.querySelector(`[data-q="${k}"]`); if (!inp) return;
       inp.closest('.admmsub').querySelectorAll('.admmsi').forEach((b) => { b.hidden = !!s0 && !b.dataset.n.includes(s0); }); };
     const paint = () => {
       const groups = []; S.forEach((it) => { if (it.h) groups.push({ h: it.h, L: [] }); else (groups[groups.length - 1] || (groups[0] = { h: '', L: [] })).L.push(it); });

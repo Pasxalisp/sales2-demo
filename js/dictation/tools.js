@@ -101,7 +101,7 @@
     { name: 'who_bought', description: "Ποιοι πελάτες αγόρασαν ένα προϊόν (από τα είδη πελατών του συστήματος, φέτος και ίδια περίοδο πέρσι, σε τεμάχια). product = λέξεις του προϊόντος (π.χ. «colorance 5na», «βαφή 7n», «silklift strong»· τα παρατσούκλια βαφή/ρεφλέ/ντεκαπάζ/οξυζενέ/πλεξ/λουτήρα γίνονται δεκτά). cities = πόλεις όπως γράφονται στο πελατολόγιο (π.χ. ΑΛΕΞ/ΠΟΛΗ, ΞΑΝΘΗ, ΚΟΜΟΤΗΝΗ, ΘΕΣΣΑΛΟΝΙΚΗ)· κενό = όλες. Δεν υπάρχει ημερομηνία κάθε αγοράς.",
       inputSchema: { type: 'object', properties: { product: str, cities: { type: 'array', items: str } }, required: ['product'] },
       execute: async (x) => {
-        await S.use('items'); const flat = (v) => String(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(), all = new Set(M.clients().map((c) => c.city)), cs = new Set(), miss = [];
+        await S.use('items'); const flat = PL.u.nn, all = new Set(M.clients().map((c) => c.city)), cs = new Set(), miss = [];
         (x.cities || []).forEach((s) => { const k = [...all].find((c) => flat(c) === flat(s)) || [...all].find((c) => flat(c).startsWith(flat(s).slice(0, 4))); if (k) cs.add(k); else miss.push(s); });
         const r = PL.wb.query(String(x.product || ''), cs, 'c'); if (!r) return 'κενό προϊόν';
         return JSON.stringify({ period: '1/1 έως ' + u.fd(r.d) + ' φέτος και ίδια περίοδος πέρσι', cities: [...cs], unknown_cities: miss, matched_items: Object.keys(r.names).slice(0, 15),
