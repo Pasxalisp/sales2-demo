@@ -41,18 +41,18 @@
   /* κατάσταση πελάτη → χρώμα (η σειρά είναι και προτεραιότητα) */
   const m60 = () => new Date(Date.parse(u.today()) - 60 * 864e5).toISOString().slice(0, 10);
   const owes = (id) => +((S.get('balances', id) || {}).amount || 0) >= 1;
-  const behind = (id) => { const d = (S.get('deals', 'all') || {})[id]; if (!d) return false; const i = M.deal(d); return !i.done && i.ahead < 0; };
+  const behind = (id) => { const d = M.dealsAll()[id]; if (!d) return false; const i = M.deal(d); return !i.done && i.ahead < 0; };
   const KINDS = [
     ['no', 'Δεν ενδιαφέρεται', '#3a6fd8', (c) => M.out(c.i) === 'no'],
     ['sos', '⭐ SOS', '#e0a100', (c) => !!S.get('sos', c.i)],
     ['owe', 'Με υπόλοιπο', '#c8463c', (c) => owes(c.i)],
     ['deal', 'Συμφωνία πίσω', '#7a3fb8', (c) => behind(c.i)],
-    ['tz', 'Με τζίρο', '#2f8a63', (c) => M.tz(c) > 0],
+    ['tz', 'Με τζίρο', '#2f8a63', M.active],
     ['zero', 'Χωρίς τζίρο', '#8c968f', () => true],
   ];
   const kindOf = (c) => KINDS.find((k) => k[3](c));
-  const FILTERS = { all: ['Όλοι', () => true], tz: ['Με τζίρο', (c) => M.tz(c) > 0], owe: ['Με υπόλοιπο', (c) => owes(c.i)], sos: ['SOS', (c) => !!S.get('sos', c.i)],
-    old: ['60+ μέρες χωρίς επίσκεψη', (c) => { const v = M.lastVisit(c.i); return M.tz(c) > 0 && (!v || v < m60()); }], deal: ['Συμφωνία πίσω', (c) => behind(c.i)] };
+  const FILTERS = { all: ['Όλοι', () => true], tz: ['Με τζίρο', M.active], owe: ['Με υπόλοιπο', (c) => owes(c.i)], sos: ['SOS', (c) => !!S.get('sos', c.i)],
+    old: ['60+ μέρες χωρίς επίσκεψη', (c) => { const v = M.lastVisit(c.i); return M.active(c) && (!v || v < m60()); }], deal: ['Συμφωνία πίσω', (c) => behind(c.i)] };
   const st = { f: 'all', mode: 'all', city: '' };   // mode: all | plan | near
 
   let lib = null;
@@ -83,7 +83,7 @@
       const items = () => M.clients().filter((c) => M.out(c.i) !== 'closed').map((c) => ({ c, p: pos(c) })).filter((x) => x.p);
       const popup = (c, p, n) => { const g = M.gold(c), v = M.lastVisit(c.i), b = +((S.get('balances', c.i) || {}).amount || 0), h = PL.call.mapUrl(c);
         return `<div class="lmpop"><b>${n ? n + '. ' : ''}${esc(c.name)}</b><div class="mu">${esc(c.addr || '')}${c.addr ? ', ' : ''}${esc(c.city)}</div>` +
-          `<div>${g ? 'Goldwell φέτος ' + money(g[1]) : 'Χωρίς τζίρο'}${b >= 1 ? ` · <span class="dn">υπόλοιπο ${money(b)}</span>` : ''}</div><div class="mu">${v ? 'Τελευταία επίσκεψη ' + esc(u.fd(v)) : 'Καμία επίσκεψη'}${p[2] ? '' : ' · θέση κατά προσέγγιση'}</div>` +
+          `<div>${!g ? 'Χωρίς τζίρο' : g[1] > 0 || !M.early() ? 'Goldwell φέτος ' + money(g[1]) : 'Goldwell πέρσι ' + money(g[2])}${b >= 1 ? ` · <span class="dn">υπόλοιπο ${money(b)}</span>` : ''}</div><div class="mu">${v ? 'Τελευταία επίσκεψη ' + esc(u.fd(v)) : 'Καμία επίσκεψη'}${p[2] ? '' : ' · θέση κατά προσέγγιση'}</div>` +
           `<div class="lmpb"><button data-lmo="${esc(c.i)}">Καρτέλα</button>${h ? `<a class="btn" href="${esc(h)}" target="_blank" rel="noopener">Οδηγίες</a>` : ''}</div></div>`; };
       const dot = (L, x, n) => { const k = kindOf(x.c);
         if (n) return L.marker([x.p[0], x.p[1]], { icon: L.divIcon({ className: 'lmn', html: `<span style="background:${k[2]}">${n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14] }) });

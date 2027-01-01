@@ -1,5 +1,5 @@
 /* ΠΑΡΑΓΓΕΛΙΕΣ — κοινά (προδιαγραφές: claude/pelatologio-v2/paraggelia-prodiagrafes.md, απόφαση 10/12/2026):
-   κατάλογος ειδών με τη σειρά του orders, στοκ/δεσμευμένα/αναμενόμενα, ιστορικό πελάτη (Πέρσι→Φέτος), δημοφιλή («κίτρινοι» κωδικοί),
+   κατάλογος ειδών με τη σειρά του orders, στοκ/δεσμευμένα/αναμενόμενα, αγορές πελάτη (Πέρσι→Φέτος), δημοφιλή («κίτρινοι» κωδικοί),
    λογαριασμοί με έκπτωση, καταστάσεις, κανόνας έγκρισης, κείμενο για το orders.
    Το πρόγραμμα ΠΟΤΕ δεν στέλνει τίποτα στο orders· ο πωλητής την περνάει μόνος του (μόνο ανάγνωση στο σύστημα της εταιρείας). */
 (function () {
@@ -72,11 +72,11 @@
     out.sort((a, b) => b[0] - a[0] || a[1][1].localeCompare(b[1][1])); return out.slice(0, lim || 40).map((a) => a[1]);
   }
 
-  /* Ιστορικό πελάτη: τεμάχια πέρσι (ίδια περίοδο) → φέτος, ανά είδος (items/{πελάτης}, όνομα είδους όπως στο orders). */
+  /* Αγορές πελάτη: τεμάχια πέρσι (M.was: ίδια περίοδο, ή όλο το πέρσι στην αρχή της χρονιάς) → φέτος, ανά είδος (όνομα όπως στο orders). */
   const key = (n) => nn(n).replace(/\s+/g, ' ');
-  const histC = {}; S.on('items', () => { for (const k in histC) delete histC[k]; pop = null; });
+  const histC = {}; ['items', 'cats'].forEach((c) => S.on(c, () => { for (const k in histC) delete histC[k]; pop = null; }));
   const hist = (cid) => { if (!cid) return {}; if (histC[cid]) return histC[cid]; const m = {};
-    ((S.get('items', cid) || {}).it || []).forEach((x) => { const qp = +x.qp || 0, qc = +x.qc || 0; if (qp || qc) m[key(x.n)] = { qp, qc }; });
+    M.items(cid).forEach((x) => { const qp = M.was(x), qc = +x.qc || 0; if (qp || qc) m[key(x.n)] = { qp, qc, gone: M.gone(x) }; });
     return (histC[cid] = m); };
   const histOf = (cid, x) => hist(cid)[key(x[1])] || null;
   /* Δημοφιλή: τα 30 είδη που παίρνουν οι περισσότεροι πελάτες του πωλητή (πέρσι ή φέτος). Σημειώνονται μέσα στη λίστα· η σειρά δεν αλλάζει. */

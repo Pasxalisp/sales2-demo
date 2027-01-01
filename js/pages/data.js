@@ -106,9 +106,9 @@
           const f = e.target.files && e.target.files[0]; e.target.value = ''; upd = null;
           if (!f) return;
           try {
-            upd = D().readUpdate(await f.text());
+            const r = D().readUpdate(await f.text()), old = await D().closing(r.docs, D().readNow); upd = r;
             const rows = Object.entries(upd.by).filter(([c]) => LBL[c]).map(([c, n]) => `<tr><td>${LBL[c]}</td><td style="text-align:right"><b>${n}</b></td></tr>`).join('');
-            say(`<p style="margin:10px 0 4px"><b>Ενημέρωση ${esc(upd.date ? PL.u.fd(upd.date) : '')}</b>${upd.note ? ' · ' + esc(upd.note) : ''}</p>` +
+            say(`<p style="margin:10px 0 4px"><b>Ενημέρωση ${esc(upd.date ? PL.u.fd(upd.date) : '')}</b>${upd.note ? ' · ' + esc(upd.note) : ''}</p>` + D().closingNote(old && old.year) +
               `<table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>` +
               `<p><button class="pri" id="updgo">Εισαγωγή</button> <button id="updx">Άκυρο</button></p>`);
           } catch (er) { say(`<p class="mu" style="color:var(--rd)">${esc((er && er.message) || String(er))}</p>`); }

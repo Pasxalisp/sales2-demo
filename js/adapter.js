@@ -5,7 +5,7 @@
    Δοκιμαστική έκδοση σε δική της σελίδα: το js/demo-seed.js ορίζει window.PL_LOCAL = {key, seed:{path: doc}}.
    Τότε η τοπική μνήμη ξεκινά από τα ψεύτικα δεδομένα και οι αλλαγές του χρήστη φυλάγονται στη συσκευή (localStorage).
    Με βάση δεδομένων (db.html, lab/supa/session.js): το PL_LOCAL.remote γράφει κάθε αλλαγή στη βάση και φέρνει τις αλλαγές
-   άλλης συσκευής (listen)· now(διαδρομή) = τι ισχύει τώρα. Τα δεδομένα φορτώνουν πριν ξεκινήσει η εφαρμογή (window.PL_BOOT).
+   άλλης συσκευής (listen)· now(διαδρομή) = τι ισχύει τώρα· far(συλλογή) = υπόσχεση για όσες δεν έρχονται στο άνοιγμα. Τα δεδομένα φορτώνουν πριν ξεκινήσει η εφαρμογή (window.PL_BOOT).
    Πολλοί χρήστες (PL.adapter.org): χρήστες, ομάδες, ποιος βλέπει ποιον και τα δεδομένα ενός πωλητή για τον υπεύθυνο/διευθυντή.
    Σήμερα υπάρχει μόνο στη δοκιμαστική (lab/team/session.js, PL_LOCAL.org)· στο claude.ai είναι null. Στην κανονική έκδοση
    θα τα δίνει ο server (π.χ. Supabase): org.me, teams(), team(id), sellers(tid), data(uid) → {all, get}, users(), saveUser(x), login/logout. */
@@ -106,6 +106,8 @@
     ready,
     mode: () => mode,
     userId: () => uid,
+    /* η χρονιά που τρέχει (js/year.js): του ημερολογίου· το δημόσιο demo με τα σταθερά ψεύτικα στοιχεία δηλώνει τη δική του (PL_LOCAL.year) */
+    year: () => (LOCAL && LOCAL.year) || new Date().getFullYear(),
     org: (LOCAL && LOCAL.org) || null,
     /* Ένας χρήστης χωρίς server (Sales 2.0 στο claude.ai): ο ίδιος περνά την ενημέρωση από το orders και κρατά αντίγραφο
        (Ρυθμίσεις → Δεδομένα, js/pages/data.js). Με λογαριασμούς ή στο δοκιμαστικό τα κάνει ο server. */
@@ -137,7 +139,11 @@
          μπορεί να είναι μερικές (metadata.fromCache), η ολόκληρη έρχεται αμέσως μετά (αν αργήσει 3″, διαβάζεται χωριστά, complete). Αν κοπεί η σύνδεση με
          την πλατφόρμα, ανοίγει ξανά μόνη της. */
       watch(col, cb, err) {
-        if (!db) { const w = { col, cb }; memWatch.add(w); cb(memList(col)); return () => memWatch.delete(w); }
+        if (!db) {
+          const w = { col, cb }, far = LOCAL && LOCAL.remote && LOCAL.remote.far(col); memWatch.add(w);   // far: συλλογή που δεν έρχεται στο άνοιγμα (ράφι κλειστής χρονιάς, js/year.js)
+          if (far) far.then((m) => { Object.entries(m).forEach(([id, d]) => mem.set(col + '/' + id, d)); cb(memList(col)); }); else cb(memList(col));
+          return () => memWatch.delete(w);
+        }
         let w = COL.get(col), off = null, gone = false, tries = 0; if (!w) COL.set(col, (w = { docs: null, all: false, cbs: new Set() })); w.cbs.add(cb);
         const open = () => {
           off = db.collection(col).onSnapshot((s) => {

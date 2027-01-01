@@ -76,9 +76,8 @@
         }
         if (S.loaded('deals') && $('#hdlc')) {   // χωρίς το δικαίωμα (π.χ. Λογιστήριο) δεν υπάρχει το πλακίδιο
           /* οι συμφωνίες είναι ΕΝΑ έγγραφο: deals/all = {πελάτης: {goal, ty, ly}, _d: ημερομηνία} */
-          const L = Object.entries(M.dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k)), n = L.length;
-          const tg = L.reduce((a, [, x]) => a + (x.goal || 0), 0), tt = L.reduce((a, [, x]) => a + (x.ty || 0), 0);
-          $('#hdlc').textContent = n ? PL.u.custs(n) + ' · ' + (tg ? Math.round(tt / tg * 100) : 0) + '%' : 'Από το orders';
+          const DL = PL.deals, T = DL.sums(DL.list()), P = T.n ? T : DL.sums(DL.list(M.before()));
+          $('#hdlc').textContent = P.n ? (T.n ? '' : 'Πέρσι ') + PL.u.custs(P.n) + ' · ' + DL.pct(P) + '%' : 'Από το orders';
         }
       };
       const setMatch = () => {
@@ -98,7 +97,7 @@
       all();
       /* δοκιμαστικά (φάκελος lab/, μόνο στη δοκιμαστική έκδοση): PL.labActs με page 'home' και mount(#home) → καθάρισμα */
       const labs = (PL.labActs || []).filter((x) => x.page === 'home' && x.mount).map((x) => x.mount($('#home') || el));
-      const offs = ['clients', 'prospects', 'plans', 'tech', 'seminars', 'campaigns', 'balances', 'deals', 'settings', 'xout', 'treq'].map((c) => S.on(c, all));
+      const offs = ['clients', 'prospects', 'plans', 'tech', 'seminars', 'campaigns', 'balances', 'deals', 'cats', 'settings', 'xout', 'treq'].map((c) => S.on(c, all));
       offs.push(PL.bus.on('due', setDue));
       return () => { document.body.classList.remove('home'); offs.concat(labs).forEach((f) => f && f()); };
     },

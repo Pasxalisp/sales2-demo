@@ -36,7 +36,7 @@
 .cchip.sos { background: #fdecea; border-color: #e2735f; color: #b2392a; }
 .cchip.tech { background: var(--techbg); border-color: var(--tech); color: var(--tech); }
 .cchip.sem { background: var(--sembg); border-color: var(--sem); color: var(--sem); }
-.cchip.camp { background: var(--campbg); border-color: var(--camp); color: var(--camp); }
+.cchip.cmp { background: var(--campbg); border-color: var(--camp); color: var(--camp); }
 .cchip[aria-pressed="true"] { font-weight: 600; }
 .cchip[aria-pressed="true"] svg { color: inherit; }
 @media (prefers-color-scheme:dark) {
@@ -48,10 +48,11 @@
 
 /* ---- Νούμερα: με μια ματιά (Τζίρος, Goldwell, Υπόλοιπο), συμφωνία, και γραμμές που ανοίγουν με πάτημα ---- */
 .cglance { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 10px 0 0; border: 1px solid var(--bd); border-radius: 14px; background: var(--card); overflow: hidden; }
-.cgl { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 11px; border-left: 1px solid var(--bd); }
+.cgl { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 11px; border-left: 1px solid var(--bd); container-type: inline-size; }
 .cgl:first-child { border-left: 0; }
 .cgl .cgll { color: var(--mu); font-size: calc(12 * var(--u)); font-weight: 600; letter-spacing: .2px; }
-.cgl b { font-size: calc(18.5 * var(--u)); line-height: 1.2; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* το ποσό δεν κόβεται ποτέ: μικραίνει όσο χρειάζεται για να χωράει στο κουτάκι του (--n = πόσοι χαρακτήρες) */
+.cgl b { font-size: min(calc(18.5 * var(--u)), calc(100cqi / (var(--n, 8) * .555))); line-height: 1.2; letter-spacing: -.3px; white-space: nowrap; }
 .cgl .cgls { color: var(--mu); font-size: calc(12 * var(--u)); line-height: 1.25; }
 .cgl.bad b { color: var(--rd); }
 .cgl.ok b { color: var(--ac); }
@@ -73,6 +74,7 @@
 .cgr.fy > i { background: color-mix(in srgb, var(--mu) 45%, transparent); }
 .cbf { margin-top: 6px; color: var(--mu); font-size: calc(12.5 * var(--u)); line-height: 1.4; }
 .cig td { background: var(--ac2); font-weight: 700; }
+.ctot td { font-weight: 700; }
 .cit .cig td:first-child { padding-left: 6px; }
 .cit .cii td:first-child { padding-left: 12px; }
 .cfb .oi { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bd); font-size: calc(14 * var(--u)); cursor: pointer; }
@@ -111,6 +113,5 @@
 }
 @media (max-width: 359px) {
   .cgl { padding: 8px 8px; }
-  .cgl b { font-size: calc(15.5 * var(--u)); letter-spacing: -.4px; }
   .cchip { flex-basis: 40%; }
 }

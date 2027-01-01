@@ -51,7 +51,7 @@
     const co = cityList(stops), rk = {}; co.forEach((cy) => E.cityOrder(cy).forEach((id, k) => (rk[id] = k)));
     return stops.slice().sort((a, b) => { const A = M.byId(a.id) || {}, B = M.byId(b.id) || {}; return co.indexOf(A.city) - co.indexOf(B.city) || (b.sos ? 1 : 0) - (a.sos ? 1 : 0) || (rk[a.id] ?? 1e6) - (rk[b.id] ?? 1e6); });
   };
-  E.tzSort = (stops) => { const co = cityList(stops); return stops.slice().sort((a, b) => { const A = M.byId(a.id) || {}, B = M.byId(b.id) || {}; return co.indexOf(A.city) - co.indexOf(B.city) || (b.sos ? 1 : 0) - (a.sos ? 1 : 0) || M.tz(B) - M.tz(A); }); };
+  E.tzSort = (stops) => { const co = cityList(stops); return stops.slice().sort((a, b) => { const A = M.byId(a.id) || {}, B = M.byId(b.id) || {}; return co.indexOf(A.city) - co.indexOf(B.city) || (b.sos ? 1 : 0) - (a.sos ? 1 : 0) || M.rank(B) - M.rank(A); }); };
   /* Μαθαίνει τη σειρά που έβαλε ο πωλητής (όταν μετακινεί πελάτες), ανά πόλη. */
   E.learnRoute = async (stops) => {
     for (const cy of cityList(stops)) {
@@ -67,17 +67,17 @@
   E.owB = (id) => { const b = S.get('balances', id) || {}; return { a: +b.amount || 0, o: +b.over || 0, x: +b.bounced || 0 }; };
   E.manual = (id) => {
     if (S.get('manual', id)) return true;
-    return Object.values(S.all('plans')).some((p) => (p.stops || []).some((x) => x.id === id && (x.added || (p.mode === 'free' && x.done && !(M.tz(M.byId(id) || {}) > 0)))));
+    return Object.values(S.all('plans')).some((p) => (p.stops || []).some((x) => x.id === id && (x.added || (p.mode === 'free' && x.done && !M.active(M.byId(id) || {})))));
   };
   E.setManual = async (id) => { if (S.get('manual', id)) return; const c = M.byId(id), doc = { d: u.today(), name: c ? c.name : '' }; await db().set('manual/' + id, doc); };
 
-  /* πελάτες χωρίς τζίρο για την επιλογή sel (πόλεις / περιοχές), πρώτοι όσοι έχουν να μπουν τον περισσότερο καιρό */
+  /* πελάτες χωρίς τζίρο (M.active: τίποτα τους τελευταίους 12 μήνες) για την επιλογή sel (πόλεις / περιοχές), πρώτοι όσοι έχουν να μπουν τον περισσότερο καιρό */
   E.zeroQueue = (sel, excl) => {
     const last = {};
     Object.values(S.all('plans')).forEach((pl) => (pl.stops || []).forEach((s) => { if (s.zero && (!last[s.id] || pl.created > last[s.id])) last[s.id] = pl.created; }));
     Object.entries(S.all('zskip')).forEach(([id, z]) => { if (z.d && (!last[id] || z.d > last[id])) last[id] = z.d; });
     const m6 = dateAgo(6);
-    return M.live().filter((c) => E.inSel(sel, c) && !c.prospect && !S.get('sos', c.i) && M.tz(c) <= 0 && !excl.has(c.i) &&
+    return M.live().filter((c) => E.inSel(sel, c) && !c.prospect && !S.get('sos', c.i) && !M.active(c) && !excl.has(c.i) &&
       !(((S.get('zskip', c.i) || {}).n >= 2) && String((S.get('zskip', c.i) || {}).d || '') >= m6))
       .sort((a, b) => { const x = last[a.i] || '', y = last[b.i] || ''; return x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name, 'el'); });
   };
@@ -96,9 +96,9 @@
     Object.entries(S.all('visits')).forEach(([id, v]) => (v.dates || []).forEach((d) => tch(id, d)));
     Object.values(S.all('tasks')).forEach((x) => tch(x.cid, x.d));
     Object.values(plans).forEach((p) => (p.stops || []).forEach((x) => { if (x.done) tch(x.id, x.doneDate || p.created); }));
-    const recentTouch = new Set(inArea.filter((c) => !(M.tz(c) > 0) && touch[c.i] && touch[c.i] >= m6).map((c) => c.i));
+    const recentTouch = new Set(inArea.filter((c) => !M.active(c) && touch[c.i] && touch[c.i] >= m6).map((c) => c.i));
     const sos = (id) => !!S.get('sos', id);
-    const act = inArea.filter((c) => c.prospect || M.tz(c) > 0 || sos(c.i) || recentTouch.has(c.i) || M.bal.owes(c.i) || E.manual(c.i));
+    const act = inArea.filter((c) => c.prospect || M.active(c) || sos(c.i) || recentTouch.has(c.i) || M.bal.owes(c.i) || E.manual(c.i));
     const actPl = Object.entries(plans).filter(([, p]) => !p.closed && E.overlaps(p, sel));
     const inPlan = new Set(); actPl.forEach(([, p]) => (p.stops || []).forEach((x) => inPlan.add(x.id)));
     return { act, visited, recent, actPl, inPlan, touch, recentTouch };

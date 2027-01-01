@@ -246,14 +246,14 @@
       $('#smpk').innerHTML = '<option value="">Όλες οι κατηγορίες</option>' + M.PR.map((k) => `<option value="${esc(k)}">Δουλεύει ${esc(k)}</option>`).join('');
       const list = () => {
         const inS = params.inSet ? params.inSet() : new Set(), cy = $('#smpc').value, k = $('#smpk').value, q = u.nn($('#smpq').value).trim(), z = $('#smpz').checked, pc = cs ? new Set(cs) : null;
-        return C.filter((c) => (cy ? c.city === cy : (!pc || pc.has(c.city))) && (!k || M.works(c.i).includes(k)) && (!z || (M.tz(c) || 0) > 0) && (!q || u.nn(c.name + ' ' + (c.alt || []).join(' ') + ' ' + c.code).includes(q)))
-          .sort((a, b) => String(a.city).localeCompare(String(b.city), 'el') || (M.tz(b) || 0) - (M.tz(a) || 0)).map((c) => ({ c, in: inS.has(c.i) }));
+        return C.filter((c) => (cy ? c.city === cy : (!pc || pc.has(c.city))) && (!k || M.works(c.i).includes(k)) && (!z || M.active(c)) && (!q || u.nn(c.name + ' ' + (c.alt || []).join(' ') + ' ' + c.code).includes(q)))
+          .sort((a, b) => String(a.city).localeCompare(String(b.city), 'el') || M.rank(b) - M.rank(a)).map((c) => ({ c, in: inS.has(c.i) }));
       };
       const btn = () => { $('#smpok').textContent = sel.size ? 'Προσθήκη (' + sel.size + ')' : 'Διάλεξε πελάτες'; $('#smpok').disabled = !sel.size; };
       const paint = () => {
         const L = list(); let cc = '';
-        $('#smpl').innerHTML = L.length ? L.map(({ c, in: i }) => { const hd = !$('#smpc').value && c.city !== cc ? (cc = c.city, `<h3>${esc(cc)}</h3>`) : '', e = M.entries(c.i)[0], tz = M.tz(c) || 0;
-          return hd + `<label class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:6px 0;color:var(--tx);font-size:calc(15*var(--u))${i ? ';opacity:.55' : ''}"><input type="checkbox" data-smp="${esc(c.i)}" ${i || sel.has(c.i) ? 'checked' : ''} ${i ? 'disabled' : ''} style="width:22px;height:22px;flex:none"><span style="flex:1;min-width:0"><span class="nm">${PL.prospects.tag(c)}${esc(c.name)}</span><br><span class="mu">${esc(c.city)}${tz > 0 ? ' · ' + money(tz) : ' · χωρίς τζίρο'}${e && e.d ? ' · τελ. επαφή ' + esc(e.d) : ''}${i ? ' · ήδη μέσα' : ''}</span></span></label>`; }).join('')
+        $('#smpl').innerHTML = L.length ? L.map(({ c, in: i }) => { const hd = !$('#smpc').value && c.city !== cc ? (cc = c.city, `<h3>${esc(cc)}</h3>`) : '', e = M.entries(c.i)[0], tz = M.tzTxt(c);
+          return hd + `<label class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:6px 0;color:var(--tx);font-size:calc(15*var(--u))${i ? ';opacity:.55' : ''}"><input type="checkbox" data-smp="${esc(c.i)}" ${i || sel.has(c.i) ? 'checked' : ''} ${i ? 'disabled' : ''} style="width:22px;height:22px;flex:none"><span style="flex:1;min-width:0"><span class="nm">${PL.prospects.tag(c)}${esc(c.name)}</span><br><span class="mu">${esc(c.city)}${tz ? ' · ' + tz : ' · χωρίς τζίρο'}${e && e.d ? ' · τελ. επαφή ' + esc(e.d) : ''}${i ? ' · ήδη μέσα' : ''}</span></span></label>`; }).join('')
           : '<p class="mu">Κανένας πελάτης με αυτά τα φίλτρα.</p>';
         $('#smpn').textContent = u.custs(L.length); btn();
       };

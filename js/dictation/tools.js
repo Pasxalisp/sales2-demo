@@ -98,14 +98,14 @@
         D.onReminder && D.onReminder({ title: t, date: String(date), time: tm, req });
         return 'Η σελίδα ΔΕΝ μπορεί να βάλει υπενθύμιση. Πες στον πωλητή να πατήσει «Αντιγραφή για το chat» και να το επικολλήσει στη συνομιλία του project, όπου μπαίνει κατευθείαν στο ημερολόγιο του iPhone.'; } },
 
-    { name: 'who_bought', description: "Ποιοι πελάτες αγόρασαν ένα προϊόν (από τα είδη πελατών του συστήματος, φέτος και ίδια περίοδο πέρσι, σε τεμάχια). product = λέξεις του προϊόντος (π.χ. «colorance 5na», «βαφή 7n», «silklift strong»· τα παρατσούκλια βαφή/ρεφλέ/ντεκαπάζ/οξυζενέ/πλεξ/λουτήρα γίνονται δεκτά). cities = πόλεις όπως γράφονται στο πελατολόγιο (π.χ. ΑΛΕΞ/ΠΟΛΗ, ΞΑΝΘΗ, ΚΟΜΟΤΗΝΗ, ΘΕΣΣΑΛΟΝΙΚΗ)· κενό = όλες. Δεν υπάρχει ημερομηνία κάθε αγοράς.",
+    { name: 'who_bought', description: "Ποιοι πελάτες αγόρασαν ένα προϊόν (από τα είδη πελατών του συστήματος, φέτος και πέρσι, σε τεμάχια· ποια περίοδο μετρά το «πέρσι» το λέει το period). product = λέξεις του προϊόντος (π.χ. «colorance 5na», «βαφή 7n», «silklift strong»· τα παρατσούκλια βαφή/ρεφλέ/ντεκαπάζ/οξυζενέ/πλεξ/λουτήρα γίνονται δεκτά). cities = πόλεις όπως γράφονται στο πελατολόγιο (π.χ. ΑΛΕΞ/ΠΟΛΗ, ΞΑΝΘΗ, ΚΟΜΟΤΗΝΗ, ΘΕΣΣΑΛΟΝΙΚΗ)· κενό = όλες. Δεν υπάρχει ημερομηνία κάθε αγοράς.",
       inputSchema: { type: 'object', properties: { product: str, cities: { type: 'array', items: str } }, required: ['product'] },
       execute: async (x) => {
-        await S.use('items'); const flat = PL.u.nn, all = new Set(M.clients().map((c) => c.city)), cs = new Set(), miss = [];
+        await Promise.all(['items', 'cats'].map((c) => S.use(c))); const flat = PL.u.nn, all = new Set(M.clients().map((c) => c.city)), cs = new Set(), miss = [];
         (x.cities || []).forEach((s) => { const k = [...all].find((c) => flat(c) === flat(s)) || [...all].find((c) => flat(c).startsWith(flat(s).slice(0, 4))); if (k) cs.add(k); else miss.push(s); });
         const r = PL.wb.query(String(x.product || ''), cs, 'c'); if (!r) return 'κενό προϊόν';
-        return JSON.stringify({ period: '1/1 έως ' + u.fd(r.d) + ' φέτος και ίδια περίοδος πέρσι', cities: [...cs], unknown_cities: miss, matched_items: Object.keys(r.names).slice(0, 15),
-          customers: r.rows.slice(0, 40).map((y) => ({ id: y.c.i, name: y.c.name, city: y.c.city, this_year_qty: y.qc, last_year_qty: y.qp, items: y.its.map((i) => i.n + ' ' + (+i.qc || 0) + '/' + (+i.qp || 0)) })), total_customers: r.rows.length }); } },
+        return JSON.stringify({ period: PL.wb.period(M, r.d), cities: [...cs], unknown_cities: miss, matched_items: Object.keys(r.names).slice(0, 15),
+          customers: r.rows.slice(0, 40).map((y) => ({ id: y.c.i, name: y.c.name, city: y.c.city, this_year_qty: y.qc, last_year_qty: y.qp, items: y.its.map((i) => i.n + ' ' + (+i.qc || 0) + '/' + M.was(i)) })), total_customers: r.rows.length }); } },
 
     { name: 'add_to_plan', description: "Προσθέτει πελάτη (και προσωρινό) σε ανοιχτό ημερήσιο πρόγραμμα. Χρησιμοποίησέ το όταν πει «βάλε τον στο πρόγραμμα». Αν δεν υπάρχει στη λίστα, πρώτα add_temporary_customer και μετά αυτό. city = πόλη του προγράμματος (κενό = το πιο πρόσφατο ανοιχτό που περιέχει την πόλη του πελάτη).",
       inputSchema: { type: 'object', properties: { customer_id: str, city: str }, required: ['customer_id'] },

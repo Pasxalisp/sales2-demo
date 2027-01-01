@@ -51,28 +51,26 @@
         $('#chips').innerHTML = `<button class="chip ${!cq && !onlyT && !yf && !st.out ? 'on' : ''}" data-c="">Όλοι</button>` + (MON ? `<button class="chip ${onlyT ? 'on' : ''}" data-t="1">Με τζίρο</button><button class="chip ${yf === 'up' ? 'on' : ''}" data-y="up">▲ Θετικοί</button><button class="chip ${yf === 'dn' ? 'on' : ''}" data-y="dn">▼ Αρνητικοί</button>` : '') + (nOut ? `<button class="chip ${st.out ? 'on' : ''}" data-xo="1">🚫 Εκτός (${nOut})</button>` : '');
         const base = C.filter((c) => (st.out ? M.out(c.i) : !M.out(c.i) || t) && (!cq || nn(c.city).includes(cq)) && (!yf || (M.yoy(c) && M.yoy(c).cls === yf)) &&
           (!t || nn(c.name + ' ' + (c.alt || []).join(' ') + ' ' + c.addr + ' ' + c.city + ' ' + c.t1 + ' ' + c.t2 + ' ' + (c.more || []).join(' ') + ' ' + (c.codes || [c.code]).join(' ') + ' ' + (c.afm || '')).includes(t)));
-        const tz = new Map(base.map((c) => [c.i, M.tz(c)]));
-        const L = base.filter((c) => !onlyT || tz.get(c.i) > 0);
-        L.sort((a, b) => (!!b.prospect - !!a.prospect) || (tz.get(b.i) - tz.get(a.i)) || a.name.localeCompare(b.name, 'el'));
+        const rk = new Map(base.map((c) => [c.i, M.rank(c)]));
+        const L = base.filter((c) => !onlyT || M.active(c));
+        L.sort((a, b) => (!!b.prospect - !!a.prospect) || (rk.get(b.i) - rk.get(a.i)) || a.name.localeCompare(b.name, 'el'));
         const SOS = S.all('sos'), TECH = S.all('tech'), today = u.today();
         /* κάρτα πελάτη (εκδοχή Α, απόφαση Πασχάλη 28/11/2026): όνομα και πόλη αριστερά, ποσό με κουτάκι ▲/▼% δεξιά,
            εικονίδια σε τελευταία επίσκεψη / «Να πω» / Επικοινωνία, κατηγορίες σε κουτάκια. Χρώμα κουτακιού = πορεία της κατηγορίας
-           φέτος σε σχέση με πέρσι ίδια περίοδο, ΧΩΡΙΣ νούμερα (λεπτομέρειες στην καρτέλα): πράσινο ανεβαίνει, κόκκινο πέφτει,
-           γκρι σταθερή (±5%) ή λίγα πέρσι (< M.WORKED), «νέο» φέτος, «✕ σταμάτησε». */
-        const CAT = M.catAll(), IC = (n) => `<span class="cci-i">${PL.icon[n]}</span>`;
-        const trend = (id) => { const d = CAT[id] || {}, o = {}; M.CATN.forEach((k) => { if (!Array.isArray(d[k])) return; const [a, b, f] = d[k].map((x) => +x || 0), l = M.CATL[k] || k;
-          o[l] = a > 0 && f >= M.WORKED && b <= 0 ? 'lost' : a < M.WORKED ? (b >= M.WORKED ? 'new' : '') : b > a * 1.05 ? 'up' : b < a * 0.95 ? 'dn' : ''; }); return o; };
+           (M.trend), ΧΩΡΙΣ νούμερα (λεπτομέρειες στην καρτέλα): πράσινο ανεβαίνει, κόκκινο πέφτει, γκρι σταθερή (±5%) ή μικροποσά,
+           «νέο» φέτος, «✕ σταμάτησε». */
+        const IC = (n) => `<span class="cci-i">${PL.icon[n]}</span>`, trend = (id) => Object.fromEntries(M.trend(id).map((x) => [M.CATL[x.k] || x.k, x.st]));
         /* τεχνικός (χωρίς ποσά): «σταμάτησε» = δούλευε πέρσι, όχι φέτος, κατά το αίτημα */
         const TS = PL.treq.on() && PL.treq.techSide(), lost = (id) => { const o = {}; Object.entries(PL.treq.cats(id)).forEach(([k, v]) => { if (v && !+v[0] && +v[1]) o[k] = 'lost'; }); return o; };
         const chip = (l, k) => `<span class="lch${k ? ' ' + k : ''}">${k === 'lost' ? '✕ ' : ''}${esc(l)}${k === 'lost' ? ' · σταμάτησε' : k === 'new' ? ' · νέο' : ''}</span>`;
         const brief = st.brief, vb = $('#vb'), say = brief ? 'Δείξε λεπτομέρειες' : 'Κρύψε λεπτομέρειες';
         vb.innerHTML = EYE(brief); vb.title = say; vb.setAttribute('aria-label', say); $('#list').classList.toggle('brief', brief);
         $('#list').innerHTML = L.map((c) => {
-          const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = tz.get(c.i), lv = brief ? '' : M.lastVisit(c.i);
+          const e = M.entries(c.i), nx = M.nextOf(c.i), due = nx && nx <= today, y = M.yoy(c), w = M.works(c.i), td = e.find((z) => z.todo), z = M.tzTxt(c), lv = brief ? '' : M.lastVisit(c.i);
           const g = MON ? trend(c.i) : TS ? lost(c.i) : {}, gone = Object.keys(g).filter((l) => g[l] === 'lost'), chips = brief ? '' : [...new Set(w.concat(gone))].map((l) => chip(l, g[l])).join('');
           return `<div class="card ccd" data-id="${esc(c.i)}"><div class="ccr"><div class="ccl"><div class="nm">${TECH[c.i] ? `<span class="ti">${PL.icon.tech16}</span> ` : ''}${PL.prospects.tag(c)}${esc(c.name)}</div>` +
             `<div class="cci">${IC('pin')}${esc(c.city)}</div></div>` +
-            `<div class="ccv">${z > 0 ? `<span class="tz">${money(z)}</span>` : ''}${y ? `<span class="ypill ${y.cls}">${esc(y.txt)}</span>` : ''}</div>` +
+            `<div class="ccv">${z ? `<span class="tz">${z}</span>` : ''}${y ? `<span class="ypill ${y.cls}">${esc(y.txt)}</span>` : ''}</div>` +
             (PL.can('sos') ? `<button class="ccs${SOS[c.i] ? ' on' : ''}" data-star="${esc(c.i)}" aria-label="SOS">${SOS[c.i] ? '★' : '☆'}</button>` : '') + '</div>' +
             (M.out(c.i) ? `<div class="dn">🚫 ${esc(M.OUTL[M.out(c.i)])}</div>` : '') +
             (lv && !brief ? `<div class="cci">${IC('cal')}Τελευταία επίσκεψη: ${u.fd(lv)}${e[0] && e[0].products && e[0].d === lv ? ' · ' + esc(e[0].products) : ''}</div>` : '') +
@@ -82,21 +80,21 @@
         $('#cnt').textContent = u.custs(L.length);
         const ct = $('#ct');
         if (cq && MON) {
-          const Sx = C.filter((c) => nn(c.city).includes(cq)); let tzs = 0, a = 0, b = 0;
-          Sx.forEach((c) => { tzs += M.tz(c); const g = M.gold(c); if (g) { a += g[0]; b += g[1]; } });
+          const Sx = C.filter((c) => nn(c.city).includes(cq)), R = M.ref(), w = R.w(); let tzs = 0, a = 0, b = 0;   // στην αρχή της χρονιάς τα ποσά της περσινής
+          Sx.forEach((c) => { tzs += R.tz(c); const g = R.gold(c); if (g) { a += g[0]; b += g[1]; } });
           const d = b - a, p = a > 0 ? Math.round(Math.abs(d) / a * 100) : null;
           ct.style.display = 'block';
-          ct.innerHTML = '<b>' + esc(st.city.trim()) + '</b>: τζίρος ' + money(tzs) + ' · <span class="' + (d >= 0 ? 'up' : 'dn') + '">Goldwell ' + (d >= 0 ? '▲ +' : '▼ −') + money(Math.abs(d)) + (p != null ? ' (' + (d >= 0 ? '+' : '−') + p + '%)' : '') + ' σε σχέση με πέρσι</span>';
+          ct.innerHTML = '<b>' + esc(st.city.trim()) + '</b>: τζίρος ' + (R === M ? '' : w.now + ' ') + money(tzs) + ' · <span class="' + (d >= 0 ? 'up' : 'dn') + '">Goldwell ' + (d >= 0 ? '▲ +' : '▼ −') + money(Math.abs(d)) + (p != null ? ' (' + (d >= 0 ? '+' : '−') + p + '%)' : '') + ' σε σχέση με ' + w.was + '</span>';
         } else ct.style.display = 'none';
         const yt = $('#yt');
         if (yf) { let s = 0; L.forEach((c) => { const y = M.yoy(c); if (y) s += y.ty - y.ly; });
           yt.style.display = 'block'; yt.className = yf === 'up' ? 'up' : 'dn'; yt.textContent = (yf === 'up' ? 'Συν συνολικά: +' : 'Χάθηκαν συνολικά: −') + money(Math.abs(s)) + ' · ' + u.custs(L.length); } else yt.style.display = 'none';
         const at = $('#at');
         if (onlyT) {
-          const a = base.filter((c) => tz.get(c.i) > 150).length, gv = (c) => M.gold(c) || [0, 0, 0], ly = (c) => gv(c)[2] || 0, ty = (c) => gv(c)[1] || 0;
+          const a = base.filter((c) => rk.get(c.i) > 150).length, gv = (c) => M.gold(c) || [0, 0, 0], ly = (c) => gv(c)[2] || 0, ty = (c) => gv(c)[1] || 0;
           const l1 = base.filter((c) => ly(c) > 150).length, nw = base.filter((c) => ty(c) > 150 && ly(c) <= 150).length, sp = base.filter((c) => ly(c) > 150 && ty(c) <= 150).length;
           at.style.display = 'block';
-          at.innerHTML = 'Ενεργοί (πάνω από 150 €): ' + a + ' · Ανενεργοί: ' + (base.length - a) + '<div class="mu" style="font-weight:400">Πέρσι ενεργοί (Goldwell): ' + l1 + '<br>Ήρθαν από πέρσι: ' + nw + ' · Σταμάτησαν: ' + sp + '</div>';
+          at.innerHTML = 'Ενεργοί (πάνω από 150 €): ' + a + ' · Ανενεργοί: ' + (base.length - a) + '<div class="mu" style="font-weight:400">' + (M.early() ? 'Μετράνε οι τελευταίοι 12 μήνες' : 'Πέρσι ενεργοί (Goldwell): ' + l1 + '<br>Ήρθαν από πέρσι: ' + nw + ' · Σταμάτησαν: ' + sp) + '</div>';
         } else at.style.display = 'none';
         const fb = $('#fb'), parts = [];
         if (cq) parts.push(st.city.trim()); if (yf) parts.push(yf === 'up' ? '▲ Θετικοί' : '▼ Αρνητικοί'); if (onlyT) parts.push('Με τζίρο');
@@ -127,10 +125,10 @@
         }
         else if (t.closest('.card[data-id]')) PL.nav.push('client', { id: t.closest('.card[data-id]').dataset.id });
         else if (t.id === 'exp') {
-          const rows = [['Κωδικός', 'Επωνυμία', 'Διεύθυνση', 'Πόλη', 'Τηλέφωνο 1', 'Τηλέφωνο 2', 'Τζίρος', 'Δουλεύει ήδη', 'Goldwell φέτος', 'Goldwell πέρυσι', 'Goldwell πέρυσι (όλη η χρονιά)', 'Ημερομηνία', 'Προϊόντα', 'Σημείωση', 'Να πω την επόμενη φορά', 'Εκκρεμότητα για']];
-          M.clients().forEach((c) => { const en = M.entries(c.i), gy = M.gold(c) || ['', ''], cd = (c.codes || [c.code]).join('+'), w = M.works(c.i).join(', '), tz = M.tz(c);
-            if (!en.length) rows.push([cd, c.name, c.addr, c.city, c.t1, c.t2, tz, w, gy[1], gy[0], gy[2] == null ? '' : gy[2], '', '', '', '', '']);
-            en.forEach((x) => rows.push([cd, c.name, c.addr, c.city, c.t1, c.t2, tz, w, gy[1], gy[0], gy[2] == null ? '' : gy[2], x.d, x.products, x.text, x.todo || '', x.next])); });
+          const rows = [['Κωδικός', 'Επωνυμία', 'Διεύθυνση', 'Πόλη', 'Τηλέφωνο 1', 'Τηλέφωνο 2', 'Τζίρος', 'Τζίρος πέρυσι (όλη η χρονιά)', 'Δουλεύει ήδη', 'Goldwell φέτος', 'Goldwell πέρυσι', 'Goldwell πέρυσι (όλη η χρονιά)', 'Ημερομηνία', 'Προϊόντα', 'Σημείωση', 'Να πω την επόμενη φορά', 'Εκκρεμότητα για']];
+          M.clients().forEach((c) => { const en = M.entries(c.i), gy = M.gold(c) || ['', ''], cd = (c.codes || [c.code]).join('+'), w = M.works(c.i).join(', '), tz = M.tz(c), tf = M.tzf(c);
+            if (!en.length) rows.push([cd, c.name, c.addr, c.city, c.t1, c.t2, tz, tf, w, gy[1], gy[0], gy[2] == null ? '' : gy[2], '', '', '', '', '']);
+            en.forEach((x) => rows.push([cd, c.name, c.addr, c.city, c.t1, c.t2, tz, tf, w, gy[1], gy[0], gy[2] == null ? '' : gy[2], x.d, x.products, x.text, x.todo || '', x.next])); });
           const csv = '﻿' + rows.map((r) => r.map((v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\n');
           try { await PL.adapter.files.save('pelatologio.csv', csv); } catch (x) { D.toast('Η λήψη δουλεύει μόνο μέσα στο claude.ai'); }
         }

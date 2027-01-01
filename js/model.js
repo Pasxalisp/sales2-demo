@@ -2,7 +2,8 @@
    συμφωνίες, υπόλοιπα). Καθαρές συναρτήσεις· δεν γράφουν στη βάση.
    ΕΝΑ σημείο υπολογισμών: οι σελίδες του πωλητή δουλεύουν πάνω στα δικά του δεδομένα (PL.model = make(PL.store)),
    και οι οθόνες ομάδας πάνω στα δεδομένα ενός άλλου πωλητή (PL.model.over(πηγή)), με τις ΙΔΙΕΣ συναρτήσεις.
-   Πηγή = οτιδήποτε έχει all(συλλογή) και get(συλλογή, id), όπως το PL.store. */
+   Πηγή = οτιδήποτε έχει all(συλλογή) και get(συλλογή, id), όπως το PL.store.
+   Κάθε μοντέλο είναι μιας χρονιάς (js/year.js): χωρίς έτος, αυτής που τρέχει· PL.model.over(πηγή, 2026) = η κλειστή 2026. */
 (function () {
   const PL = window.PL, u = PL.u;
   const K = {
@@ -17,12 +18,28 @@
   };
   const isEx = K.isEx;
 
-  function make(src) {
-    const S = () => src;
+  function make(raw, year) {
+    const Y = PL.year, S = () => Y.view(raw, year || Y.now()), n0 = (x) => +x || 0, some = (o) => { for (const k in o) return true; return false; };
     const M = Object.assign({}, K);
 
+    /* ---- η χρονιά του μοντέλου ---- */
+    M.year = () => year || Y.now();
+    M.closed = () => M.year() < Y.now();
+    /* ως πότε είναι τα στοιχεία (cats, brands, deals, flash)· '' = δεν έχει έρθει ενημέρωση αυτής της χρονιάς */
+    M.date = (col) => S().date(col || 'cats');
+    /* πώς λέγεται: φέτος / πέρσι, ή το 2026 / το 2025 */
+    M.w = () => Y.words(M.year());
+    /* η σημερινή μέρα μέσα στη χρονιά του μοντέλου (στα σταθερά ψεύτικα στοιχεία του δημόσιου demo: η μέρα των στοιχείων) */
+    M.today = () => { const d = new Date(), t = M.date(); return d.getFullYear() === M.year() || !t ? d : new Date(t + 'T12:00'); };
+    /* το ίδιο μοντέλο, την προηγούμενη χρονιά */
+    let pm = null; M.before = () => { const y = M.year() - 1; return pm && pm.year() === y ? pm : (pm = make(raw, y)); };
+    /* Αρχή χρονιάς, ως τις 31/3: λίγες μέρες δεν λένε τίποτα (όλοι θα είχαν «σταματήσει»). Ποιος σταμάτησε ή πέφτει βγαίνει τότε από την περσινή χρονιά
+       ολόκληρη (ref), οι λίστες δείχνουν «πέρσι Χ €» σε όσους δεν αγόρασαν ακόμα, και δίπλα στα είδη μπαίνει το «πέρσι όλο» (was). */
+    M.early = () => { if (M.closed()) return false; const d = M.date(); return d ? d.slice(5, 7) < '04' : some(M.before().catAll()); };
+    M.ref = () => (M.early() && some(M.before().catAll()) ? M.before() : M);
+
     /* Όλοι οι πελάτες: κανονικοί + προσωρινοί (prospects). */
-    const temp = (i, p) => ({ i, prospect: true, name: p.name || '', city: p.city || '', addr: p.addr || '', zip: '', code: '', t1: p.phone || '', t2: '', tz: 0 });
+    const temp = (i, p) => ({ i, prospect: true, name: p.name || '', city: p.city || '', addr: p.addr || '', zip: '', code: '', t1: p.phone || '', t2: '' });
     M.clients = () => {
       const out = Object.entries(S().all('clients')).map(([i, c]) => Object.assign({ i }, c, { i }));
       Object.entries(S().all('prospects')).forEach(([i, p]) => out.push(temp(i, p)));
@@ -37,23 +54,26 @@
     M.live = () => M.clients().filter((c) => !M.out(c.i));
     M.byId = (id) => { const c = S().get('clients', id), p = c ? null : S().get('prospects', id); return c ? Object.assign({}, c, { i: id }) : p ? temp(id, p) : null; };
 
-    /* Γενικός τζίρος φέτος: όλες οι μάρκες εκτός Kerasilk & Moroccanoil (από brands/all). Αλλιώς ο αρχικός τζίρος της λίστας. */
-    M.tz = (c) => {
-      const BR = S().get('brands', 'all');
-      if (BR) {
-        const d = BR[c.i]; let t = 0;
-        if (d) for (const k in d) if (Array.isArray(d[k]) && !isEx(k)) t += +d[k][1] || 0;
-        return Math.round(t * 100) / 100;
-      }
-      return c.tz || 0;
-    };
-    /* Goldwell [πέρσι ίδια περίοδο, φέτος, πέρσι όλο]: προτιμάται το cats/all. */
-    M.gold = (c) => { const k = (S().get('cats', 'all') || {})[c.i]; return (k && Array.isArray(k.Goldwell) && k.Goldwell.map((x) => +x || 0)) || (c.yoy && c.yoy.Goldwell) || null; };
+    /* Γενικός τζίρος (brands/all): όλες οι μάρκες εκτός Kerasilk & Moroccanoil. tz: φέτος · tzf: πέρσι όλο το έτος · tz12: τελευταίοι 12 μήνες =
+       περσινό όλο − περσινό ίδιας περιόδου + φέτος (όσο δεν ξέρουμε το «πέρσι όλο» των μαρκών, το φέτος). */
+    const last12 = ([a, b, f]) => (f == null ? n0(b) : Math.max(n0(b), n0(f) - n0(a) + n0(b)));
+    const general = (c, f) => { const d = M.brAll()[c.i]; let t = 0; if (d) for (const k in d) if (Array.isArray(d[k]) && !isEx(k)) t += f(d[k]); return Math.round(t * 100) / 100; };
+    M.tz = (c) => general(c, (v) => n0(v[1]));
+    M.tzf = (c) => general(c, (v) => n0(v[2]));
+    M.tz12 = (c) => general(c, last12);
+    /* Ενεργός πελάτης: αγόρασε τους τελευταίους 12 μήνες (προγράμματα, «με τζίρο», χάρτης). Έτσι την 1η Ιανουαρίου κανείς δεν γίνεται «χωρίς τζίρο». */
+    M.active = (c) => M.tz12(c) > 0;
+    /* σειρά «μεγαλύτεροι πρώτα» */
+    M.rank = (c) => (M.early() ? M.tz12(c) : M.tz(c));
+    /* το ποσό δίπλα στο όνομα σε λίστες· στην αρχή της χρονιάς «πέρσι Χ €» για όσους δεν αγόρασαν ακόμα· '' = τίποτα */
+    M.tzTxt = (c) => { const t = M.tz(c), l = t > 0 || !M.early() ? 0 : M.tzf(c); return t > 0 ? u.money(t) : l > 0 ? `<span class="tzl">πέρσι ${u.eur(l)}</span>` : ''; };
+    /* Goldwell [πέρσι ίδια περίοδο, φέτος, πέρσι όλο] */
+    M.gold = (c) => { const k = M.catAll()[c.i]; return k && Array.isArray(k.Goldwell) ? k.Goldwell.map(n0) : null; };
     M.yoy = (c) => {
       const y = M.gold(c); if (!y) return null; const ly = y[0], ty = y[1];
       if (ly <= 0 && ty <= 0) return null;
-      if (ly <= 0) return { cls: 'up', txt: '▲ νέος', ly, ty };
-      if (ty <= 0) return { cls: 'dn', txt: '▼ −100%', ly, ty };
+      if (ly <= 0) return { cls: 'up', txt: y[2] > 0 ? '▲ +' + u.eur(ty) : '▲ νέος', ly, ty };
+      if (ty <= 0) return M.early() ? null : { cls: 'dn', txt: '▼ −100%', ly, ty };
       const p = (ty - ly) / ly * 100;
       return { cls: p >= 0 ? 'up' : 'dn', txt: (p >= 0 ? '▲ +' : '▼ −') + Math.abs(p).toFixed(0) + '%', ly, ty };
     };
@@ -66,9 +86,9 @@
     M.nextOf = (id) => { const e = M.entries(id).find((x) => x.next); return e ? e.next : ''; };
 
     /* Συμφωνία: πρόοδος και ρυθμός. */
-    const yearFrac = () => { const d = new Date(), y = d.getFullYear(), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1); return Math.min(1, (d - a) / (b - a)); };
+    const yearFrac = () => { const y = M.year(), a = new Date(y, 0, 1), b = new Date(y + 1, 0, 1); return M.closed() ? 1 : (M.today() - a) / (b - a); };
     /* μήνες ως το τέλος του έτους· τον τελευταίο μήνα δεν μοιράζεται άλλο: ό,τι μένει, μένει (όχι «~631 €/μήνα» όταν λείπουν 316 €) */
-    const monthsLeft = () => { const d = new Date(); return Math.max(1, 12 - d.getMonth() - d.getDate() / 31); };
+    const monthsLeft = () => { const d = M.today(); return Math.max(1, 12 - d.getMonth() - d.getDate() / 31); };
     M.yearFrac = yearFrac;
     M.deal = (x) => {
       const left = Math.max(0, (x.goal || 0) - (x.ty || 0)), pct = x.goal ? x.ty / x.goal * 100 : 0, exp = (x.goal || 0) * yearFrac(), ahead = (x.ty || 0) - exp;
@@ -134,9 +154,16 @@
        κατηγορίες Goldwell (CATN), 'B:ΜΑΡΚΑ'. Τα cats/all και brands/all είναι ΕΝΑ έγγραφο το καθένα: {πελάτης: {κλειδί: [πέρσι ίδια περ., φέτος, πέρσι όλο]}}. */
     M.catAll = () => S().get('cats', 'all') || {};
     M.brAll = () => S().get('brands', 'all') || {};
-    /* ημερομηνία στοιχείων: η πιο πρόσφατη ημερομηνία πελάτη μέσα στο cats/all */
-    M.turnDate = () => Object.values(M.catAll()).map((x) => (x && x.d) || '').sort().pop() || '';
-    M.turnYear = () => { const d = M.turnDate(); return /^\d{4}/.test(d) ? +d.slice(0, 4) : new Date().getFullYear(); };
+    /* Κατηγορίες (CATN) και μάρκες ενός πελάτη: [{k, a: πέρσι ίδια περίοδο, b: φέτος, f: πέρσι όλο (null = άγνωστο), st: πορεία}]. Πορεία: 'lost'
+       σταμάτησε (τη δούλευε, από WORKED και πάνω), 'new' νέα, 'up' / 'dn' πάνω από 5%, '' σταθερή, μικροποσά ή νωρίς για να φανεί. */
+    const rowsOf = (d, keys) => { const W = M.WORKED, early = M.early();
+      return keys.filter((k) => Array.isArray((d || {})[k])).map((k) => { const v = d[k], [a, b] = v.map(n0), f = v[2] == null ? null : n0(v[2]), all = f == null ? a : f;
+        return { k, a, b, f, st: early ? '' : a > 0 && all >= W && b < 1 ? 'lost' : a < W ? (b < W ? '' : all < W ? 'new' : 'up') : b > a * 1.05 ? 'up' : b < a * 0.95 ? 'dn' : '' }; }); };
+    M.cats = (id) => rowsOf(M.catAll()[id], M.CATN);
+    M.brands = (id) => { const d = M.brAll()[id]; return rowsOf(d, Object.keys(d || {})).filter((x) => [x.a, x.b, x.f].some((v) => Math.abs(v) >= 1)); };
+    /* οι κατηγορίες με την πορεία τους, για λίστες και προτάσεις (M.ref)· όποια ξαναπήρε φέτος δεν λέγεται «σταμάτησε» */
+    M.trend = (id) => { const R = M.ref(), L = R.cats(id); if (R === M) return L;
+      const back = new Set(M.cats(id).filter((x) => x.b >= 1).map((x) => x.k)); return L.map((x) => (x.st === 'lost' && back.has(x.k) ? Object.assign(x, { st: '' }) : x)); };
     M.hasBrands = () => Object.keys(M.brAll()).some((k) => k[0] !== '_');
     M.brandKeys = () => { const s = new Set(), B = M.brAll(); for (const id in B) { if (id[0] === '_') continue; for (const k in B[id]) if (Array.isArray(B[id][k])) s.add(k); } return [...s]; };
     M.turnKeys = () => { const CAT = M.catAll(), cn = M.CATN.filter((k) => Object.values(CAT).some((d) => d && Array.isArray(d[k])));
@@ -147,9 +174,9 @@
       const out = [], cityOk = (c) => !city || (c && c.city === city);
       if (k === 'ALL' || k.startsWith('B:')) {
         const B = M.brAll(), bk = k.slice(2);
-        for (const id in B) { if (id[0] === '_') continue; const d = B[id] || {}, c = M.byId(id); if (!cityOk(c)) continue; let a = 0, b = 0, any = false;
-          for (const x in d) { if (!Array.isArray(d[x])) continue; if (k === 'ALL' ? isEx(x) : x !== bk) continue; any = true; a += +d[x][0] || 0; b += +d[x][1] || 0; }
-          if (any) out.push({ id, name: c ? c.name : id, city: c ? c.city : '', a, b, f: 0 }); }
+        for (const id in B) { if (id[0] === '_') continue; const d = B[id] || {}, c = M.byId(id); if (!cityOk(c)) continue; let a = 0, b = 0, f = 0, any = false;
+          for (const x in d) { if (!Array.isArray(d[x])) continue; if (k === 'ALL' ? isEx(x) : x !== bk) continue; any = true; a += +d[x][0] || 0; b += +d[x][1] || 0; f += +d[x][2] || 0; }
+          if (any) out.push({ id, name: c ? c.name : id, city: c ? c.city : '', a, b, f }); }
         return out;
       }
       const CAT = M.catAll();
@@ -157,10 +184,16 @@
       return out;
     };
 
-    /* FLASH της εταιρείας (αναφορά 07): το έγγραφο της πιο πρόσφατης χρονιάς, ή null. Υπολογισμοί πάνω του: PL.flash (πιο κάτω). */
-    M.flash = () => { const A = S().all('flash'), ys = Object.keys(A).sort(); return ys.length ? A[ys[ys.length - 1]] : null; };
+    /* FLASH της εταιρείας (αναφορά 07): το έγγραφο της χρονιάς, ή null. Υπολογισμοί πάνω του: PL.flash (πιο κάτω). */
+    M.flash = () => S().get('flash') || null;
 
-    /* Είδη (από το orders, items/{πελάτης}): όλες οι γραμμές [[πελάτης, είδος]] και η πιο πρόσφατη ημερομηνία· city προαιρετικό. */
+    /* Είδη (από το orders, items/{πελάτης} = {d, codes, it: [{n, g, qp: πέρσι ίδια περίοδο, qc: φέτος, qf: πέρσι όλο (τεμάχια), tp, tc, tf (αξία)}]}) */
+    M.items = (id) => (S().get('items', id) || {}).it || [];
+    M.itemsDate = (id) => (S().get('items', id) || {}).d || '';
+    /* τεμάχια «πέρσι» δίπλα στο φέτος: ίδια περίοδος· στην αρχή της χρονιάς όλο το έτος (αλλιώς θα έγραφε παντού 0). gone: το έπαιρνε και σταμάτησε */
+    M.was = (x) => n0(M.early() ? x.qf : x.qp);
+    M.gone = (x) => !M.early() && n0(x.qp) > 0 && !n0(x.qc);
+    /* όλες οι γραμμές [[πελάτης, είδος]] και η πιο πρόσφατη ημερομηνία· city προαιρετικό. */
     M.itemRows = (city) => { const out = []; let dd = ''; const IT = S().all('items');
       for (const id in IT) { const c = M.byId(id); if (!c) continue; if (city && c.city !== city) continue; const d = IT[id]; if (!d || !Array.isArray(d.it)) continue; if (d.d && d.d > dd) dd = d.d; d.it.forEach((x) => out.push([id, x])); }
       return [out, dd]; };

@@ -22,7 +22,7 @@
   MP.km = (a, b) => { const A = MP.GEO[a], B = MP.GEO[b]; if (!A || !B || a === b) return 0; const r = Math.PI / 180, dl = (B[0] - A[0]) * r, dg = (B[1] - A[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(A[0] * r) * Math.cos(B[0] * r) * Math.sin(dg / 2) ** 2; return 6371 * 2 * Math.asin(Math.sqrt(x)) * 1.3; };
   MP.fmtT = (k) => { const m = Math.round(k / 75 * 60); return m < 60 ? m + "'" : Math.floor(m / 60) + 'ω ' + String(m % 60).padStart(2, '0') + "'"; };
   MP.tripOf = (SET, city) => SET.trips.find((t) => t.cities.includes(city));
-  MP.targets = (city) => M.live().filter((c) => c.city === city && (M.tz(c) > 0 || S.get('sos', c.i) || c.prospect));
+  MP.targets = (city) => M.live().filter((c) => c.city === city && (M.active(c) || S.get('sos', c.i) || c.prospect));
   MP.workdays = (y, m) => { const out = [], d = new Date(y, m, 1); while (d.getMonth() === m) { if (d.getDay() > 0 && d.getDay() < 6) out.push(MP.iso(d)); d.setDate(d.getDate() + 1); } return out; };
   MP.weeksOf = (days) => { const W = []; let cw = null; days.forEach((k) => { const d = new Date(k + 'T12:00:00'); if (!cw || d.getDay() === 1 || (cw.length && new Date(cw[cw.length - 1] + 'T12:00:00').getDay() >= d.getDay())) { cw = []; W.push(cw); } cw.push(k); }); return W; };
   MP.lastVisit = (city) => {
@@ -71,7 +71,7 @@
   };
   /* Κάλυψη: πόσοι ενεργοί πελάτες (με τζίρο) τσεκαρίστηκαν μέσα στον μήνα — σημείωση ή τικ σε πρόγραμμα, όπως στην παλιά. */
   MP.coverage = (y, m) => {
-    const pre = y + '-' + String(m + 1).padStart(2, '0'), act = M.live().filter((c) => M.tz(c) > 0);
+    const pre = y + '-' + String(m + 1).padStart(2, '0'), act = M.live().filter(M.active);
     const seen = act.filter((c) => M.entries(c.i).some((e) => String(e.d || '').startsWith(pre)) || Object.values(S.all('plans')).some((p) => (p.stops || []).some((s) => s.id === c.i && s.done && String(s.doneDate || p.created || '').startsWith(pre))));
     return [seen.length, act.length];
   };

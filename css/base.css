@@ -471,6 +471,56 @@ input.sw:disabled {
   margin-left: 4px;
   opacity: .9;
 }
+/* ποια χρονιά βλέπεις (js/year.js): αριστερά τι είναι, δεξιά ο διακόπτης 2027 | 2026 */
+.yr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+.yr > span {
+  min-width: 0;
+  line-height: 1.25;
+}
+.yr b {
+  display: block;
+  font-size: calc(15 * var(--u));
+}
+.yr small {
+  color: var(--mu);
+  font-size: calc(12.5 * var(--u));
+}
+.yr .segs {
+  flex: none;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--bd);
+  border-radius: 99px;
+  background: var(--card);
+}
+.yr .segs button {
+  min-height: 34px;
+  padding: 4px calc(13 * var(--u));
+  border: 0;
+  border-radius: 99px;
+  font-size: calc(14.5 * var(--u));
+}
+.yr .segs button:not(.on) {
+  background: none;
+  color: var(--mu);
+}
+.yr.old .segs .on {
+  background: var(--tx);
+  color: var(--bg);
+}
+/* «πέρσι Χ €» σε λίστες, στην αρχή της χρονιάς */
+.tzl {
+  color: var(--mu);
+  font-size: calc(13.5 * var(--u));
+  font-weight: 500;
+}
 .chip.on {
   background: var(--ac);
   color: var(--on);
@@ -1238,6 +1288,9 @@ main {
   border-radius: 12px;
   background: color-mix(in srgb, var(--sem) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--sem) 35%, transparent);
+}
+.dlbox > .mu {
+  font-size: calc(14 * var(--u));
 }
 .dlbtns {
   display: flex;

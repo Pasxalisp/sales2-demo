@@ -402,6 +402,10 @@
   font-size: calc(14.5 * var(--u));
   white-space: nowrap;
 }
+.pvtz.old {
+  padding: 4px 0;
+  background: none;
+}
 .pvx {
   flex: none;
   display: flex;

@@ -12,7 +12,7 @@
   const PL = window.PL, u = PL.u, S = PL.store, esc = u.esc, db = () => PL.adapter.db;
   const org = () => PL.adapter.org, me = () => { const o = org(); return (o && o.me) || null; };
   const ST = { new: 'Νέο', acc: 'Αποδεκτό', appt: 'Ραντεβού', post: 'Αναβολή', done: 'Ολοκληρώθηκε', cancel: 'Ακυρώθηκε' };
-  /* κατηγορίες που βλέπει ο τεχνικός: μόνο αν δουλεύει (φέτος) / δούλευε (πέρσι) — ΚΑΝΕΝΑ ποσό */
+  /* κατηγορίες που βλέπει ο τεχνικός: μόνο αν δουλεύει (αγόρασε τους τελευταίους 12 μήνες) / δούλευε (πέρσι) — ΚΑΝΕΝΑ ποσό */
   const CATS = [['Topchic', 'Topchic'], ['Colorance', 'Colorance'], ['Silklift', 'Silklift'], ['Elumen', 'Elumen'], ['Subbrand', 'Subbrand'], ['DS', 'Dualsenses'], ['SS', 'Styling'], ['Kerasilk', 'Kerasilk']];
   const DAYS = ['Κυρ', 'Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ'];
   /* ώρα με δευτερόλεπτα: για τη σειρά των βημάτων και το «τι άλλαξε από τότε που το είδες» (δύο βήματα στο ίδιο λεπτό) */
@@ -23,8 +23,8 @@
   const when = (a) => { if (!a) return ''; const [d, t] = a.split('T'), x = new Date(d + 'T12:00'); return DAYS[x.getDay()] + ' ' + d.slice(8).replace(/^0/, '') + '/' + d.slice(5, 7).replace(/^0/, '') + (t ? ', ' + t : ''); };
   /* στοιχεία πελάτη για τον τεχνικό τη στιγμή της αποστολής (ίδιος κανόνας με το demo/tech_seed.py) */
   function snap(cid) {
-    const c = PL.model.byId(cid) || {}, k = (S.get('cats', 'all') || {})[cid] || {}, cats = {};
-    CATS.forEach(([key, l]) => { const v = k[key]; if (v) cats[l] = [(+v[1] || 0) > 0 ? 1 : 0, (+v[2] || 0) > 0 ? 1 : 0]; });
+    const M = PL.model, c = M.byId(cid) || {}, cats = {};
+    M.cats(cid).forEach((x) => { const l = (CATS.find((z) => z[0] === x.k) || [])[1]; if (l) cats[l] = [Math.max(x.b, x.f - x.a + x.b) > 0 ? 1 : 0, x.f > 0 ? 1 : 0]; });
     return { name: c.name || '', code: c.code || '', addr: c.addr || '', city: c.city || '', area: c.area || '', zip: c.zip || '', t1: c.t1 || '', t2: c.t2 || '', cats };
   }
   const kept = {};
@@ -60,9 +60,9 @@
     open: (r) => !!r && r.st !== 'done' && r.st !== 'cancel',
     /* πόσα έχουν τελειώσει: όσα έχει η συσκευή και όσα παλιότερα δεν φορτώθηκαν (treqstat/all, από τον server) */
     doneCount: () => PL.treq.list().filter(([, r]) => !PL.treq.open(r)).length + ((S.get('treqstat', 'all') || {}).old || 0),
-    /* κατηγορίες πελάτη από το πιο πρόσφατο αίτημα ({όνομα: [φέτος, πέρσι]}, 1 = δουλεύει)· ο τεχνικός δεν έχει άλλα στοιχεία (29/11) */
+    /* κατηγορίες πελάτη από το πιο πρόσφατο αίτημα ({όνομα: [τώρα, πέρσι]}, 1 = δουλεύει)· ο τεχνικός δεν έχει άλλα στοιχεία (29/11) */
     cats(cid) { const L = PL.treq.ofClient(cid).map(([, r]) => r).sort((a, b) => ((b.sent || '') > (a.sent || '') ? 1 : -1)); return (L[0] && L[0].c && L[0].c.cats) || {}; },
-    /* όσες δουλεύει φέτος (ανάβουν στο «Δουλεύει ήδη» και στο Πελατολόγιο του τεχνικού) */
+    /* όσες δουλεύει (ανάβουν στο «Δουλεύει ήδη» και στο Πελατολόγιο του τεχνικού) */
     worked: (cid) => Object.entries(PL.treq.cats(cid)).filter(([, v]) => v && +v[0]).map(([k]) => k),
     /* μία φράση για την κατάσταση: «📅 Τρι 2/12, 11:00», «Αναβολή», «✓ 24/11» */
     label(r) {
@@ -84,11 +84,11 @@
         return `<li class="${k}"${k === 'c' ? ' aria-current="step"' : ''}><i>${k === 'd' ? ck : ''}</i><span>${t}</span></li>`;
       }).join('') + '</ol>';
     },
-    /* κατηγορίες ✓ φέτος / ✓ πέρσι */
+    /* κατηγορίες ✓ τώρα / ✓ πέρσι */
     catsTable(c) {
       const L = Object.entries((c && c.cats) || {}); if (!L.length) return '<p class="mu">Δεν υπάρχουν στοιχεία κατηγοριών.</p>';
       const ck = (v) => (v ? '<b class="up">✓</b>' : '<span class="mu">—</span>');
-      return '<table class="trcat"><tr><th></th><th>Φέτος</th><th>Πέρσι</th></tr>' + L.map(([k, [y, l]]) => `<tr><td>${esc(k)}${!y && l ? ' <span class="trlost">σταμάτησε</span>' : ''}</td><td>${ck(y)}</td><td>${ck(l)}</td></tr>`).join('') + '</table>';
+      return '<table class="trcat"><tr><th></th><th>Τώρα</th><th>Πέρσι</th></tr>' + L.map(([k, [y, l]]) => `<tr><td>${esc(k)}${!y && l ? ' <span class="trlost">σταμάτησε</span>' : ''}</td><td>${ck(y)}</td><td>${ck(l)}</td></tr>`).join('') + '</table>';
     },
 
     /* ---- πωλητής ---- */

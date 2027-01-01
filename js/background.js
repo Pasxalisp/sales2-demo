@@ -28,7 +28,7 @@
       if (PL.dataio && PL.dataio.busy) return;
       const E = PL.plans;
       Object.values(S.all('plans')).forEach((p) => (p.stops || []).forEach((x) => {
-        if ((x.added || (p.mode === 'free' && M.byId(x.id) && !(M.tz(M.byId(x.id)) > 0))) && !S.get('manual', x.id)) E.setManual(x.id).catch(() => {});
+        if ((x.added || (p.mode === 'free' && M.byId(x.id) && !M.active(M.byId(x.id)))) && !S.get('manual', x.id)) E.setManual(x.id).catch(() => {});
       }));
     };
     S.on('plans', run); S.on('manual', run); PL.tick.add(run, 60); run();
@@ -44,8 +44,8 @@
     }
   }
 
-  /* sure: με μισή λίστα επισκέψεων ή χειροκίνητων (βλ. store.js) θα έγραφαν από πάνω τις παλιές */
-  Promise.all(['plans', 'visits', 'manual', 'clients', 'prospects'].map((c) => S.sure(c))).then(() => {
+  /* sure: με μισή λίστα επισκέψεων ή χειροκίνητων (βλ. store.js) θα έγραφαν από πάνω τις παλιές, και χωρίς τον τζίρο (brands) όλοι θα έμοιαζαν χωρίς αγορές */
+  Promise.all(['plans', 'visits', 'manual', 'clients', 'prospects', 'brands'].map((c) => S.sure(c))).then(() => {
     celebrateWatcher(); manualSync();
     setTimeout(() => { backfillVisits().catch(() => {}); }, 3000);
   }).catch(() => {});

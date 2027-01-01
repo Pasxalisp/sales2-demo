@@ -88,7 +88,7 @@
 
   /* ---- τι δικαιούται κάθε χρήστης ---- */
   const KEYED = new Set(['clients', 'prospects', 'notes', 'balances', 'balnotes', 'items', 'manual', 'visits', 'xout', 'ndfix', 'zskip', 'tech', 'sos', 'dealmsg', 'geo']);
-  const MAPS = new Set(['deals/all', 'cats/all', 'brands/all']);
+  const MAPS = /^(deals|cats|brands)\//;   // ένα έγγραφο για όλους τους πελάτες (και κάθε κλειστής χρονιάς, js/year.js)
   const PERSONAL = new Set(['month', 'extra', 'route', 'wish', 'pdrafts']);   // του αρχικού χρήστη των ψεύτικων δεδομένων
   const SERVER = new Set(['users', 'teams', 'usage']);                          // μόνο μέσω της «org» παρακάτω
   const FIRST = (table('users').find((x) => x.main) || table('users').find((x) => x.admin) || {}).id;   // σε αυτόν ανήκουν τα προσωπικά έγγραφα του σπόρου (main, 30/11)
@@ -201,8 +201,8 @@
     Object.entries(SEED).forEach(([p, d]) => {
       const c = col(p);
       if (SERVER.has(c) || SHARED.has(c) || c === 'tnseed') return;   /* κοινά: παρακάτω, με τον κανόνα τους */
-      if (KEYED.has(c)) { if (mine.has(idOf(p))) out[p] = d; return; }
-      if (MAPS.has(p)) { const m = {}; Object.entries(d).forEach(([k, v]) => { if (k[0] === '_' || mine.has(k)) m[k] = v; }); out[p] = m; return; }
+      if (KEYED.has(c.split('/')[0])) { if (mine.has(idOf(p))) out[p] = d; return; }
+      if (MAPS.test(p)) { const m = {}; Object.entries(d).forEach(([k, v]) => { if (k[0] === '_' || mine.has(k)) m[k] = v; }); out[p] = m; return; }
       if (c === 'tasks' || c === 'orders') { if (mine.has(d.cid)) out[p] = d; return; }
       if (c === 'plans') { const stops = (d.stops || []).filter((s) => mine.has(s.id)); if (stops.length) out[p] = Object.assign({}, d, { stops }); return; }
       if (c === 'campaigns') { const cu = {}; Object.entries(d.cust || {}).forEach(([k, v]) => { if (mine.has(k)) cu[k] = v; }); out[p] = Object.assign({}, d, { cust: cu }); return; }
@@ -414,6 +414,7 @@
       audit({ kind: 'doc', uid: me.id, path, op: v === null ? 'del' : before === null ? 'new' : 'edit', before }, v);
     },
     now: (p) => { const d = seedFor(me.id)[p]; return d === undefined ? null : d; },
+    far: () => null,   // εδώ είναι όλα ήδη στη μνήμη (js/adapter.js, watch)
     listen(cb) {
       cbs.add(cb);
       window.addEventListener('storage', (e) => {
@@ -433,5 +434,5 @@
     },
   };
   /* ο adapter θα φορτώσει μόνο τα δεδομένα του συνδεδεμένου (χωρίς σύνδεση: τίποτα) */
-  window.PL_LOCAL = me ? { key: NS + ':' + me.id, seed: seedFor(me.id), org, remote } : { key: NS + ':none', seed: {}, org };
+  window.PL_LOCAL = me ? { key: NS + ':' + me.id, year: BASE.year, seed: seedFor(me.id), org, remote } : { key: NS + ':none', year: BASE.year, seed: {}, org };
 })();

@@ -5,13 +5,16 @@
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, esc = u.esc, eur = u.eur;
   const r10 = (v) => Math.ceil(v / 10) * 10;
-  const DL = () => M.dealsAll();
-  const list = () => Object.entries(DL()).filter(([k]) => k[0] !== '_' && M.byId(k));
-  /* Δικές μου σημειώσεις ανά συμφωνία (συλλογή dealmsg/{cid}): d = τελευταία «✓ Ενημερώθηκε», ign = «Αγνόηση».
+  /* X: το μοντέλο της χρονιάς (js/year.js)· όπου λείπει, φέτος */
+  const list = (X) => Object.entries((X || M).dealsAll()).filter(([k]) => k[0] !== '_' && M.byId(k));
+  const sums = (L) => ({ n: L.length, goal: L.reduce((a, [, x]) => a + (x.goal || 0), 0), ty: L.reduce((a, [, x]) => a + (x.ty || 0), 0) });
+  const pct = (T) => (T.goal ? Math.round(T.ty / T.goal * 100) : 0);
+  /* Δικές μου σημειώσεις ανά συμφωνία (συλλογή dealmsg/{cid}): d = τελευταία «✓ Ενημερώθηκε», ign = η χρονιά που μπήκε σε «Αγνόηση» (ως το 2026
+     γραφόταν σκέτο true). Ισχύουν για τη συμφωνία της χρονιάς τους: του χρόνου όλα ξεκινούν από την αρχή.
      Χωριστά από το deals/all, για να μη σβήνονται στον συγχρονισμό με το orders. */
   const mine = (id) => S.get('dealmsg', id) || {};
-  const sent = (id) => mine(id).d || '';
-  const ignored = (id) => !!mine(id).ign;
+  const sent = (id, X) => { const d = mine(id).d || ''; return +d.slice(0, 4) === (X || M).year() ? d : ''; };
+  const ignored = (id, X) => { const g = mine(id).ign; return (g === true ? 2026 : g) === (X || M).year(); };
   const dmy = (d) => { const [y, m, dd] = d.split('-'); return dd + '/' + m + '/' + y.slice(2); };
   /* Μήνυμα | ✓ Ενημερώθηκε (με την τελευταία ημερομηνία από κάτω) και από κάτω μικρό «🚫 Αγνόηση» / «↩ Επαναφορά». */
   const btns = (id, label) => { const d = sent(id), ig = ignored(id);
@@ -22,46 +25,57 @@
     try { await PL.adapter.db.set('dealmsg/' + id, doc); PL.dlg.toast(msg); } catch (e) { PL.dlg.toast('Δεν αποθηκεύτηκε'); }
   }
   const markSent = (id) => save(id, { d: u.today() }, '✓ Ενημερώθηκε σήμερα (' + dmy(u.today()) + ')');
-  const toggleIgnore = (id) => (ignored(id) ? save(id, { ign: false }, '↩ Η συμφωνία γύρισε στη θέση της') : save(id, { ign: true }, '🚫 Σε αγνόηση: πήγε στο τέλος της λίστας'));
+  const toggleIgnore = (id) => (ignored(id) ? save(id, { ign: 0 }, '↩ Η συμφωνία γύρισε στη θέση της') : save(id, { ign: M.year() }, '🚫 Σε αγνόηση: πήγε στο τέλος της λίστας'));
   /* Πάτημα σε «Μήνυμα», «Ενημερώθηκε», «Αγνόηση» (λίστα ή καρτέλα) ή στο κουτί της καρτέλας (άνοιγμα/κλείσιμο). Γυρνά true αν το χειρίστηκε. */
   const click = (t) => { const m = t.closest('[data-dlm]'), s = t.closest('[data-dlsent]'), g = t.closest('[data-dlign]'), o = t.closest('[data-dlt]');
     if (m) { open(m.dataset.dlm); return true; } if (s) { markSent(s.dataset.dlsent); return true; } if (g) { toggleIgnore(g.dataset.dlign); return true; }
     if (o) { toggle(o.closest('.dlk')); return true; } return false; };
 
   /* Πρόταση: ό,τι απομένει, μοιρασμένο στους μήνες που μένουν μετά τον τρέχοντα (π.χ. Οκτώβριο → 2: Νοέμβριος, Δεκέμβριος).
-     Υπολογίζεται κάθε φορά από τη σημερινή ημερομηνία, άρα αλλάζει μόνη της κάθε μήνα. Τον Δεκέμβριο: μία παραγγελία. */
+     Υπολογίζεται κάθε φορά από τη σημερινή ημερομηνία, άρα αλλάζει μόνη της κάθε μήνα. Τον Δεκέμβριο: μία παραγγελία.
+     avg: πόσα παίρνει συνήθως τον μήνα· στην αρχή της χρονιάς από τους τελευταίους 12 μήνες, μετά από όσα πήρε φέτος. */
   function plan(id) {
-    const x = DL()[id]; if (!x) return null; const i = M.deal(x); if (i.done) return null; const d = new Date();
-    const el = Math.max(1, (d - new Date(d.getFullYear(), 0, 1)) / (30.44 * 864e5)), avg = (x.ty || 0) / el;
+    const x = M.dealsAll()[id]; if (!x) return null; const i = M.deal(x); if (i.done) return null; const d = M.today(), g = M.early() && M.gold({ i: id });
+    const el = Math.max(1, (d - new Date(d.getFullYear(), 0, 1)) / (30.44 * 864e5)), avg = g ? Math.max(g[1], g[2] - g[0] + g[1]) / 12 : (x.ty || 0) / el;
     const Mn = 11 - d.getMonth(), N = Math.max(1, Mn), per = r10(i.left / N);
     const when = Mn >= 2 ? 'Για τους ' + Mn + ' μήνες που απομένουν, είναι ' + Mn + ' παραγγελίες των ~' + eur(per)
       : Mn === 1 ? 'Για τον μήνα που απομένει, είναι 1 παραγγελία των ~' + eur(per)
       : 'Μέχρι το τέλος του έτους, είναι μία παραγγελία των ~' + eur(per);
     return { N, per, avg, when };
   }
-  const bar = (x) => { const i = M.deal(x), p = Math.min(100, i.pct), e = Math.min(100, M.yearFrac() * 100);
-    const col = i.done ? '#23875a' : i.pct >= 70 ? '#d9a91f' : '#d9382f';  /* κόκκινη κάτω από 70%, κίτρινη 70–99%, πράσινη στο 100% */
-    return `<div class="dlbar"><i style="width:${p}%;background:${col}"></i><s style="left:${e}%" title="Πού θα έπρεπε να είναι σήμερα"></s></div>`; };
+  /* κόκκινη κάτω από 70%, κίτρινη 70–99%, πράσινη στο 100%· η κάθετη γραμμή (πού θα έπρεπε να είναι σήμερα) μόνο φέτος */
+  const bar = (x, X) => { const Z = X || M, i = Z.deal(x), p = Math.min(100, i.pct), col = i.done ? '#23875a' : i.pct >= 70 ? '#d9a91f' : '#d9382f';
+    return `<div class="dlbar"><i style="width:${p}%;background:${col}"></i>${Z.closed() ? '' : `<s style="left:${Math.min(100, Z.yearFrac() * 100)}%" title="Πού θα έπρεπε να είναι σήμερα"></s>`}</div>`; };
   /* Το κουτί συμφωνίας μέσα στην καρτέλα πελάτη: κλειστό σε δύο γραμμές (ποσό, %, μπάρα, μένουν, ρυθμός) με κουμπί 💬 Μήνυμα·
-     με πάτημα ανοίγει (φέτος/πέρσι, ανά μήνα, πρόταση, «Ενημερώθηκε», «Αγνόηση»). Το ανοιχτό/κλειστό το θυμάται η συσκευή. */
+     με πάτημα ανοίγει (φέτος/πέρσι, ανά μήνα, πρόταση, «Ενημερώθηκε», «Αγνόηση»). Το ανοιχτό/κλειστό το θυμάται η συσκευή.
+     Κλειστή χρονιά: μόνο πώς έκλεισε. Φέτος χωρίς συμφωνία ακόμα: το λέει, με την περσινή δίπλα. */
   const OPEN_K = 'pl.dlopen';
   const isOpen = () => { try { return localStorage.getItem(OPEN_K) === '1'; } catch (e) { return false; } };
   const toggle = (box) => { const on = box.classList.toggle('open'); try { localStorage.setItem(OPEN_K, on ? '1' : '0'); } catch (e) { /* τίποτα */ } };
-  const line = (id) => { const x = DL()[id]; if (!x) return ''; const i = M.deal(x), ig = ignored(id), d = sent(id), P = i.done ? null : plan(id);
+  const head = (t, p) => `<div class="row"><b style="color:var(--sem)">🤝 ${t}</b>${p == null ? '' : `<b style="white-space:nowrap">${Math.round(p)}%</b>`}</div>`;
+  const strong = (v) => `<b style="color:var(--tx)">${v}</b>`;
+  function line(id, X) {
+    const Z = X || M, y = Z.year(), x = Z.dealsAll()[id];
+    if (!x) { const p = Z.closed() ? null : Z.before().dealsAll()[id]; if (!p) return '';
+      return `<div class="dlbox">${head('Συμφωνία ' + y)}<div class="mu">${list(Z).length ? 'Δεν έχει συμφωνία φέτος.' : 'Δεν έχει μπει ακόμα.'} Πέρσι ${eur(p.goal)}, έκλεισε στο ${Math.round(Z.before().deal(p).pct)}%</div></div>`; }
+    const i = Z.deal(x);
+    if (Z.closed()) return `<div class="dlbox">${head('Συμφωνία ' + y + ': ' + eur(x.goal), i.pct)}${bar(x, Z)}<div class="mu">Έκανε ${strong(eur(x.ty))}${i.done ? ' · <b style="color:var(--ok)">✓ Την έπιασε</b>' : ', έλειψαν ' + strong(eur(i.left))}</div></div>`;
+    const ig = ignored(id), d = sent(id), P = i.done ? null : plan(id);
     const sub = i.done ? `Φέτος ${eur(x.ty)} · <b style="color:var(--ok)">✓ Την έπιασε</b>`
-      : `Μένουν <b style="color:var(--tx)">${eur(i.left)}</b> · ${i.ahead >= 0 ? '<span class="up">▲ μπροστά ' + eur(i.ahead) + '</span>' : '<span class="dn">▼ πίσω ' + eur(-i.ahead) + '</span>'}`;
+      : `Μένουν ${strong(eur(i.left))} · ${i.ahead >= 0 ? '<span class="up">▲ μπροστά ' + eur(i.ahead) + '</span>' : '<span class="dn">▼ πίσω ' + eur(-i.ahead) + '</span>'}`;
     const row = (l, v) => `<div class="dlr"><span>${l}</span><span style="color:var(--tx)">${v}</span></div>`;
     return `<div class="dlbox dlk${ig ? ' dlx' : ''}${isOpen() ? ' open' : ''}"><div class="dlkh"><div class="dlkm" data-dlt="1" role="button" aria-label="Λεπτομέρειες συμφωνίας">` +
-      `<div class="row"><b style="color:var(--sem)">🤝 Συμφωνία ${eur(x.goal)}${ig ? ' <span class="mu" style="font-weight:400">· σε αγνόηση</span>' : ''}</b><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div>${bar(x)}` +
+      `${head('Συμφωνία ' + eur(x.goal) + (ig ? ' <span class="mu" style="font-weight:400">· σε αγνόηση</span>' : ''), i.pct)}${bar(x)}` +
       `<div class="dlr"><span>${sub}</span><span class="dlkc" aria-hidden="true">▾</span></div></div>` +
       `<button class="dlkmsg" data-dlm="${esc(id)}" aria-label="Μήνυμα στον πελάτη">${PL.icon.msg}</button></div>` +
       `<div class="dlkd">${row('Φέτος / πέρσι', eur(x.ty) + ' / ' + eur(x.ly))}${i.done || i.last ? '' : row('Χρειάζεται', '~' + eur(i.perM) + '/μήνα')}${P ? row('💡 Πρόταση', P.N + ' × ~' + eur(P.per)) + row('Συνήθως παίρνει', '~' + eur(P.avg) + '/μήνα') : ''}` +
-      `<div class="dlr dlka"><span>Ενημερώθηκε: <b style="color:var(--tx)">${d ? dmy(d) : 'όχι ακόμα'}</b></span><span class="dlkb"><button class="dlsb${d ? ' on' : ''}" data-dlsent="${esc(id)}">✓ Ενημερώθηκε</button><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : 'Αγνόηση'}</button></span></div></div></div>`; };
+      `<div class="dlr dlka"><span>Ενημερώθηκε: ${strong(d ? dmy(d) : 'όχι ακόμα')}</span><span class="dlkb"><button class="dlsb${d ? ' on' : ''}" data-dlsent="${esc(id)}">✓ Ενημερώθηκε</button><button data-dlign="${esc(id)}">${ig ? '↩ Επαναφορά' : 'Αγνόηση'}</button></span></div></div></div>`;
+  }
 
   /* Κείμενο μηνύματος (ένα): χαιρετισμός ανάλογα με την ώρα, συμφωνία / μέχρι σήμερα / απομένουν, πρόταση. Χωρίς υπογραφή. */
   function text(id) {
-    const x = DL()[id], i = M.deal(x), P = plan(id);
-    return PL.sheet.greet() + '\nΜια σύντομη ενημέρωση για τη συμφωνία μας Goldwell για το ' + new Date().getFullYear() + '.' +
+    const x = M.dealsAll()[id], i = M.deal(x), P = plan(id);
+    return PL.sheet.greet() + '\nΜια σύντομη ενημέρωση για τη συμφωνία μας Goldwell για το ' + M.year() + '.' +
       '\n\nΣυμφωνία: ' + eur(x.goal) + '\nΜέχρι σήμερα: ' + eur(x.ty) + ' (' + Math.round(i.pct) + '%)' +
       (i.done ? '\n✓ Η συμφωνία πιάστηκε!' : '\nΑπομένουν: ' + eur(i.left) + ' (μέχρι τέλος του έτους)') +
       (P ? '\n\n' + P.when + '.' : '');
@@ -94,42 +108,59 @@
     md.querySelector('#dlmn').textContent = num ? 'Θα ανοίξει το SMS προς ' + num + ' με το κείμενο έτοιμο. Το στέλνεις εσύ.' : 'Δεν βρήκα κινητό για τον πελάτη. Το SMS θα ανοίξει χωρίς παραλήπτη.';
   }
   function open(id) {
-    const x = DL()[id]; if (!x) return; ensureModal(); MID = id;
+    if (!M.dealsAll()[id]) return; ensureModal(); MID = id;
     md.querySelector('#dlmt').textContent = '💬 ' + (M.byId(id) || {}).name;
     md.querySelector('#dlmb').value = text(id); fill(); md.style.display = 'flex';
   }
-  PL.deals = { list, plan, text, msg: open, click, sent, ignored, bar, line };
+  PL.deals = { list, sums, pct, plan, text, msg: open, click, sent, ignored, bar, line };
 
-  const SORTS = { left: ['Μένουν περισσότερα', (a, b) => M.deal(b[1]).left - M.deal(a[1]).left], behind: ['Πιο πίσω', (a, b) => M.deal(a[1]).ahead - M.deal(b[1]).ahead], pct: ['Μικρότερο %', (a, b) => M.deal(a[1]).pct - M.deal(b[1]).pct], city: ['Πόλη', (a, b) => (M.byId(a[0]).city || '').localeCompare(M.byId(b[0]).city || '', 'el')] };
+  /* σειρές· σε κλειστή χρονιά δεν υπάρχει «πίσω από τον ρυθμό» */
+  const by = (f) => (X) => (a, b) => f(X.deal(b[1])) - f(X.deal(a[1])), city = (x) => M.byId(x[0]).city || '';
+  const SORTS = { left: ['Μένουν περισσότερα', by((i) => i.left), 'Έλειψαν περισσότερα'], behind: ['Πιο πίσω', by((i) => -i.ahead), ''], pct: ['Μικρότερο %', by((i) => -i.pct)], city: ['Πόλη', () => (a, b) => city(a).localeCompare(city(b), 'el')] };
   let sortK = 'left';
 
   PL.register('deals', {
     title: 'Συμφωνίες',
     split: ['client', 'deal'],
-    aside: (el) => PL.dealSheet.aside(el),   /* deal.js: ποιους να ενημερώσεις */
-    render(el) {
-      el.innerHTML = '<h2 style="color:var(--sem)">🤝 Συμφωνίες Goldwell</h2><div id="dlsum"></div><div id="dlsort" class="chips" style="margin:6px 0"></div><div id="dll"></div><p class="mu" id="dlsrc" style="font-size:calc(12*var(--u))"></p>';
-      ['deals', 'cats', 'clients', 'prospects', 'dealmsg'].forEach((c) => S.use(c));
+    yearly: true,
+    aside: (el, params, e) => PL.dealSheet.aside(el, e),   /* deal.js: ποιους να ενημερώσεις */
+    render(el, params, e) {
+      el.innerHTML = '<h2 style="color:var(--sem)">🤝 Συμφωνίες Goldwell</h2><div id="dlyr"></div><div id="dlsum"></div><div id="dlsort" class="chips" style="margin:6px 0"></div><div id="dll"></div><p class="mu" id="dlsrc" style="font-size:calc(12*var(--u))"></p>';
+      ['clients', 'prospects', 'dealmsg'].forEach((c) => S.use(c));
+      const $ = (q) => el.querySelector(q);
+      const box = (T, X, foot) => `<div class="dlbox" style="margin-top:0"><div class="row"><b>${u.many(T.n, 'συμφωνία', 'συμφωνίες')} · ${eur(T.goal)}</b><b>${pct(T)}%</b></div>${bar(T, X)}${foot}</div>`;
+      const two = (a, b) => `<div class="dlr"><span>${a}</span><span>${b}</span></div>`;
       const paint = () => {
-        if (!S.loaded('deals')) return;
-        const L = list(), tg = L.reduce((a, [, x]) => a + (x.goal || 0), 0), tt = L.reduce((a, [, x]) => a + (x.ty || 0), 0);
-        const nd = L.filter(([, x]) => M.deal(x).done).length, nb = L.filter(([, x]) => !M.deal(x).done && M.deal(x).ahead < 0).length;
-        el.querySelector('#dlsum').innerHTML = `<div class="dlbox" style="margin-top:0"><div class="row"><b>${u.many(L.length, 'συμφωνία', 'συμφωνίες')} · ${eur(tg)}</b><b>${tg ? Math.round(tt / tg * 100) : 0}%</b></div>${bar({ goal: tg, ty: tt })}<div class="dlr"><span>Φέτος ${eur(tt)}</span><span>Μένουν ${eur(Math.max(0, tg - tt))}</span></div><div class="dlr"><span class="up">✓ ${nd} την έπιασαν</span><span class="dn">▼ ${nb} πίσω από τον ρυθμό</span></div></div>`;
-        el.querySelector('#dlsort').innerHTML = Object.entries(SORTS).map(([k, [l]]) => `<button class="chip${k === sortK ? ' on' : ''}" data-dls="${k}">${l}</button>`).join('');
+        if (!Y.ok('deals')) return;
+        const X = Y.M, old = X.closed(), L = list(X), T = sums(L), nd = L.filter(([, x]) => X.deal(x).done).length, left = eur(Math.max(0, T.goal - T.ty));
+        $('#dlyr').innerHTML = Y.sw();
+        if (!L.length) { /* η χρονιά δεν έχει ακόμα συμφωνίες: πώς έκλεισαν οι περσινές */
+          const P = X.before(), PT = old ? { n: 0 } : sums(list(P));
+          $('#dlsort').innerHTML = ''; $('#dll').innerHTML = ''; $('#dlsrc').textContent = '';
+          $('#dlsum').innerHTML = !PT.n ? '<p class="mu">Δεν υπάρχουν συμφωνίες.</p>' : `<p class="mu">Δεν έχουν μπει ακόμα συμφωνίες για το ${X.year()}. Έρχονται με την ενημέρωση από το orders.</p><h3>Πώς έκλεισαν πέρσι</h3><button class="dlprev" data-yr="${P.year()}">${box(PT, P, two('Έκαναν ' + eur(PT.ty), 'Δες τις μία μία ›'))}</button>`;
+          return;
+        }
+        $('#dlsum').innerHTML = old ? box(T, X, two('Έκαναν ' + eur(T.ty), 'Έλειψαν ' + left) + two(`<span class="up">✓ ${nd} την έπιασαν</span>`, `<span class="dn">✕ ${L.length - nd} δεν την έπιασαν</span>`))
+          : box(T, X, two('Φέτος ' + eur(T.ty), 'Μένουν ' + left) + two(`<span class="up">✓ ${nd} την έπιασαν</span>`, `<span class="dn">▼ ${L.filter(([, x]) => !X.deal(x).done && X.deal(x).ahead < 0).length} πίσω από τον ρυθμό</span>`));
+        const SO = Object.entries(SORTS).map(([k, [l, f, o]]) => [k, old && o != null ? o : l, f]).filter((x) => x[1]), cur = SO.find((x) => x[0] === sortK) || SO[0], sort = cur[2](X);
+        $('#dlsort').innerHTML = SO.map(([k, l]) => `<button class="chip${k === cur[0] ? ' on' : ''}" data-dls="${k}">${l}</button>`).join('');
         /* οι συμφωνίες σε αγνόηση πάνε τέρμα κάτω, αχνά (μετράνε κανονικά στα σύνολα) */
-        const on = L.filter(([id]) => !ignored(id)).sort(SORTS[sortK][1]), off = L.filter(([id]) => ignored(id)).sort(SORTS[sortK][1]);
-        const card = ([id, x]) => { const c = M.byId(id), i = M.deal(x), P = plan(id);
-          return `<div class="card dlc${ignored(id) ? ' dlx' : ''}" data-dlo="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div><div class="mu">${esc(c.city)} · συμφωνία ${eur(x.goal)}</div>${bar(x)}<div class="dlr"><span>Φέτος ${eur(x.ty)}</span><span>${i.done ? '<b style="color:var(--ok)">✓ Την έπιασε</b>' : 'Μένουν <b style="color:var(--tx)">' + eur(i.left) + '</b>' + (i.last ? '' : ' · ~' + eur(i.perM) + '/μήνα')}</span></div>${P ? `<div class="dlr" style="color:var(--tx)"><span>💡 ${P.N} × ~${eur(P.per)}</span><span class="mu">συνήθως ~${eur(P.avg)}/μήνα</span></div>` : ''}${btns(id, 'Μήνυμα')}</div>`; };
-        el.querySelector('#dll').innerHTML = (on.map(card).join('') + (off.length ? `<h3 class="mu" id="dlxh" style="margin-top:22px">🚫 Σε αγνόηση (${off.length})</h3>` + off.map(card).join('') : '')) || '<p class="mu">Δεν υπάρχουν συμφωνίες.</p>';
-        el.querySelector('#dlsrc').textContent = 'Πηγή: orders, «GOLDWELL – Πελάτες με συμφωνίες» (' + (u.fd(DL()._d) || '—') + '). Η κάθετη γραμμή δείχνει πού θα έπρεπε να είναι σήμερα με σταθερό ρυθμό.';
+        const on = L.filter(([id]) => !ignored(id, X)).sort(sort), off = L.filter(([id]) => ignored(id, X)).sort(sort), ok = '<b style="color:var(--ok)">✓ Την έπιασε</b>';
+        const card = ([id, x]) => { const c = M.byId(id), i = X.deal(x), P = old ? null : plan(id);
+          return `<div class="card dlc${ignored(id, X) ? ' dlx' : ''}" data-dlo="${esc(id)}"><div class="row"><span class="nm">${esc(c.name)}</span><b style="white-space:nowrap">${Math.round(i.pct)}%</b></div><div class="mu">${esc(c.city)} · συμφωνία ${eur(x.goal)}</div>${bar(x, X)}` +
+            (old ? two('Έκανε ' + eur(x.ty), i.done ? ok : 'Έλειψαν ' + strong(eur(i.left))) : two('Φέτος ' + eur(x.ty), i.done ? ok : 'Μένουν ' + strong(eur(i.left)) + (i.last ? '' : ' · ~' + eur(i.perM) + '/μήνα'))) +
+            (P ? `<div class="dlr" style="color:var(--tx)"><span>💡 ${P.N} × ~${eur(P.per)}</span><span class="mu">συνήθως ~${eur(P.avg)}/μήνα</span></div>` : '') + (old ? '' : btns(id, 'Μήνυμα')) + '</div>'; };
+        $('#dll').innerHTML = on.map(card).join('') + (off.length ? `<h3 class="mu" id="dlxh" style="margin-top:22px">🚫 Σε αγνόηση (${off.length})</h3>` + off.map(card).join('') : '');
+        $('#dlsrc').textContent = 'Πηγή: orders, «GOLDWELL – Πελάτες με συμφωνίες» (' + (u.fd(X.date('deals')) || '—') + ').' + (old ? '' : ' Η κάθετη γραμμή δείχνει πού θα έπρεπε να είναι σήμερα με σταθερό ρυθμό.');
       };
+      const Y = PL.year.page(e, el, ['deals', 'cats'], paint);
       paint();
-      const offs = ['deals', 'cats', 'clients', 'dealmsg'].map((c) => S.on(c, paint));
+      const offs = ['clients', 'dealmsg'].map((c) => S.on(c, paint));
       el.addEventListener('click', (ev) => {
         const t = ev.target, s = t.closest('[data-dls]'), o = t.closest('[data-dlo]');
         if (s) { sortK = s.dataset.dls; paint(); } else if (click(t)) { /* μήνυμα / ενημερώθηκε / αγνόηση */ } else if (o) PL.nav.push(PL.WIDE.matches ? 'deal' : 'client', { id: o.dataset.dlo });   /* τάμπλετ: φύλλο συμφωνίας δεξιά */
       });
-      return () => offs.forEach((f) => f());
+      return () => { Y.off(); offs.forEach((f) => f()); };
     },
   });
 })();

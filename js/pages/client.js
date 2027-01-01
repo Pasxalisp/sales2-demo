@@ -4,7 +4,7 @@
    Η φόρμα χτίζεται μία φορά, για να μη χάνεται ό,τι γράφεις όταν ανανεώνονται τα δεδομένα· τα υπόλοιπα ξαναζωγραφίζονται. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, db = () => PL.adapter.db;
-  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'treq', 'treqstat', 'tnotes', 'balances', 'seminars', 'campaigns', 'xout', 'ndfix', 'deals', 'dealmsg', 'brands', 'cats', 'items', 'orders', 'plans'];
+  const COLS = ['clients', 'prospects', 'notes', 'sos', 'tech', 'treq', 'treqstat', 'tnotes', 'balances', 'seminars', 'campaigns', 'xout', 'ndfix', 'dealmsg', 'orders', 'plans'], YC = ['brands', 'cats', 'deals', 'items'];   // YC: νούμερα της χρονιάς (js/year.js)
   const day = (d) => esc(u.fd(d)), dm = (d) => esc(u.fd(d).slice(0, 5));
 
   /* γραμμή που ανοίγει με πάτημα: τίτλος, σύνοψη, περιεχόμενο. Η συσκευή θυμάται ποιες άφησες ανοιχτές (αρχικά: στη μεγάλη οθόνη το
@@ -16,58 +16,67 @@
   const setOpen = (d) => { if (d.open === opened.has(d.dataset.f)) return; if (d.open) opened.add(d.dataset.f); else opened.delete(d.dataset.f); try { localStorage.setItem(FK, [...opened].join(',')); } catch (e) { /* ισχύει ως το κλείσιμο */ } };
   const stopped = (L) => `<em class="dn">${L.length === 1 ? 'Σταμάτησε' : 'Σταμάτησαν'}: ${esc(L.join(', '))}</em>`;
 
-  /* ---- νούμερα: κάθε κομμάτι δίνει [σύνοψη για την κλειστή γραμμή, περιεχόμενο] ή null ---- */
+  /* ---- νούμερα της χρονιάς (X: το μοντέλο της, js/year.js). Κάθε κομμάτι δίνει [σύνοψη για την κλειστή γραμμή, περιεχόμενο] ή null ---- */
+  /* ποσά σε στήλες: «Πέρσι» (ίδια περίοδος), «Φέτος», «Όλο πέρσι». Στήλη άδεια ή ίδια με τη διπλανή της δεν μπαίνει. L = [{a, b, f}] */
+  const colsOf = (L, X) => { const w = X.w(), f = L.some((x) => x.f != null && Math.abs(x.f - x.a) >= 1), a = L.some((x) => Math.abs(x.a) >= 1) || !f;
+    return { a, f, h: { a: `<th>${w.Was}</th>`, b: `<th>${w.Now}</th>`, f: `<th>${X.closed() ? w.Was + ' όλο' : 'Όλο πέρσι'}</th>` }, pick: (o, order) => order.filter((k) => k === 'b' || (k === 'a' ? a : f)).map((k) => o[k]).join('') }; };
+  /* τι δείχνουν οι στήλες και ως πότε είναι τα στοιχεία */
+  const foot = (C, X, d, more) => { const t = [C.a && C.f ? `«${X.w().Was}» = ίδια περίοδος` : '', more || '', d ? 'στοιχεία έως ' + day(d) : ''].filter(Boolean).join(' · '); return t && `<div class="cbf">${t}</div>`; };
+  /* σύνοψη στην αρχή της χρονιάς: πόσες πήρε φέτος και πόσες είχε πέρσι (κενό όταν δεν είναι αρχή) */
+  const start = (L, one, more, X) => { const n = L.filter((x) => x.b > 0).length, p = L.filter((x) => x.f > 0).length; return !X.early() || !p ? '' : n ? n + ' φέτος, πέρσι ' + p : 'πέρσι ' + u.many(p, one, more); };
+
   /* Goldwell: μπάρες φέτος / πέρσι ίδια περίοδο / πέρσι όλο, και πόσο έχει φτάσει φέτος (απόφαση Πασχάλη 21/11) */
-  function goldPart(c) {
-    const g = M.gold(c); if (!g) return null;
-    const [ly, ty, fy] = g, y = M.yoy(c), mx = Math.max(ly, ty, fy || 0, 1);
+  function goldPart(c, X) {
+    const g = X.gold(c); if (!g || !g.some(Boolean)) return null;
+    const [ly, ty, fy] = g, y = X.yoy(c), w = X.w(), C = colsOf([{ a: ly, b: ty, f: fy }], X), mx = Math.max(ly, ty, fy || 0, 1);
     const row = (l, v, cls) => `<div class="cgr${cls ? ' ' + cls : ''}"><span>${l}</span><b>${money(v)}</b><i style="width:${Math.max(1, Math.round(v / mx * 100))}%"></i></div>`;
-    return [y ? `<em class="${y.cls}">${y.txt} · ${M.dd(y)}</em>` : '', row('Φέτος', ty, 'now') + row('Πέρσι, ίδια περίοδο', ly) + (fy != null ? row('Πέρσι, όλη η χρονιά', fy, 'fy') : '') +
-      (fy > 0 ? `<div class="cbf">Φέτος έχει φτάσει το <b>${Math.round(ty / fy * 100)}%</b> της περσινής χρονιάς</div>` : '')];
+    return [y ? `<em class="${y.cls}">${y.txt}${y.ly <= 0 && fy > 0 ? '' : ' · ' + X.dd(y)}</em>` : fy > 0 ? w.was + ' ' + u.eur(fy) : '',
+      row(w.Now, ty, 'now') + (C.a ? row(w.Was + (C.f ? ', ίδια περίοδο' : ''), ly) : '') + (C.f ? row(w.Was + ', όλη η χρονιά', fy, 'fy') : '') +
+      (fy > 0 ? `<div class="cbf">${X.closed() ? 'Έφτασε' : 'Φέτος έχει φτάσει'} το <b>${Math.round(ty / fy * 100)}%</b> ${X.closed() ? 'του ' + w.Was : 'της περσινής χρονιάς'}</div>` : '')];
   }
-  /* σημειώσεις για τον τζίρο (τι δεν μετράει, παλιό ποσό)· μέσα στο «Ανά μάρκα», ή κάτω από τα κουτάκια όταν δεν υπάρχουν μάρκες */
-  const tzNotes = (c) => (c.ex ? `<div class="cbf">Έχουν αφαιρεθεί: ${esc(c.exn)} (αρχικός τζίρος ${money(c.tz0)})</div>` : '') +
-    (c.tzold != null ? `<div class="cbf">Ο τζίρος ενημερώθηκε στο μεγαλύτερο ποσό (Goldwell φέτος· πριν ${money(c.tzold)})</div>` : '');
-  function brandPart(c) {
-    const B = S.get('brands', 'all'), d = B && B[c.i]; if (!d) return null;
-    const r = Object.keys(d).filter((k) => Array.isArray(d[k]) && d[k].some((x) => Math.abs(+x || 0) >= 1)); if (!r.length) return null;
-    r.sort((a, b) => (M.isEx(a) - M.isEx(b)) || (d[b][1] - d[a][1]));
-    let A = 0, Bt = 0; r.forEach((k) => { if (!M.isEx(k)) { A += +d[k][0] || 0; Bt += +d[k][1] || 0; } });
-    const gone = (k) => (+d[k][0] || 0) >= M.WORKED && (+d[k][1] || 0) < 1, L = r.filter(gone).map((k) => M.BRL[k] || k);
-    return [L.length ? stopped(L) : u.many(r.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th></tr>` +
-      r.map((k) => { const [a, b] = d[k].map((x) => +x || 0); return `<tr><td>${esc(M.BRL[k] || k)}${M.isEx(k) ? ' <span class="mu">✕</span>' : ''}${gone(k) ? ' <span class="dn">σταμάτησε</span>' : a < 1 && b >= 1 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td></tr>`; }).join('') +
-      `<tr><td><b>Γενικός τζίρος</b></td><td><b>${money(A)}</b></td><td class="${Bt >= A ? 'up' : 'dn'}"><b>${money(Bt)}</b></td></tr></table><div class="cbf">«Πέρσι» = ίδια περίοδος με φέτος · ✕ = δεν μετράει στον γενικό τζίρο · στοιχεία ${day(B._d || '')}</div>${tzNotes(c)}`];
+  /* σημειώσεις για τον τζίρο του 2026 (τι δεν μετράει, παλιό ποσό)· μέσα στο «Ανά μάρκα», ή κάτω από τα κουτάκια όταν δεν υπάρχουν μάρκες */
+  const tzNotes = (c, X) => (X.year() !== 2026 ? '' : (c.ex ? `<div class="cbf">Έχουν αφαιρεθεί: ${esc(c.exn)} (αρχικός τζίρος ${money(c.tz0)})</div>` : '') +
+    (c.tzold != null ? `<div class="cbf">Ο τζίρος ενημερώθηκε στο μεγαλύτερο ποσό (Goldwell ${X.w().now}· πριν ${money(c.tzold)})</div>` : ''));
+  const fresh = (x) => x.b >= 1 && Math.max(x.a, x.f || 0) < 1;   // δεν την είχε πάρει καθόλου πέρσι
+  const tag = (x) => (x.st === 'lost' ? ' <span class="dn">σταμάτησε</span>' : fresh(x) ? ' <span class="up">νέο</span>' : '');
+  const amounts = (x, X) => ({ a: `<td>${money(x.a)}</td>`, b: `<td${x.b < 1 && (x.a < 1 || X.early()) ? '' : ` class="${x.b >= x.a ? 'up' : 'dn'}"`}>${money(x.b)}</td>`, f: `<td>${money(x.f || 0)}</td>` });
+  const ORDER = ['a', 'b', 'f'];
+  const gone = (L, name) => L.filter((x) => x.st === 'lost').map((x) => name[x.k] || x.k);
+  function brandPart(c, X) {
+    const L = X.brands(c.i).sort((p, q) => (M.isEx(p.k) - M.isEx(q.k)) || (q.b - p.b) || ((q.f || 0) - (p.f || 0))); if (!L.length) return null;
+    const T = { a: 0, b: 0, f: 0 }, C = colsOf(L, X), off = gone(L, M.BRL); L.forEach((x) => { if (!M.isEx(x.k)) { T.a += x.a; T.b += x.b; T.f += x.f || 0; } });
+    return [off.length ? stopped(off) : start(L, 'μάρκα', 'μάρκες', X) || u.many(L.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
+      L.map((x) => `<tr><td>${esc(M.BRL[x.k] || x.k)}${M.isEx(x.k) ? ' <span class="mu">✕</span>' : ''}${tag(x)}</td>${C.pick(amounts(x, X), ORDER)}</tr>`).join('') +
+      `<tr class="ctot"><td>Γενικός τζίρος</td>${C.pick(amounts(T, X), ORDER)}</tr></table>${foot(C, X, X.date('brands'), '✕ = δεν μετράει στον γενικό τζίρο')}${tzNotes(c, X)}`];
   }
-  function catPart(id) {
-    const all = S.get('cats', 'all') || {}, d = all[id]; if (!d) return null;
-    const r = M.CATN.filter((k) => Array.isArray(d[k]) && d[k].some((x) => x)); if (!r.length) return null;
-    const v = (k) => d[k].map((x) => +x || 0), lost = (k) => { const [a, b, f] = v(k); return a > 0 && f >= M.WORKED && b <= 0; }, L = r.filter(lost).map((k) => M.CATL[k] || k);
-    return [L.length ? stopped(L) : u.many(r.length, 'κατηγορία', 'κατηγορίες'), `<table class="ctab"><tr><th></th><th>Πέρσι</th><th>Φέτος</th><th>Όλο πέρσι</th></tr>` +
-      r.map((k) => { const [a, b, f] = v(k); return `<tr><td>${esc(M.CATL[k] || k)}${lost(k) ? ' <span class="dn">σταμάτησε</span>' : a <= 0 && b > 0 ? ' <span class="up">νέο</span>' : ''}</td><td>${money(a)}</td><td class="${b >= a ? 'up' : 'dn'}">${money(b)}</td><td>${money(f)}</td></tr>`; }).join('') + `</table><div class="cbf">«Πέρσι» = ίδια περίοδος με φέτος · στοιχεία ${day(d.d || all._d || '')}</div>`];
+  function catPart(id, X) {
+    const L = X.cats(id).filter((x) => x.a || x.b || x.f); if (!L.length) return null;
+    const C = colsOf(L, X), off = gone(L, M.CATL);
+    return [off.length ? stopped(off) : start(L, 'κατηγορία', 'κατηγορίες', X) || u.many(L.length, 'κατηγορία', 'κατηγορίες'), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
+      L.map((x) => `<tr><td>${esc(M.CATL[x.k] || x.k)}${tag(x)}</td>${C.pick(amounts(x, X), ORDER)}</tr>`).join('') + `</table>${foot(C, X, X.date())}`];
   }
-  function itemsPart(id) {
-    const d = S.get('items', id); if (!d || !Array.isArray(d.it) || !d.it.length) return null;
-    const all = d.it.filter((x) => (+x.qc || 0) > 0 || (+x.qp || 0) > 0 || (+x.tc || 0) > 0 || (+x.tp || 0) > 0 || (+x.qf || 0) > 0); if (!all.length) return null;
-    const hasF = all.some((x) => x.qf != null), m = {};
-    all.forEach((x) => { const g = x.g || 'Άλλα'; (m[g] = m[g] || { g, qc: 0, qp: 0, qf: 0, it: [] }); m[g].qc += +x.qc || 0; m[g].qp += +x.qp || 0; m[g].qf += +x.qf || 0; m[g].it.push(x); });
-    const G = Object.values(m).sort((a, b) => (b.qc + b.qp) - (a.qc + a.qp)), nNow = all.filter((x) => (+x.qc || 0) > 0).length;
-    const cell = (c, p, f) => `<td class="mu">${p || '—'}</td>${hasF ? `<td class="mu">${f || '—'}</td>` : ''}<td${c === 0 && (p > 0 || f > 0) ? ' class="dn"' : c > 0 && p === 0 && !f ? ' class="up"' : ''}>${c || '—'}</td>`;
-    const rows = G.map((g) => `<tr class="cig"><td>${esc(g.g)}</td><td>${g.qp}</td>${hasF ? `<td>${g.qf}</td>` : ''}<td>${g.qc}</td></tr>` +
-      g.it.sort((a, b) => ((+b.qc || 0) - (+a.qc || 0)) || ((+b.qp || 0) - (+a.qp || 0))).map((x) => `<tr class="cii"><td>${esc(x.n)}</td>${cell(+x.qc || 0, +x.qp || 0, +x.qf || 0)}</tr>`).join('')).join('');
-    return [u.many(nNow, 'είδος', 'είδη') + ' φέτος', `<table class="ctab cit"><tr><th>Είδος</th><th>Πέρσι</th>${hasF ? '<th>Όλο πέρσι</th>' : ''}<th>Φέτος</th></tr>${rows}</table>` +
-      `<div class="cbf"><span class="dn">Κόκκινο</span>: το έπαιρνε πέρσι, φέτος όχι · <span class="up">Πράσινο</span>: νέο φέτος · σε τεμάχια · «Πέρσι» = ίδια περίοδος με φέτος · στοιχεία ${day(d.d || '')}</div>`];
+  function itemsPart(id, X) {
+    const L = X.items(id).map((x) => ({ g: x.g || 'Άλλα', n: x.n, a: +x.qp || 0, b: +x.qc || 0, f: x.qf == null ? null : +x.qf || 0, tc: +x.tc || 0, tp: +x.tp || 0 })).filter((x) => x.a > 0 || x.b > 0 || x.f > 0 || x.tc > 0 || x.tp > 0); if (!L.length) return null;
+    const C = colsOf(L, X), IO = ['a', 'f', 'b'], m = {}, old = X.closed(), early = X.early();
+    L.forEach((x) => { const g = m[x.g] || (m[x.g] = { g: x.g, a: 0, b: 0, f: 0, it: [] }); g.a += x.a; g.b += x.b; g.f += x.f || 0; g.it.push(x); });
+    const cell = (x) => ({ a: `<td class="mu">${x.a || '—'}</td>`, f: `<td class="mu">${x.f || '—'}</td>`, b: `<td${early ? '' : !x.b && (x.a > 0 || x.f > 0) ? ' class="dn"' : x.b > 0 && !x.a && !x.f ? ' class="up"' : ''}>${x.b || '—'}</td>` });
+    const rows = Object.values(m).sort((p, q) => (q.b + q.a) - (p.b + p.a) || q.f - p.f).map((g) => `<tr class="cig"><td>${esc(g.g)}</td>${C.pick({ a: `<td>${g.a}</td>`, f: `<td>${g.f}</td>`, b: `<td>${g.b}</td>` }, IO)}</tr>` +
+      g.it.sort((p, q) => q.b - p.b || q.a - p.a || (q.f || 0) - (p.f || 0)).map((x) => `<tr class="cii"><td>${esc(x.n)}</td>${C.pick(cell(x), IO)}</tr>`).join('')).join('');
+    const w = X.w();
+    return [start(L, 'είδος', 'είδη', X) || u.many(L.filter((x) => x.b > 0).length, 'είδος', 'είδη') + (old ? '' : ' φέτος'), `<table class="ctab cit"><tr><th>Είδος</th>${C.pick(C.h, IO)}</tr>${rows}</table>` +
+      (early ? '' : `<div class="cbf"><span class="dn">Κόκκινο</span>: το έπαιρνε ${w.was}, ${w.now} όχι · <span class="up">Πράσινο</span>: νέο ${w.now}</div>`) + foot(C, X, X.itemsDate(id), 'σε τεμάχια')];
   }
 
-  /* ---- με μια ματιά: Τζίρος, Goldwell φέτος, Υπόλοιπο σε κουτάκια δίπλα-δίπλα (απόφαση Πασχάλη 21/11) ---- */
-  function glance(id, c) {
-    const tz = M.tz(c), g = M.gold(c), y = M.yoy(c), b = S.get('balances', id), L = [];
-    const box = (lbl, val, sub, cls) => `<div class="cgl${cls ? ' ' + cls : ''}"><span class="cgll">${lbl}</span><b>${val}</b>${sub ? `<span class="cgls">${sub}</span>` : ''}</div>`;
-    if (tz !== 0) L.push(box('Τζίρος', u.eur(tz), 'σύνολο φέτος'));
-    if (g && (g[0] || g[1])) L.push(box('Goldwell', u.eur(g[1]), y ? `<span class="${y.cls}">${y.txt}</span>` : ''));
+  /* ---- με μια ματιά: Τζίρος, Goldwell, Υπόλοιπο σε κουτάκια δίπλα-δίπλα (απόφαση Πασχάλη 21/11). Το υπόλοιπο είναι πάντα το σημερινό ---- */
+  function glance(id, c, X) {
+    const tz = X.tz(c), tf = X.tzf(c), g = X.gold(c), y = X.yoy(c), b = S.get('balances', id), L = [], old = X.closed(), d = X.date('brands'), was = (v) => (v > 0 ? 'πέρσι ' + u.eur(v) : '');
+    const box = (lbl, val, sub, cls) => L.push(`<div class="cgl${cls ? ' ' + cls : ''}"><span class="cgll">${lbl}</span><b style="--n:${val.length}">${val}</b>${sub ? `<span class="cgls">${sub}</span>` : ''}</div>`);
+    if (tz || tf > 0) box('Τζίρος', u.eur(tz), old ? (d.slice(5) === '12-31' ? 'όλο ' + X.w().now : 'έως ' + dm(d)) : ((X.early() || !tz) && was(tf)) || 'σύνολο φέτος');
+    if (g && g.some(Boolean)) box('Goldwell', u.eur(g[1]), y ? `<span class="${y.cls}">${y.txt}</span>` : old ? '' : was(g[2]));
     if (b) {
-      const a = +b.amount || 0, o = +b.over || 0, d = +b.bounced || 0, when = b.d ? 'στις ' + u.fd(b.d).slice(0, 5) : '';
-      if (Math.abs(a) < 1 && o < 1 && !d) L.push(box('Υπόλοιπο', '0 €', 'χωρίς χρέος', 'ok'));
-      else L.push(box(a < 0 ? 'Πιστωτικό' : 'Χρέος', money(Math.abs(a)), [o > 0 ? `<span class="dn">υπέρβαση ${u.eur(o)}</span>` : '', d ? `<span class="dn">διαμαρτ. ${u.eur(d)}</span>` : '', when].filter(Boolean).join(' · '), a > 0 ? 'bad' : ''));
+      const a = +b.amount || 0, o = +b.over || 0, x = +b.bounced || 0, when = old ? 'σημερινό' : b.d ? 'στις ' + u.fd(b.d).slice(0, 5) : '';
+      if (Math.abs(a) < 1 && o < 1 && !x) box('Υπόλοιπο', '0 €', 'χωρίς χρέος', 'ok');
+      else box(a < 0 ? 'Πιστωτικό' : 'Χρέος', money(Math.abs(a)), [o > 0 ? `<span class="dn">υπέρβαση ${u.eur(o)}</span>` : '', x ? `<span class="dn">διαμαρτ. ${u.eur(x)}</span>` : '', when].filter(Boolean).join(' · '), a > 0 ? 'bad' : '');
     }
     return L.length ? `<div class="cglance n${L.length}">${L.join('')}</div>` : '';
   }
@@ -136,11 +145,12 @@
   function stateHtml(id, c) {
     const SOS = !!S.get('sos', id), T = S.get('tech', id), A = PL.actions, sem = A.seminar.state(id), cmp = A.campaign.state(id), I = PL.icon;
     const b = (k, on, cls, ic, l) => `<button class="cchip${on ? ' ' + cls : ''}" id="${k}" aria-pressed="${!!on}">${ic}${l}</button>`;
-    return (PL.can('sos') ? `<div class="cchips">${b('sosb', SOS, 'sos', I.star, 'SOS')}${b('techb', T, 'tech', I.tech16, 'Τεχνικός')}${b('semb', sem, 'sem', MARK[sem] || I.cap, 'Σεμινάριο')}${b('campb', cmp, 'camp', MARK[cmp] || I.pct, 'Καμπάνια')}</div>` : '') +
+    return (PL.can('sos') ? `<div class="cchips">${b('sosb', SOS, 'sos', I.star, 'SOS')}${b('techb', T, 'tech', I.tech16, 'Τεχνικός')}${b('semb', sem, 'sem', MARK[sem] || I.cap, 'Σεμινάριο')}${b('campb', cmp, 'cmp', MARK[cmp] || I.pct, 'Καμπάνια')}</div>` : '') +
       (T && T.note ? `<div class="debt">Τεχνικός: ${esc(T.note)}</div>` : '') + A.seminar.line(id) + A.campaign.line(id) + xoLine(id) + (c.prospect ? prospPanel(id) : '');
   }
-  const numbersHtml = (id, c) => { const br = brandPart(c), rows = fold('gold', 'Goldwell', goldPart(c)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id)) + fold('items', 'Ανά είδος', itemsPart(id)) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
-    return glance(id, c) + (br ? '' : tzNotes(c)) + PL.deals.line(id) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
+  /* Y: η χρονιά που κοιτάει (js/year.js)· ο διακόπτης της πάνω από τα νούμερα, σε όποιον βλέπει ποσά */
+  const numbersHtml = (id, c, Y) => { const X = Y.M, br = brandPart(c, X), rows = fold('gold', 'Goldwell', goldPart(c, X)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id, X)) + fold('items', 'Ανά είδος', itemsPart(id, X)) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
+    return (PL.can('turnover') ? Y.sw() : '') + glance(id, c, X) + (br ? '' : tzNotes(c, X)) + PL.deals.line(id, X) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
   const worksHtml = (id) => `<h3>Δουλεύει ήδη</h3><div class="cpr">${M.PR.map((p) => `<button class="chip ${M.works(id).includes(p) ? 'on' : ''}" data-w="${p}">${p}</button>`).join('')}</div>`;
 
   const formHtml = () => `<h3>Νέα επαφή</h3><div class="cform">
@@ -171,18 +181,20 @@
 
   PL.register('client', {
     title: 'Καρτέλα πελάτη',
+    yearly: true,
     nova: (params) => PL.menu((M.byId(params.id) || {}).name || 'Πελάτης', [
       { e: '📝', label: 'Σημείωση', d: 'τι συζητήσατε, τι να πεις την επόμενη φορά', fn: () => focusEl(document.getElementById('ft')) },
       ...(PL.can('plans') ? [{ e: '📋', label: 'Στο πρόγραμμα', d: 'μπαίνει στο ανοιχτό πρόγραμμα της πόλης του', fn: () => addToPlan(params.id) }] : []),
       { e: '⏰', label: 'Υπενθύμιση', d: 'ημερομηνία και ώρα για εκκρεμότητα', fn: () => focusEl(document.getElementById('fn')) },
     ]),
-    render(el, params) {
+    render(el, params, e) {
       const id = params.id;
       el.innerHTML = `<div class="cv"><div id="top"></div><div class="cvg"><div class="cvl"><div id="cst"></div><div id="cwk"></div><div id="form">${formHtml()}</div><div id="hist"></div></div><div id="cnm"></div></div></div>`;
       const $ = (s) => el.querySelector(s);
+      const paintNum = () => { const c = M.byId(id); $('#cnm').innerHTML = c ? numbersHtml(id, c, Y) : ''; };
       const paintTop = () => { const c = M.byId(id); const keep = $('#pmc') && $('#pmc').value;
-        $('#top').innerHTML = c ? headHtml(id, c) : '<div class="warn"><b>Δεν βρέθηκε ο πελάτης</b>Ίσως δεν έχουν φορτώσει ακόμα τα δεδομένα.</div>';
-        $('#cst').innerHTML = c ? stateHtml(id, c) : ''; $('#cnm').innerHTML = c ? numbersHtml(id, c) : ''; $('#cwk').innerHTML = c ? worksHtml(id) : ''; if (keep && $('#pmc')) $('#pmc').value = keep; };
+        $('#top').innerHTML = c ? headHtml(id, c) : '<div class="warn"><b>Δεν βρέθηκε ο πελάτης</b><br>Ίσως δεν έχουν φορτώσει ακόμα τα δεδομένα.</div>';
+        $('#cst').innerHTML = c ? stateHtml(id, c) : ''; paintNum(); $('#cwk').innerHTML = c ? worksHtml(id) : ''; if (keep && $('#pmc')) $('#pmc').value = keep; };
       /* τα προϊόντα της νέας επαφής: τα κουτάκια δείχνουν ό,τι γράφει το πεδίο· τα κείμενα ψηλώνουν όσο γράφεις */
       const named = () => $('#fp').value.split(',').map((x) => x.trim()).filter(Boolean);
       const paintForm = () => { const L = named(); el.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', L.includes(b.dataset.p))); ['#ft', '#fo'].forEach((q) => { const t = $(q); t.style.height = ''; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; }); };
@@ -190,6 +202,7 @@
       el.addEventListener('toggle', (ev) => { if (ev.target.dataset.f) setOpen(ev.target); }, true);
       const paintHist = () => { $('#hist').innerHTML = histHtml(id); };
       COLS.forEach((c) => S.use(c));
+      const Y = PL.year.page(e, el, YC, paintNum);
       paintTop(); paintHist();
       const offs = COLS.map((c) => S.on(c, () => { if (c === 'notes') paintHist(); paintTop(); }));
       const closeAfter = () => { PL.nav.back(); };
@@ -259,7 +272,7 @@
           }
         } catch (e) { const m = $('#svmsg'); if (m) m.textContent = 'Δεν αποθηκεύτηκε: ' + ((e && e.message) || e); const b = $('#sv'); if (b) b.disabled = false; }
       });
-      return () => { offs.forEach((f) => f()); };
+      return () => { Y.off(); offs.forEach((f) => f()); };
     },
   });
 })();

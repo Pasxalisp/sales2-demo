@@ -304,7 +304,7 @@
       const box = document.createElement('div'); box.className = 'admpage admv-' + id; body.replaceChildren(box); body.scrollTop = 0;
       cur = { id, params: params || {}, off: null };
       S.forEach((it) => { if (subOn(it)) open.add(it.k); });
-      const off = VIEWS[id] ? VIEWS[id](box, D, cur.params) : PL.pages[id] ? PL.pages[id].render(box, cur.params) : null;
+      const off = VIEWS[id] ? VIEWS[id](box, D, cur.params) : PL.pages[id] ? PL.pages[id].render(box, cur.params, cur) : null;
       cur.off = typeof off === 'function' ? off : null;
       paintSide(); paintTop();
     }

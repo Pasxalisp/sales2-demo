@@ -3,6 +3,16 @@
 .dlc {
   cursor: pointer;
 }
+/* πώς έκλεισαν οι περσινές, όσο δεν έχουν μπει φετινές (πάτημα = η περσινή χρονιά) */
+.dlprev {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
 .dlbtns .dlsb.on {
   background: color-mix(in srgb, var(--ok) 10%, transparent);
 }
