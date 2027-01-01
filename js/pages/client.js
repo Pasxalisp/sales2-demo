@@ -139,7 +139,7 @@
     return (PL.can('sos') ? `<div class="cchips">${b('sosb', SOS, 'sos', I.star, 'SOS')}${b('techb', T, 'tech', I.tech16, 'Τεχνικός')}${b('semb', sem, 'sem', MARK[sem] || I.cap, 'Σεμινάριο')}${b('campb', cmp, 'camp', MARK[cmp] || I.pct, 'Καμπάνια')}</div>` : '') +
       (T && T.note ? `<div class="debt">Τεχνικός: ${esc(T.note)}</div>` : '') + A.seminar.line(id) + A.campaign.line(id) + xoLine(id) + (c.prospect ? prospPanel(id) : '');
   }
-  const numbersHtml = (id, c) => { const br = brandPart(c), rows = fold('gold', 'Goldwell', goldPart(c)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id)) + fold('items', 'Τι παίρνει', itemsPart(id)) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
+  const numbersHtml = (id, c) => { const br = brandPart(c), rows = fold('gold', 'Goldwell', goldPart(c)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id)) + fold('items', 'Ανά είδος', itemsPart(id)) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
     return glance(id, c) + (br ? '' : tzNotes(c)) + PL.deals.line(id) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
   const worksHtml = (id) => `<h3>Δουλεύει ήδη</h3><div class="cpr">${M.PR.map((p) => `<button class="chip ${M.works(id).includes(p) ? 'on' : ''}" data-w="${p}">${p}</button>`).join('')}</div>`;
 

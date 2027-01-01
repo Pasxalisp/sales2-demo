@@ -10,7 +10,7 @@
   const PL = window.PL, O = PL && PL.adapter && PL.adapter.org; if (!O || !O.importBackup) return;
   const u = PL.u, esc = u.esc;
   const LBL = { clients: 'Πελάτες', prospects: 'Προσωρινοί πελάτες', notes: 'Σημειώσεις', visits: 'Επισκέψεις', tasks: 'Εκκρεμότητες', plans: 'Προγράμματα', orders: 'Παραγγελίες',
-    balances: 'Υπόλοιπα', items: 'Τι παίρνει', deals: 'Συμφωνίες', seminars: 'Σεμινάρια', campaigns: 'Καμπάνιες', tech: 'Χρειάζονται τεχνικό', cats: 'Κατηγορίες', brands: 'Μάρκες', flash: 'FLASH', ocat: 'Κατάλογος ειδών (κοινός)' };
+    balances: 'Υπόλοιπα', items: 'Αγορές ανά είδος', deals: 'Συμφωνίες', seminars: 'Σεμινάρια', campaigns: 'Καμπάνιες', tech: 'Χρειάζονται τεχνικό', cats: 'Κατηγορίες', brands: 'Μάρκες', flash: 'FLASH', ocat: 'Κατάλογος ειδών (κοινός)' };
 
   PL.teamImport = function (slot, x) {
     if (!slot || !O.canImport(x)) return;

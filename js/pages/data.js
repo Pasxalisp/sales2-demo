@@ -31,7 +31,7 @@
              <p class="mu">Όλα τα δεδομένα σε ένα αρχείο JSON. <span id="blast"></span></p>
              <button id="exp">Λήψη αντιγράφου</button><p class="mu" id="emsg"></p></div>
            <div class="card" style="cursor:default;margin-bottom:10px"><b>📥 Εισαγωγή ενημέρωσης</b>
-             <p class="mu">Το αρχείο ενημέρωσης από το orders που σου στέλνει το Claude. Γράφει μόνο αριθμούς (υπόλοιπα, τζίροι, «Τι παίρνει», κατάλογος). Σημειώσεις, επισκέψεις και πελάτες δεν αλλάζουν.</p>
+             <p class="mu">Το αρχείο ενημέρωσης από το orders που σου στέλνει το Claude. Γράφει μόνο αριθμούς (υπόλοιπα, τζίροι, αγορές ανά είδος, κατάλογος). Σημειώσεις, επισκέψεις και πελάτες δεν αλλάζουν.</p>
              <input type="file" id="updf" accept=".json,application/json" hidden>
              <button id="updp">Διάλεξε αρχείο</button><div id="upds"></div></div>` : ''}</section>`;
       const $ = (s) => el.querySelector(s);
@@ -98,7 +98,7 @@
           catch (e) { $('#emsg').textContent = 'Δεν έγινε λήψη: ' + ((e && e.message) || e); }
         };
         /* Εισαγωγή ενημέρωσης: διάλεξε αρχείο → τι έχει μέσα → «Εισαγωγή» → πρόοδος → αποτέλεσμα (με «Ξανά» αν κάτι δεν γράφτηκε) */
-        const LBL = { items: '«Τι παίρνει» πελατών', balances: 'Υπόλοιπα', cats: 'Κατηγορίες', brands: 'Μάρκες', deals: 'Συμφωνίες', flash: 'FLASH', ocat: 'Κατάλογος' };
+        const LBL = { items: 'Αγορές ανά είδος', balances: 'Υπόλοιπα', cats: 'Κατηγορίες', brands: 'Μάρκες', deals: 'Συμφωνίες', flash: 'FLASH', ocat: 'Κατάλογος' };
         let upd = null;
         const say = (h) => { $('#upds').innerHTML = h; };
         $('#updp').onclick = () => $('#updf').click();
