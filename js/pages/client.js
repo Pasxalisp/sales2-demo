@@ -22,6 +22,8 @@
     return { a, f, h: { a: `<th>${w.Was}</th>`, b: `<th>${w.Now}</th>`, f: `<th>${X.closed() ? w.Was + ' όλο' : 'Όλο πέρσι'}</th>` }, pick: (o, order) => order.filter((k) => k === 'b' || (k === 'a' ? a : f)).map((k) => o[k]).join('') }; };
   /* τι δείχνουν οι στήλες και ως πότε είναι τα στοιχεία */
   const foot = (C, X, d, more) => { const t = [C.a && C.f ? `«${X.w().Was}» = ίδια περίοδος` : '', more || '', d ? 'στοιχεία έως ' + day(d) : ''].filter(Boolean).join(' · '); return t && `<div class="cbf">${t}</div>`; };
+  /* πόσες έχει ο πίνακας· σε κλειστή χρονιά όσες πήρε τότε, για να λέει ό,τι και το «πέρσι» της επόμενης */
+  const many = (L, one, more, X) => u.many(X.closed() ? L.filter((x) => x.b > 0).length : L.length, one, more);
   /* σύνοψη στην αρχή της χρονιάς: πόσες πήρε φέτος και πόσες είχε πέρσι (κενό όταν δεν είναι αρχή) */
   const start = (L, one, more, X) => { const n = L.filter((x) => x.b > 0).length, p = L.filter((x) => x.f > 0).length; return !X.early() || !p ? '' : n ? n + ' φέτος, πέρσι ' + p : 'πέρσι ' + u.many(p, one, more); };
 
@@ -29,10 +31,10 @@
   function goldPart(c, X) {
     const g = X.gold(c); if (!g || !g.some(Boolean)) return null;
     const [ly, ty, fy] = g, y = X.yoy(c), w = X.w(), C = colsOf([{ a: ly, b: ty, f: fy }], X), mx = Math.max(ly, ty, fy || 0, 1);
-    const row = (l, v, cls) => `<div class="cgr${cls ? ' ' + cls : ''}"><span>${l}</span><b>${money(v)}</b><i style="width:${Math.max(1, Math.round(v / mx * 100))}%"></i></div>`;
+    const row = (l, v, cls) => `<div class="cgr${cls ? ' ' + cls : ''}"><span>${l}</span><b>${money(v)}</b><i style="width:${v > 0 ? Math.max(1, Math.round(v / mx * 100)) : 0}%"></i></div>`;
     return [y ? `<em class="${y.cls}">${y.txt}${y.ly <= 0 && fy > 0 ? '' : ' · ' + X.dd(y)}</em>` : fy > 0 ? w.was + ' ' + u.eur(fy) : '',
       row(w.Now, ty, 'now') + (C.a ? row(w.Was + (C.f ? ', ίδια περίοδο' : ''), ly) : '') + (C.f ? row(w.Was + ', όλη η χρονιά', fy, 'fy') : '') +
-      (fy > 0 ? `<div class="cbf">${X.closed() ? 'Έφτασε' : 'Φέτος έχει φτάσει'} το <b>${Math.round(ty / fy * 100)}%</b> ${X.closed() ? 'του ' + w.Was : 'της περσινής χρονιάς'}</div>` : '')];
+      (fy > 0 && (X.closed() || X.date()) ? `<div class="cbf">${X.closed() ? 'Έφτασε' : 'Φέτος έχει φτάσει'} το <b>${Math.round(ty / fy * 100)}%</b> ${X.closed() ? 'του ' + w.Was : 'της περσινής χρονιάς'}</div>` : '')];
   }
   /* σημειώσεις για τον τζίρο του 2026 (τι δεν μετράει, παλιό ποσό)· μέσα στο «Ανά μάρκα», ή κάτω από τα κουτάκια όταν δεν υπάρχουν μάρκες */
   const tzNotes = (c, X) => (X.year() !== 2026 ? '' : (c.ex ? `<div class="cbf">Έχουν αφαιρεθεί: ${esc(c.exn)} (αρχικός τζίρος ${money(c.tz0)})</div>` : '') +
@@ -45,14 +47,14 @@
   function brandPart(c, X) {
     const L = X.brands(c.i).sort((p, q) => (M.isEx(p.k) - M.isEx(q.k)) || (q.b - p.b) || ((q.f || 0) - (p.f || 0))); if (!L.length) return null;
     const T = { a: 0, b: 0, f: 0 }, C = colsOf(L, X), off = gone(L, M.BRL); L.forEach((x) => { if (!M.isEx(x.k)) { T.a += x.a; T.b += x.b; T.f += x.f || 0; } });
-    return [off.length ? stopped(off) : start(L, 'μάρκα', 'μάρκες', X) || u.many(L.length, 'μάρκα', 'μάρκες'), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
+    return [off.length ? stopped(off) : start(L, 'μάρκα', 'μάρκες', X) || many(L, 'μάρκα', 'μάρκες', X), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
       L.map((x) => `<tr><td>${esc(M.BRL[x.k] || x.k)}${M.isEx(x.k) ? ' <span class="mu">✕</span>' : ''}${tag(x)}</td>${C.pick(amounts(x, X), ORDER)}</tr>`).join('') +
       `<tr class="ctot"><td>Γενικός τζίρος</td>${C.pick(amounts(T, X), ORDER)}</tr></table>${foot(C, X, X.date('brands'), '✕ = δεν μετράει στον γενικό τζίρο')}${tzNotes(c, X)}`];
   }
   function catPart(id, X) {
     const L = X.cats(id).filter((x) => x.a || x.b || x.f); if (!L.length) return null;
     const C = colsOf(L, X), off = gone(L, M.CATL);
-    return [off.length ? stopped(off) : start(L, 'κατηγορία', 'κατηγορίες', X) || u.many(L.length, 'κατηγορία', 'κατηγορίες'), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
+    return [off.length ? stopped(off) : start(L, 'κατηγορία', 'κατηγορίες', X) || many(L, 'κατηγορία', 'κατηγορίες', X), `<table class="ctab"><tr><th></th>${C.pick(C.h, ORDER)}</tr>` +
       L.map((x) => `<tr><td>${esc(M.CATL[x.k] || x.k)}${tag(x)}</td>${C.pick(amounts(x, X), ORDER)}</tr>`).join('') + `</table>${foot(C, X, X.date())}`];
   }
   function itemsPart(id, X) {
@@ -149,7 +151,7 @@
       (T && T.note ? `<div class="debt">Τεχνικός: ${esc(T.note)}</div>` : '') + A.seminar.line(id) + A.campaign.line(id) + xoLine(id) + (c.prospect ? prospPanel(id) : '');
   }
   /* Y: η χρονιά που κοιτάει (js/year.js)· ο διακόπτης της πάνω από τα νούμερα, σε όποιον βλέπει ποσά */
-  const numbersHtml = (id, c, Y) => { const X = Y.M, br = brandPart(c, X), rows = fold('gold', 'Goldwell', goldPart(c, X)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id, X)) + fold('items', 'Ανά είδος', itemsPart(id, X)) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
+  const numbersHtml = (id, c, Y) => { const X = Y.M, br = brandPart(c, X), its = X.closed() && !Y.ok('items') ? ['φορτώνει…', ''] : itemsPart(id, X), rows = fold('gold', 'Goldwell', goldPart(c, X)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id, X)) + fold('items', 'Ανά είδος', its) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
     return (PL.can('turnover') ? Y.sw() : '') + glance(id, c, X) + (br ? '' : tzNotes(c, X)) + PL.deals.line(id, X) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
   const worksHtml = (id) => `<h3>Δουλεύει ήδη</h3><div class="cpr">${M.PR.map((p) => `<button class="chip ${M.works(id).includes(p) ? 'on' : ''}" data-w="${p}">${p}</button>`).join('')}</div>`;
 
