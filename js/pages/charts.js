@@ -29,9 +29,9 @@
   /* πέρσι: η ίδια περίοδος· όσο δεν έχει έρθει φετινή ενημέρωση, ολόκληρη η χρονιά (k: το πεδίο του ποσού) */
   const last = (X) => (X.closed() || X.date() ? { k: 'a', t: X.closed() ? '' : ', ίδια περίοδος' } : { k: 'f', t: ', όλη η χρονιά' });
   const legend = (X) => `<div class="glg"><span><i style="background:var(--g2)"></i>${X.w().Now}</span><span><i style="background:var(--g1)"></i>${X.w().Was}${last(X).t}</span></div>`;
-  /* γραμμή: όνομα · μπάρες (φέτος σκούρα πάνω, πέρσι ανοιχτή κάτω) · ποσό φέτος (και πέρσι από κάτω) · % */
-  const pair = (X, name, a, b, mx, data) => { const w = (v) => Math.max(0, v) / mx * 100;
-    return `<div class="grow" ${data}><div class="gnm">${esc(name)}</div><div class="gbars"><div class="gb" style="width:${w(b)}%;background:var(--g2)"></div><div class="gb gbp" style="width:${w(a)}%;background:var(--g1)"></div></div><div class="gval"><b>${eur(b)}</b><small>${X.w().was} ${eur(a)}</small></div><div class="gpc">${last(X).k === 'a' ? pTxt(a, b) : ''}</div></div>`; };
+  /* γραμμή: όνομα · μπάρες (φέτος σκούρα πάνω, πέρσι ανοιχτή κάτω) · ποσό φέτος (και πέρσι από κάτω) · % (όχι πριν από την πρώτη ενημέρωση της χρονιάς) */
+  const pair = (X, name, a, b, mx, data) => { const pc = last(X).k === 'a', bar = (v, cls, col) => `<div class="gb${cls}${v > 0 ? '' : ' nil'}" style="width:${Math.max(0, v) / mx * 100}%;background:var(${col})"></div>`;
+    return `<div class="grow${pc ? '' : ' nopc'}" ${data}><div class="gnm">${esc(name)}</div><div class="gbars">${bar(b, '', '--g2')}${bar(a, ' gbp', '--g1')}</div><div class="gval"><b>${eur(b)}</b><small>${X.w().was} ${eur(a)}</small></div>${pc ? `<div class="gpc">${pTxt(a, b)}</div>` : ''}</div>`; };
 
   /* Στόχος έτους με δείκτη «πού θα έπρεπε να είσαι σήμερα» (δεξί μισό της σύνοψης). */
   function goalHtml(X) {

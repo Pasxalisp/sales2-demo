@@ -310,6 +310,9 @@
   padding: 7px 0;
   cursor: pointer;
 }
+.gv .grow.nopc {
+  grid-template-columns: minmax(0,1fr) auto;
+}
 .gv .grow:active {
   background: var(--ac2);
 }
@@ -332,6 +335,9 @@
   height: 7px;
   border-radius: 99px;
   min-width: 4px;
+}
+.gv .gb.nil {
+  min-width: 0;
 }
 .gv .gb.gbp {
   height: 4px;
@@ -365,6 +371,9 @@
 @media (min-width: 700px) {
   .gv .grow {
     grid-template-columns: minmax(0,30%) minmax(0,1fr) auto calc(64 * var(--u));
+  }
+  .gv .grow.nopc {
+    grid-template-columns: minmax(0,30%) minmax(0,1fr) auto;
   }
   .gv .gbars {
     grid-area: 1 / 2;
