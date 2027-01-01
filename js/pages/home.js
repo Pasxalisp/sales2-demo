@@ -38,11 +38,22 @@
       /* settings: για να ανοίγει αμέσως «Η κάρτα μου» (QR) */
       ['clients', 'prospects', 'notes', 'tasks', 'plans', 'balances', 'tech', 'seminars', 'campaigns', 'deals', 'settings', 'treq'].forEach((c) => S.use(c));
       const setCnt = () => { const n = S.loaded('clients') ? M.live().length : 0; if (n) $('#hcnt').textContent = PL.u.custs(n); };
+      /* «Γιορτάζουν»: όσα ονόματα της μέρας χωράνε ολόκληρα σε μία γραμμή και «+N» για τα υπόλοιπα· αν δεν χωράει κανένα, μόνο ο αριθμός (απόφαση 01/01/2027) */
+      let feastNames = [], feastN = 0;
+      const fitFeast = () => {
+        const e = $('#hdue .dnd'); if (!e || !e.clientWidth) return;
+        for (let k = feastNames.length; k >= 0; k--) {
+          e.textContent = '🎉 Γιορτάζουν ' + feastN + (k ? ' · ' + feastNames.slice(0, k).join(', ') + (k < feastNames.length ? ' +' + (feastNames.length - k) : '') : '');
+          if (e.scrollWidth <= e.clientWidth) return;
+        }
+      };
+      if (window.ResizeObserver) new ResizeObserver(fitFeast).observe($('#hdue'));
       const setDue = () => {
         const n = S.loaded('notes') ? M.dueList().length : 0, G = S.loaded('clients') ? PL.names.celebrants(PL.names.today()) : { list: [] };
         $('#hdue').innerHTML = '<span class="dc">' + (n ? n : '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>') + '</span><span class="dt"><span class="dl">Εκκρεμότητες · Ημερολόγιο</span><span class="dm">' + (n ? n + (n === 1 ? ' πελάτης περιμένει' : ' πελάτες περιμένουν') : 'Καμία σήμερα') + '</span>' +
           /* εορτολόγιο: μία διακριτική γραμμή· η λίστα είναι στις Εκκρεμότητες · Ημερολόγιο */
-          (G.list.length ? '<span class="dnd">🎉 Γιορτάζουν ' + G.list.length + ' · ' + G.feasts.map((f) => f.s).join(', ') + '</span>' : '') + '</span>';
+          (G.list.length ? '<span class="dnd">🎉 Γιορτάζουν ' + G.list.length + '</span>' : '') + '</span>';
+        feastNames = (G.feasts || []).flatMap((f) => f.s); feastN = G.list.length; fitFeast();
       };
       const setPlans = () => {
         if (!S.loaded('plans') || !$('#hps')) return;
