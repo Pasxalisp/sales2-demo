@@ -76,13 +76,18 @@
   const memChanged = async (path) => {
     notify(path);
     if (!(LOCAL && LOCAL.remote)) { keep(path); return; }
-    try { await LOCAL.remote.put(path, mem.has(path) ? mem.get(path) : null); } catch (e) { fromRemote(path, LOCAL.remote.now(path)); throw e; }
+    try { await LOCAL.remote.put(path, mem.has(path) ? mem.get(path) : null); } catch (e) { fromRemote([[path, LOCAL.remote.now(path)]]); throw e; }
   };
-  /* αλλαγή από άλλη συσκευή (μόνο με βάση): μπαίνει στη μνήμη χωρίς να ξαναγραφτεί */
-  const fromRemote = (path, d) => {
-    if (PL.u.canon(d) === PL.u.canon(mem.has(path) ? mem.get(path) : null)) return;
-    if (d === null || d === undefined) mem.delete(path); else mem.set(path, d);
-    notify(path);
+  /* αλλαγές από άλλη συσκευή (μόνο με βάση), L = [[διαδρομή, έγγραφο ή null]]: μπαίνουν στη μνήμη χωρίς να ξαναγραφτούν. Πρώτα όλες, και μετά κάθε συλλογή
+     ενημερώνει τις σελίδες μία φορά (μια ενημέρωση από το orders είναι εκατοντάδες έγγραφα) */
+  const fromRemote = (L) => {
+    const cols = new Set();
+    L.forEach(([path, d]) => {
+      if (PL.u.canon(d) === PL.u.canon(mem.has(path) ? mem.get(path) : null)) return;
+      if (d === null || d === undefined) mem.delete(path); else mem.set(path, d);
+      cols.add(colOf(path));
+    });
+    cols.forEach((c) => notify(c + '/'));
   };
 
   const ready = (async () => {
@@ -141,7 +146,7 @@
       watch(col, cb, err) {
         if (!db) {
           const w = { col, cb }, far = LOCAL && LOCAL.remote && LOCAL.remote.far(col); memWatch.add(w);   // far: συλλογή που δεν έρχεται στο άνοιγμα (ράφι κλειστής χρονιάς, js/year.js)
-          if (far) far.then((m) => { Object.entries(m).forEach(([id, d]) => mem.set(col + '/' + id, d)); cb(memList(col)); }); else cb(memList(col));
+          if (far) far.then((m) => { Object.keys(m).forEach((id) => mem.set(col + '/' + id, m[id])); cb(memList(col)); }); else cb(memList(col));
           return () => memWatch.delete(w);
         }
         let w = COL.get(col), off = null, gone = false, tries = 0; if (!w) COL.set(col, (w = { docs: null, all: false, cbs: new Set() })); w.cbs.add(cb);

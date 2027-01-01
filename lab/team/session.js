@@ -396,7 +396,7 @@
      τα υπόλοιπα στις αλλαγές του χρήστη (με το δικαίωμα της συλλογής). Όλες στο ιστορικό.
      Αλλαγή από άλλη καρτέλα του browser (π.χ. πωλητής εδώ, τεχνικός ή διαχειριστής εκεί): φτάνει με το «storage» → listen. */
   const cbs = new Set();
-  const tellMine = (p, d) => cbs.forEach((cb) => cb(p, d));
+  const tellMine = (p, d) => cbs.forEach((cb) => cb([[p, d]]));
   const remote = me && {
     async put(path, d) {
       const c = col(path), v = d === undefined ? null : d;
@@ -418,18 +418,18 @@
     listen(cb) {
       cbs.add(cb);
       window.addEventListener('storage', (e) => {
+        const L = [], read = (x) => JSON.parse(x || '{}') || {};
         if (e.key === NS + ':' + me.id) {   /* διόρθωση, κατάθεση ή αναίρεση από άλλη καρτέλα: τα έγγραφά μου που άλλαξαν */
-          const was = JSON.parse(e.oldValue || '{}') || {};
-          Object.entries(JSON.parse(e.newValue || '{}') || {}).forEach(([p, d]) => { if (!same(was[p], d)) cb(p, d); });
-          return;
+          const was = read(e.oldValue); Object.entries(read(e.newValue)).forEach(([p, d]) => { if (!same(was[p], d)) L.push([p, d]); });
+        } else if (e.key === NS + ':org') {
+          const a = read(e.oldValue).vat || null, b = read(e.newValue).vat || null; if (!same(a, b)) L.push(['vat/all', b]);
+        } else if (e.key === NS + ':shared') {
+          const T = TECHS.has(me.role), gone = new Set(Object.keys(read(e.oldValue)).filter((p) => col(p) === 'seminars'));
+          Object.entries(treqHot(me.id)).forEach(([p, r]) => { L.push([p, r]); if (T && r.cid) L.push(['clients/' + r.cid, techClient(r.cid, r)]); });
+          Object.entries(semAll()).forEach(([id, x]) => { gone.delete('seminars/' + id); L.push(['seminars/' + id, semView(me.id, x, semMine(me.id))]); });
+          gone.forEach((p) => L.push([p, null]));
         }
-        if (e.key === NS + ':org') { const v = (s) => (JSON.parse(s || '{}') || {}).vat || null; if (!same(v(e.oldValue), v(e.newValue))) cb('vat/all', v(e.newValue)); return; }
-        if (e.key !== NS + ':shared') return;
-        const T = TECHS.has(me.role), cids = new Set();
-        Object.entries(treqHot(me.id)).forEach(([p, r]) => { cb(p, r); if (r.cid) { cids.add(r.cid); if (T) cb('clients/' + r.cid, techClient(r.cid, r)); } });
-        const prev = new Set(Object.keys(JSON.parse(e.oldValue || '{}') || {}).filter((p) => col(p) === 'seminars'));
-        Object.entries(semAll()).forEach(([id, x]) => { prev.delete('seminars/' + id); cb('seminars/' + id, semView(me.id, x, semMine(me.id))); });
-        prev.forEach((p) => cb(p, null));   /* σβησμένα */
+        if (L.length) cb(L);
       });
     },
   };

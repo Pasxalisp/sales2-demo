@@ -141,11 +141,24 @@
   const bump = (uuid) => { VER[uuid] = (VER[uuid] || 0) + 1; if (uuid !== me.uuid) dirty.add(uuid); };
   /* Τα είδη ανά πελάτη (items) ενός άλλου πωλητή είναι το 80% των στοιχείων του και τα δείχνει μόνο η σελίδα του: έρχονται από τη βάση όταν ανοίξει
      (use) και δεν φυλάγονται στη συσκευή. NO_ITEMS = ό,τι άλλο, για τα ερωτήματα των πωλητών.
-     Τα είδη κάθε κλειστής χρονιάς (items/2026/cust/…, js/year.js) δεν έρχονται ποτέ στο άνοιγμα, ούτε τα δικά μου: NO_FAR, remote.far. */
+     Τα είδη κάθε κλειστής χρονιάς (items/2026/cust/…, js/year.js) δεν έρχονται ποτέ στο άνοιγμα, ούτε τα δικά μου: NO_FAR, farOf. */
   const ITEMS = {}, NO_ITEMS = (q) => q.not('path', 'like', 'items/%'), NO_FAR = (q) => q.not('path', 'like', 'items/%/%'), isFar = (p) => /^items\/[^/]+\//.test(p);
   async function itemsOf(uuid) {
     let L; try { L = await rows('docs', 'path,data', (q) => NO_FAR(q.eq('uid', uuid).like('path', 'items/%')).order('path')); } catch (e) { throw why(e); }
     ITEMS[uuid] = {}; L.forEach((r) => { if (r.data) ITEMS[uuid][idOf(r.path)] = r.data; });
+  }
+  /* Είδη κλειστής χρονιάς: μία φορά σε κάθε άνοιγμα της εφαρμογής, μόλις τα ζητήσει σελίδα (remote.far)· χωρίς ίντερνετ από τη συσκευή, αλλιώς περιμένει
+     σύνδεση. Αν γραφτούν όσο είναι ανοιχτή (μόλις έκλεισε η χρονιά), ξαναέρχονται: farSoon(γραμμή της βάσης). FARS: όσες έχουν ζητηθεί → { t: χρονόμετρο, at: ως ποια αλλαγή τους έχουμε δει } */
+  const FARS = {};
+  async function farOf(c, fresh) {
+    for (;;) {
+      try { const o = {}; (await rows('docs', 'path,data', (q) => q.eq('uid', me.uuid).like('path', c + '/%').order('path'))).forEach((r) => { if (r.data) o[idOf(r.path)] = r.data; }); STORE.set(KEY.far + c, o); return o; }
+      catch (e) { const o = !fresh && await STORE.get(KEY.far + c); if (o) return o; await online(15000); }
+    }
+  }
+  function farSoon(r) {
+    const c = r.path.slice(0, r.path.lastIndexOf('/')), f = FARS[c]; if (!f || (f.at && !older(f.at, r.updated_at))) return;
+    f.at = r.updated_at; clearTimeout(f.t); f.t = setTimeout(async () => { const o = await farOf(c, true); listeners.forEach((g) => g(Object.keys(o).map((id) => [c + '/' + id, o[id]]))); }, 500);
   }
   function sourceOf(uuid) {
     let at = '', m = {};
@@ -334,7 +347,8 @@
     /* εργαλεία λογαριασμών: κατάσταση με «Χρήστες» ή «Ξεκλειδώνει λογαριασμούς»· τα κουμπιά τα ελέγχει ο server (admin-users) */
     get accounts() { return lv('lck') >= 1 || lv('usr') >= 1 ? accounts : null; },
     /* «Εισαγωγή αντιγράφου ή ενημέρωσης» στον λογαριασμό ενός χρήστη (import_backup): μόνο ο διαχειριστής, όχι σε τεχνικό ή στον εαυτό του.
-       run = false: μόνο μετράει { συλλογή: { new, same, diff } }. Λάθος → Error με μήνυμα, και δεν έχει γραφτεί τίποτα. */
+       run = false: μόνο μετράει { συλλογή: { new, same, diff } }, και closing: η χρονιά που κλείνει με αυτό το αρχείο (μόνο με overwrite).
+       Λάθος → Error με μήνυμα, και δεν έχει γραφτεί τίποτα. */
     canImport: (x) => !!me && me.admin && !x.admin && x.active !== false && !TECHS.has(x.role),
     async importBackup(id, docs, run, overwrite) {
       let r; try { r = await sb.rpc('import_backup', { target: id, items: docs, run: !!run, overwrite: !!overwrite }); } catch (e) { r = { error: e }; }
@@ -395,7 +409,10 @@
 
   /* αλλαγή σε έγγραφό μου που ήρθε από τη βάση → η μνήμη της εφαρμογής (adapter) */
   const early = [];
-  const tell = (path) => { const d = eff(path); if (listeners.size) listeners.forEach((f) => f(path, d)); else early.push(path); };
+  const tell = (...L) => { if (listeners.size) { const X = L.map((p) => [p, eff(p)]); listeners.forEach((f) => f(X)); } else early.push(...L); };
+  /* τα νούμερα του orders έρχονται ζωντανά εκατοντάδες μαζί, και δεν τα γράφει ποτέ ο χρήστης: οι σελίδες τα μαθαίνουν όλα μαζί, λίγο μετά */
+  const NUMS = /^(items|cats|brands|deals|flash|balances)\//, bulk = new Set(); let bulkT = 0;
+  const tellSoon = (path) => { bulk.add(path); if (!bulkT) bulkT = setTimeout(() => { bulkT = 0; const L = [...bulk]; bulk.clear(); tell(...L); }, 400); };
   /* η εκδοχή ενός εγγράφου μου στη μνήμη· at: η ώρα της βάσης, αν είναι δική της εκδοχή. undefined = δεν υπάρχει γραμμή στη βάση */
   const setMine = (path, d, at) => {
     if (rpcOf(path)) { if (d === null || d === undefined) delete S.views[path]; else S.views[path] = d; }
@@ -516,14 +533,8 @@
       return Promise.race([sent, enough]);
     },
     now: eff,
-    /* είδη μιας κλειστής χρονιάς: μία φορά σε κάθε άνοιγμα της εφαρμογής, μόλις τα ζητήσει σελίδα· χωρίς ίντερνετ από τη συσκευή, αλλιώς περιμένει σύνδεση */
-    far: (c) => (!isFar(c + '/') ? null : (async () => {
-      for (;;) {
-        try { const o = {}; (await rows('docs', 'path,data', (q) => q.eq('uid', me.uuid).like('path', c + '/%').order('path'))).forEach((r) => { if (r.data) o[idOf(r.path)] = r.data; }); STORE.set(KEY.far + c, o); return o; }
-        catch (e) { const o = await STORE.get(KEY.far + c); if (o) return o; await online(15000); }
-      }
-    })()),
-    listen: (cb) => { listeners.add(cb); early.splice(0).forEach((p) => cb(p, eff(p))); return () => listeners.delete(cb); },
+    far: (c) => { if (!isFar(c + '/')) return null; if (!FARS[c]) FARS[c] = { t: 0, at: '' }; return farOf(c); },
+    listen: (cb) => { listeners.add(cb); cb(early.splice(0).map((p) => [p, eff(p)])); return () => listeners.delete(cb); },
   };
   window.PL_LOCAL = { key: NS + ':' + (me ? me.id : 'none'), seed: {}, org, remote: me ? remote : null };
   const RECOVER = NS + ':recover';   // ήρθε από σύνδεσμο «Ξέχασα τον κωδικό»: πρώτα νέος κωδικός
@@ -621,7 +632,7 @@
   let viewsT = 0;
   function viewsSoon() {
     clearTimeout(viewsT);
-    viewsT = setTimeout(() => { myViews().then((v) => { const ch = setViews(v); if (ch.length) { saveSoon(); ch.forEach(tell); } }, () => {}); }, 400);
+    viewsT = setTimeout(() => { myViews().then((v) => { const ch = setViews(v); if (ch.length) { saveSoon(); tell(...ch); } }, () => {}); }, 400);
   }
   /* οι άλλοι πωλητές που βλέπω (αν δεν υπάρχουν, δεν φορτώνει τίποτα μετά) */
   const mates = () => visible().filter((x) => x.id !== me.id).map((x) => x.uuid), others = () => mates().length > 0;
@@ -634,7 +645,7 @@
     const first = !S.since && !Object.keys(docsOf(me.uuid)).length, T = S.team ? mates().filter((x) => S.docs[x]) : [];
     const mineQ = (q) => NO_FAR(q.eq('uid', me.uuid)), teamQ = (q) => NO_ITEMS(q.in('uid', T)), news = (f) => rows('docs', 'uid,path,data,updated_at', (q) => since(f(q), S.since).order('updated_at').order('uid').order('path'));
     touched = new Set(); born = 0;
-    const [prof, teams, rperms, views, shared, nShared, docs, nDocs, now, docsT, nTeam] = await Promise.all([
+    const [prof, teams, rperms, views, shared, nShared, docs, nDocs, now, docsT, nTeam, docsF] = await Promise.all([
       rows('profiles', '*', (q) => q.order('demo_id')),
       rows('teams', 'id,name', (q) => q.order('id')),
       rows('role_perms', 'role,perm,lvl', (q) => q.order('role').order('perm')),
@@ -646,7 +657,9 @@
       clock(),
       T.length ? news(teamQ) : [],
       T.length ? countOf('docs', teamQ) : 0,
+      Object.keys(FARS).length ? news((q) => q.eq('uid', me.uuid).like('path', 'items/%/%')) : [],
     ]);
+    docsF.forEach(farSoon);
     /* εγώ: ανενεργός → έξω· άλλαξε ο ρόλος ή η ομάδα μου → ξανανοίγει η εφαρμογή με τα νέα (άλλες οθόνες, άλλοι πωλητές) */
     const mine = prof.find((p) => p.id === me.uuid);
     if (!mine || !mine.active) return out();
@@ -683,7 +696,7 @@
     }
     lastGap = gap.map((n, i) => (twice[i] ? 0 : n)); if (lastGap[0] || lastGap[1]) setTimeout(sync, 3000);
     touched = null;
-    if (!first) mineChanged.forEach(tell);
+    if (!first) tell(...mineChanged);
     /* πωλητής που δεν βλέπω πια: φεύγει και από τη συσκευή */
     const M = new Set(mates()); Object.keys(S.docs).forEach((x) => { if (x !== me.uuid && !M.has(x)) { delete S.docs[x]; delete ITEMS[x]; bump(x); } });
     if (!others()) S.team = true; else if (withTeam) await loadMates(twice[1] || !S.team);
@@ -744,9 +757,10 @@
     /* οι δικές μου αλλαγές από άλλη συσκευή (π.χ. το τάμπλετ), αμέσως */
     CH.push(sb.channel('docs-' + me.uuid)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'uid=eq.' + me.uuid }, (ev) => {
-        const r = ev.eventType === 'DELETE' ? ev.old : ev.new; if (!r || !r.path || (r.uid && r.uid !== me.uuid) || isFar(r.path) || OUT[r.path]) return;   // σβήσιμο γραμμής άλλου χρήστη φτάνει σε όλους· όσα περιμένουν να σταλούν τα ενώνει το deliver
+        const r = ev.eventType === 'DELETE' ? ev.old : ev.new; if (!r || !r.path || (r.uid && r.uid !== me.uuid) || OUT[r.path]) return;   // σβήσιμο γραμμής άλλου χρήστη φτάνει σε όλους· όσα περιμένουν να σταλούν τα ενώνει το deliver
+        if (isFar(r.path)) { farSoon(r); return; }
         if (ev.eventType === 'DELETE') setMine(r.path, undefined, ''); else if (r.data === undefined) { sync(); return; } else if (older(r.updated_at, S.at[r.path])) return; else setMine(r.path, r.data, r.updated_at || '');   // πολύ μεγάλο έγγραφο έρχεται χωρίς περιεχόμενο
-        saveSoon(); tell(r.path);
+        saveSoon(); (NUMS.test(r.path) ? tellSoon : tell)(r.path);
       })
       .subscribe());
     /* αιτήματα (όσα βλέπω, με τον κανόνα της βάσης) και σεμινάρια (κάθε δήλωση αλλάζει το σεμινάριο): ξαναφέρνουμε τις όψεις */
