@@ -202,8 +202,10 @@ main,
 /* εορτολόγιο: διακριτική γραμμή κάτω από τις Εκκρεμότητες */
 #home .duec .dnd {
   font-size: calc(13 * var(--u));
-  line-height: 1.3;
   opacity: .8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #home #hc2 {
   --tc: #1f8f6e;
