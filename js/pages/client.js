@@ -1,6 +1,6 @@
 /* Καρτέλα πελάτη (διάταξη 28/12/2026). Πάνω το όνομα με Κλήση / Οδηγίες / Παραγγελία, από κάτω: κατάσταση (SOS, Τεχνικός, Σεμινάριο,
-   Καμπάνια) → νούμερα → «Δουλεύει ήδη» → νέα επαφή → ιστορικό (τα σχόλια, τέρμα κάτω). Στη μεγάλη οθόνη δύο στήλες: αριστερά η
-   επαφή, δεξιά τα νούμερα (css/client.css, .cvg). Οι πίνακες είναι γραμμές που ανοίγουν με πάτημα.
+   Καμπάνια) → νούμερα → «Δουλεύει ήδη» → νέα επίσκεψη → ιστορικό (τα σχόλια, τέρμα κάτω). Στη μεγάλη οθόνη δύο στήλες: αριστερά η
+   επίσκεψη, δεξιά τα νούμερα (css/client.css, .cvg). Οι πίνακες είναι γραμμές που ανοίγουν με πάτημα.
    Η φόρμα χτίζεται μία φορά, για να μη χάνεται ό,τι γράφεις όταν ανανεώνονται τα δεδομένα· τα υπόλοιπα ξαναζωγραφίζονται. */
 (function () {
   const PL = window.PL, u = PL.u, M = PL.model, S = PL.store, D = PL.dlg, esc = u.esc, money = u.money, db = () => PL.adapter.db;
@@ -155,7 +155,7 @@
     return (PL.can('turnover') ? Y.sw() : '') + glance(id, c, X) + (br ? '' : tzNotes(c, X)) + PL.deals.line(id, X) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
   const worksHtml = (id) => `<h3>Δουλεύει ήδη</h3><div class="cpr">${M.PR.map((p) => `<button class="chip ${M.works(id).includes(p) ? 'on' : ''}" data-w="${p}">${p}</button>`).join('')}</div>`;
 
-  const formHtml = () => `<h3>Νέα επαφή</h3><div class="cform">
+  const formHtml = () => `<h3>Νέα επίσκεψη</h3><div class="cform">
  <div class="cpr">${M.PR.map((p) => `<button class="chip" data-p="${p}">${p}</button>`).join('')}</div><input id="fp" placeholder="Προϊόντα που συζητήθηκαν…" aria-label="Προϊόντα που συζητήθηκαν">
  <textarea id="ft" rows="2" placeholder="Τι συζητήσαμε…" aria-label="Τι συζητήσαμε"></textarea>
  <textarea id="fo" rows="1" placeholder="Να πω την επόμενη φορά…" aria-label="Να πω την επόμενη φορά"></textarea>
@@ -197,7 +197,7 @@
       const paintTop = () => { const c = M.byId(id); const keep = $('#pmc') && $('#pmc').value;
         $('#top').innerHTML = c ? headHtml(id, c) : '<div class="warn"><b>Δεν βρέθηκε ο πελάτης</b><br>Ίσως δεν έχουν φορτώσει ακόμα τα δεδομένα.</div>';
         $('#cst').innerHTML = c ? stateHtml(id, c) : ''; paintNum(); $('#cwk').innerHTML = c ? worksHtml(id) : ''; if (keep && $('#pmc')) $('#pmc').value = keep; };
-      /* τα προϊόντα της νέας επαφής: τα κουτάκια δείχνουν ό,τι γράφει το πεδίο· τα κείμενα ψηλώνουν όσο γράφεις */
+      /* τα προϊόντα της νέας επίσκεψης: τα κουτάκια δείχνουν ό,τι γράφει το πεδίο· τα κείμενα ψηλώνουν όσο γράφεις */
       const named = () => $('#fp').value.split(',').map((x) => x.trim()).filter(Boolean);
       const paintForm = () => { const L = named(); el.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', L.includes(b.dataset.p))); ['#ft', '#fo'].forEach((q) => { const t = $(q); t.style.height = ''; if (t.scrollHeight > t.clientHeight) t.style.height = t.scrollHeight + 2 + 'px'; }); };
       $('#form').addEventListener('input', paintForm);
