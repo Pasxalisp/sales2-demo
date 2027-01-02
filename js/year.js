@@ -115,25 +115,25 @@
      src() → οι πηγές των πωλητών που δείχνει η σελίδα, αντί για τα δικά μου στοιχεία (οθόνες ομάδας, lab/team). */
   function page(e, el, cols, paint, src) {
     e = e || {}; let offs = [];
-    const y = () => Math.min(e.y || now(), now());
-    /* data-past="2026" στη σελίδα (στο τάμπλετ: στη μία από τις δύο): όλη η οθόνη δείχνει ότι κοιτάς κλειστή χρονιά (css/base.css) */
-    const mark = () => { const g = el.closest('.page'); if (!g) return; if (y() < now()) g.dataset.past = y(); else delete g.dataset.past; };
-    const listen = () => { mark(); offs.forEach((f) => f()); const L = src ? [] : [...new Set(cols.flatMap((c) => need(c, y())))]; L.forEach((c) => S.use(c)); offs = L.map((c) => S.on(c, () => paint())); };
+    const y = () => Math.min(e.y || now(), now()), old = () => (y() < now() ? y() : 0);
+    /* data-past="2026" στην οθόνη (main), ή στο τάμπλετ με δύο στήλες στη στήλη της σελίδας: μαύρο πλαίσιο όσο κοιτάς κλειστή χρονιά (css/base.css) */
+    const g = el.closest('.page'), box = g && (g.matches('.paneL,.paneR') ? g : g.parentElement), mark = (v) => { if (!box) return; if (v) box.dataset.past = v; else delete box.dataset.past; };
+    const listen = () => { mark(old()); offs.forEach((f) => f()); const L = src ? [] : [...new Set(cols.flatMap((c) => need(c, y())))]; L.forEach((c) => S.use(c)); offs = L.map((c) => S.on(c, () => paint())); };
     const tap = (ev) => { const b = ev.target.closest('[data-yr]'), v = b ? +b.dataset.yr : y(); if (v !== y()) PL.nav.year(e, v < now() ? v : 0); };
     const bus = PL.bus.on('year', (L) => { if (L.includes(e)) { listen(); paint(true); } });
     el.addEventListener('click', tap); listen();
     return {
       get M() { return model(y()); },
-      get y() { return y() < now() ? y() : 0; },
+      get y() { return old(); },
       ok: (col) => need(col, y()).every(S.loaded),
       sw() {
         const from = src ? src() : [S], L = list(from); if (L.length < 2) return '';
         /* ως πότε είναι τα νούμερα της σελίδας: το πιο παλιό από όσα δείχνει */
-        const old = y() < now(), K = cols.filter((c) => c !== 'items'), d = from.flatMap((s) => (K.length ? K : ['cats']).map((c) => view(s, y()).date(c))).filter(Boolean).sort()[0] || '';
+        const K = cols.filter((c) => c !== 'items'), d = from.flatMap((s) => (K.length ? K : ['cats']).map((c) => view(s, y()).date(c))).filter(Boolean).sort()[0] || '';
         const sub = d.slice(5) === '12-31' ? 'όπως έκλεισε στις ' + u.fd(d) : d ? 'στοιχεία έως ' + u.fd(d) : 'δεν ήρθε ακόμα ενημέρωση';
-        return `<div class="yr${old ? ' old' : ''}"><span><b>${old ? 'Βλέπεις το ' + y() : 'Φέτος'}</b><small>${sub}</small></span><div class="segs" role="group" aria-label="Χρονιά">${L.map((x) => `<button data-yr="${x}" class="${x === y() ? 'on' : ''}" aria-pressed="${x === y()}">${x}</button>`).join('')}</div></div>`;
+        return `<div class="yr${old() ? ' old' : ''}"><span><b>${old() ? 'Βλέπεις το ' + y() : 'Φέτος'}</b><small>${sub}</small></span><div class="segs" role="group" aria-label="Χρονιά">${L.map((x) => `<button data-yr="${x}" class="${x === y() ? 'on' : ''}" aria-pressed="${x === y()}">${x}</button>`).join('')}</div></div>`;
       },
-      off() { offs.forEach((f) => f()); bus(); el.removeEventListener('click', tap); },
+      off() { mark(0); offs.forEach((f) => f()); bus(); el.removeEventListener('click', tap); },
     };
   }
   PL.year = { now, view, KEPT, cust, shelf, need, list, model, words, page };

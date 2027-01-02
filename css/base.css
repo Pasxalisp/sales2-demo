@@ -512,9 +512,62 @@ input.sw:disabled {
   background: none;
   color: var(--mu);
 }
-.yr.old .segs .on {
+/* παλιά χρονιά: μαύρη λωρίδα «Βλέπεις το 2026» και μαύρο πλαίσιο γύρω από την οθόνη (data-past, js/year.js)· στο τάμπλετ με δύο στήλες
+   πλαίσιο έχει μόνο η στήλη που τη δείχνει (main.split, πιο κάτω). Όλα τα άλλα μένουν με τα χρώματά τους (απόφαση 02/01/2027). */
+.yr.old {
+  margin: 10px 0;
+  padding: 8px 9px 8px 14px;
+  border-radius: 14px;
   background: var(--tx);
   color: var(--bg);
+}
+.yr.old small {
+  color: inherit;
+  opacity: .75;
+}
+.yr.old .segs {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--bg) 20%, transparent);
+}
+.yr.old .segs button {
+  color: var(--bg);
+}
+.yr.old .segs .on {
+  background: var(--bg);
+  color: var(--tx);
+}
+main[data-past]::after {
+  --up: max(16px, calc(env(safe-area-inset-top,0px) * .85));      /* γωνίες: στο iPhone όσο στρογγυλεύει η οθόνη του, */
+  --dn: max(16px, calc(env(safe-area-inset-bottom,0px) * 1.5));   /* αλλιώς η γραμμή κόβεται εκεί */
+  content: "";
+  position: fixed;
+  inset: 5px;
+  z-index: 44;   /* πάνω από την κάτω μπάρα, κάτω από τα παράθυρα */
+  border-radius: var(--up) var(--up) var(--dn) var(--dn);
+  box-shadow: 0 0 0 80px var(--tx);
+  pointer-events: none;
+}
+/* στο κινητό γράφει και τη χρονιά στο πλάι: η λωρίδα φεύγει όταν κυλάς, αυτό μένει */
+@media (max-width: 759px) {
+  main[data-past]::before {
+    content: attr(data-past);
+    position: fixed;
+    left: 0;
+    top: 50%;
+    z-index: 45;
+    width: 12px;   /* να μην ακουμπά τα γράμματα της σελίδας (αρχίζουν στα 14) */
+    padding: 9px 0;
+    border-radius: 7px 0 0 7px;
+    background: var(--tx);
+    color: var(--bg);
+    font-size: calc(10.5 * var(--uc));
+    font-weight: 800;
+    line-height: 12px;
+    letter-spacing: .06em;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    pointer-events: none;
+  }
 }
 /* «πέρσι Χ €» σε λίστες, στην αρχή της χρονιάς */
 .tzl {
@@ -2198,6 +2251,15 @@ html.big .sha > :last-child:nth-child(odd) {
   }
   main.split>.page.paneL {
     border-right: 1px solid var(--bd);
+  }
+  /* παλιά χρονιά: το μαύρο πλαίσιο στη στήλη που τη δείχνει· το περιεχόμενο μένει στη θέση του */
+  main.split>.page[data-past] {
+    padding: 7px 13px 35px;
+    border: 5px solid var(--tx);
+  }
+  main.split>.page[data-past]~.page[data-past] {
+    padding-left: 18px;
+    border-left: 0;   /* και οι δύο στήλες παλιά χρονιά: μία γραμμή ανάμεσα */
   }
   /* χερούλι πλάτους στηλών (core.js) */
   #pdiv {

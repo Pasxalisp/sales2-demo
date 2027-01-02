@@ -316,6 +316,7 @@
 
     function show(id, params) {
       if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } }
+      if (Y.y && !YEARLY.has(id)) { cur = { id, params }; PL.nav.year(e); return; }   // σελίδα χωρίς χρονιά: πίσω σε αυτή που τρέχει, και ανοίγει από εκεί (Y)
       const box = document.createElement('div'), top = document.createElement('div'); box.className = 'admpage admv-' + id; top.className = 'yrw'; top.innerHTML = YEARLY.has(id) ? Y.sw() : '';
       body.replaceChildren(top, box); body.scrollTop = 0;
       cur = { id, params: params || {}, off: null, Y: { y: Y.y, sw: () => '', off() {} } };   // Y: η χρονιά για τις σελίδες του lab/team που ανοίγουν εδώ μέσα

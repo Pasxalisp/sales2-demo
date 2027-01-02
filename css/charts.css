@@ -122,6 +122,10 @@
   padding: 4px 2px 6px;
   background: var(--bg);
 }
+/* παλιά χρονιά: κάτω από το μαύρο πλαίσιο της οθόνης (base.css) */
+main[data-past] .tznav {
+  top: 5px;
+}
 .tzv .tznav::-webkit-scrollbar {
   display: none;
 }
