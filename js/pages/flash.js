@@ -36,7 +36,7 @@
     yearly: true,
     render(el, params, e) {
       el.classList.add('gv', 'flv');
-      el.innerHTML = `<h2>FLASH</h2><div id="flyr"></div><div id="flb"></div><p class="mu" id="fld" style="font-size:calc(13*var(--u))"></p>`;
+      el.innerHTML = `<h2>FLASH</h2><div id="flyr" class="yrw"></div><div id="flb"></div><p class="mu" id="fld" style="font-size:calc(13*var(--u))"></p>`;
       const $ = (q) => el.querySelector(q), ALL = PL.can('flashall');
       const paint = () => {
         const X = Y.M, F = X.flash(), old = X.closed();

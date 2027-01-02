@@ -125,7 +125,7 @@
     yearly: true,
     aside: (el, params, e) => PL.dealSheet.aside(el, e),   /* deal.js: ποιους να ενημερώσεις */
     render(el, params, e) {
-      el.innerHTML = '<h2 style="color:var(--sem)">🤝 Συμφωνίες Goldwell</h2><div id="dlyr"></div><div id="dlsum"></div><div id="dlsort" class="chips" style="margin:6px 0"></div><div id="dll"></div><p class="mu" id="dlsrc" style="font-size:calc(12*var(--u))"></p>';
+      el.innerHTML = '<h2 style="color:var(--sem)">🤝 Συμφωνίες Goldwell</h2><div id="dlyr" class="yrw"></div><div id="dlsum"></div><div id="dlsort" class="chips" style="margin:6px 0"></div><div id="dll"></div><p class="mu" id="dlsrc" style="font-size:calc(12*var(--u))"></p>';
       ['clients', 'prospects', 'dealmsg'].forEach((c) => S.use(c));
       const $ = (q) => el.querySelector(q);
       const box = (T, X, foot) => `<div class="dlbox" style="margin-top:0"><div class="row"><b>${u.many(T.n, 'συμφωνία', 'συμφωνίες')} · ${eur(T.goal)}</b><b>${pct(T)}%</b></div>${bar(T, X)}${foot}</div>`;

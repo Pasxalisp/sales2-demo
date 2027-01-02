@@ -434,6 +434,11 @@ body.admmode {
   line-height: 1.15;
   letter-spacing: -.01em;
 }
+.admkpi.long b {
+  font-size: 22px;
+  line-height: 32px;
+  white-space: nowrap;
+}
 .admkpi small {
   font-size: 12.5px;
   color: var(--mu);

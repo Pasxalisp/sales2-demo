@@ -7,6 +7,8 @@
    - «Επισκόπηση» είναι νέα (κάρτες με τα κύρια νούμερα, γράφημα μηνών, «Χρειάζεται προσοχή», πίνακας πωλητών).
      Οι άλλες σελίδες είναι οι υπάρχουσες του lab/team και lab/usage (PL.pages), ζωγραφισμένες στο δεξί μέρος.
      Νούμερα και χρώματα: ΜΟΝΟ από το PL.teamFigures (ίδιοι κανόνες με «Η ομάδα μου»).
+   - Χρονιά (02/01/2027, js/year.js): ο διακόπτης 2027 | 2026 πάνω από τα νούμερα αλλάζει όλη την «Παρακολούθηση» μαζί (Επισκόπηση, ομάδες,
+     πωλητές, κατηγορίες). Κλειστή χρονιά: σύνολα έτους και 12 μήνες, χωρίς όσα είναι μόνο σημερινά. Φεύγοντας από εδώ, ξανά στο φέτος.
    - Όσο είναι ανοιχτή, οι σελίδες της ομάδας/χρηστών που ανοίγουν η μία την άλλη μένουν μέσα της (core.js, PL.nav.host).
    - Κινητό (απόφαση 19/11: η Αρχική ίδια για όλους, πωλήσεις· η Διαχείριση ξεχωριστή): η σελίδα «Διαχείριση» είναι το μενού
      (ίδιες επιλογές, menu()), κάθε επιλογή ανοίγει τη σελίδα της σε όλη την οθόνη με «‹ Διαχείριση» πάνω. Όσο είσαι μέσα,
@@ -71,91 +73,101 @@
     lock: SV('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   };
 
-  /* ---------- νούμερα: πωλητές που βλέπει ο συνδεδεμένος, με τα στοιχεία τους (μία φορά σε κάθε άνοιγμα) ---------- */
-  function load() {
-    const L = O.sellers().map((x) => ({ x, f: TF.of(x.id) })).filter((r) => r.f);
+  /* ---------- νούμερα: πωλητές που βλέπει ο συνδεδεμένος, με τα στοιχεία τους (μία φορά σε κάθε άνοιγμα) · y: κλειστή χρονιά (0: αυτή που τρέχει) ---------- */
+  function load(y) {
+    const L = O.sellers().map((x) => ({ x, f: TF.of(x.id, y) })).filter((r) => r.f);
     const ctx = {}; O.teams().forEach((t) => { ctx[t.id] = TF.ctxOf(L.filter((r) => r.x.team === t.id)); });
     L.forEach((r) => { r.st = TF.status(r.f, ctx[r.x.team] || TF.ctxOf(L)); r.p = TF.fp(r.f); });
     const teams = O.teams().map((t) => ({ t, L: L.filter((r) => r.x.team === t.id) })).filter((g) => g.L.length);
-    return { L, teams };
+    return { L, teams, y, any: L.some((r) => r.f.fl) };   // any: ήρθε FLASH για αυτή τη χρονιά
   }
   const tot = (L) => ({ sales: sum(L, (r) => r.f.fl && r.f.fl.now.sales), target: sum(L, (r) => r.f.fl && r.f.fl.now.target) });
   const groupPct = (L) => { const t = tot(L); return pct(t.sales, t.target); };
 
   /* ---------- Επισκόπηση ---------- */
-  const kpi = (icon, cls, label, val, sub, vcls) => `<div class="admkpi"><span class="admki ${cls}">${icon}</span><span class="admkl">${label}</span><b class="${vcls || ''}">${val}</b><small>${sub}</small></div>`;
-  function chart(L) {
-    const n = Math.max(0, ...L.map((r) => (r.f.fl ? r.f.fl.months.length : 0))); if (!n) return '<p class="mu">Δεν υπάρχουν στοιχεία FLASH.</p>';
+  /* ποσό με πολλά ψηφία (σύνολο έτους): μικρότερα γράμματα, για να χωράει δίπλα στο εικονίδιο */
+  const kpi = (icon, cls, label, val, sub, vcls) => `<div class="admkpi${String(val).length > 8 ? ' long' : ''}"><span class="admki ${cls}">${icon}</span><span class="admkl">${label}</span><b class="${vcls || ''}">${val}</b><small>${sub}</small></div>`;
+  function chart(L, old) {
+    const n = Math.max(0, ...L.map((r) => (r.f.fl ? r.f.fl.months.length : 0))); if (!n) return `<p class="mu">${TF.WAIT}</p>`;
     const M = Array.from({ length: n }, (_, i) => ({ s: sum(L, (r) => r.f.fl && r.f.fl.months[i] && r.f.fl.months[i].sales), t: sum(L, (r) => r.f.fl && r.f.fl.months[i] && r.f.fl.months[i].target) }));
     const W = 640, H = 220, pad = 26, bw = (W - 8) / 12, mx = Math.max(1, ...M.map((m) => Math.max(m.s, m.t))), y = (v) => H - pad - v / mx * (H - pad - 14);
     const grid = [0.25, 0.5, 0.75, 1].map((k) => `<line class="g" x1="0" x2="${W}" y1="${y(mx * k)}" y2="${y(mx * k)}"/>`).join('');
     return `<svg class="admch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Πωλήσεις και στόχος ανά μήνα">${grid}` + M.map((m, i) => {
       const x = 4 + i * bw, p = m.t ? m.s / m.t * 100 : 0;
-      return `<rect class="b ${TF.pc(p)}${i === n - 1 ? ' cur' : ''}" x="${x + bw * 0.2}" y="${y(m.s)}" width="${bw * 0.6}" height="${H - pad - y(m.s)}" rx="5"><title>${eur(m.s)} / στόχος ${eur(m.t)}</title></rect>` +
+      return `<rect class="b ${TF.pc(p)}${!old && i === n - 1 ? ' cur' : ''}" x="${x + bw * 0.2}" y="${y(m.s)}" width="${bw * 0.6}" height="${H - pad - y(m.s)}" rx="5"><title>${eur(m.s)} / στόχος ${eur(m.t)}</title></rect>` +
         (m.t ? `<line class="t" x1="${x + bw * 0.12}" x2="${x + bw * 0.88}" y1="${y(m.t)}" y2="${y(m.t)}"/>` : '') + `<text x="${x + bw / 2}" y="${H - 6}">${MN[i]}</text>`;
     }).join('') + '</svg>';
   }
-  const dot = (lvl) => `<i class="admdot ${lvl}" title="${LVT[lvl]}" aria-label="${LVT[lvl]}"></i>`;
-  function attention(L) {
+  const dot = (lvl, t) => `<i class="admdot ${lvl}" title="${esc(t || LVT[lvl])}" aria-label="${esc(t || LVT[lvl])}"></i>`;   // t: πώς έκλεισε η χρονιά
+  function attention(D) {
+    const L = D.L; if (!D.any) return `<p class="mu">${TF.WAIT}</p>`;
     const S = L.filter((r) => r.st.lvl !== 'g').sort((a, b) => (a.st.lvl === b.st.lvl ? a.p - b.p : a.st.lvl === 'r' ? -1 : 1)).slice(0, 6);
-    if (!S.length) return '<p class="admok">👍 Όλοι στον ρυθμό. Κανείς δεν χρειάζεται βοήθεια αυτή τη στιγμή.</p>';
-    return S.map((r) => `<button class="admatt" data-k="member" data-id="${esc(r.x.id)}">${dot(r.st.lvl)}<span class="admatn"><b>${esc(r.x.name)}</b>` +
+    if (!S.length) return `<p class="admok">👍 ${D.y ? 'Όλοι έπιασαν τον στόχο ή έφτασαν πολύ κοντά.' : 'Όλοι στον ρυθμό. Κανείς δεν χρειάζεται βοήθεια αυτή τη στιγμή.'}</p>`;
+    return S.map((r) => `<button class="admatt" data-k="member" data-id="${esc(r.x.id)}">${dot(r.st.lvl, D.y && r.st.pace)}<span class="admatn"><b>${esc(r.x.name)}</b>` +
       `<span class="admchips"><i>${esc(r.st.pace)}</i>${r.st.why.slice(0, 3).map((w) => `<i>${esc(w.t)}</i>`).join('')}</span></span><b class="admpct ${r.st.lvl}">${r.f.fl ? r.p + '%' : '—'}</b></button>`).join('');
   }
-  /* πίνακας πωλητών: πάτημα στον τίτλο στήλης → ταξινόμηση, πάτημα στη γραμμή → καρτέλα πωλητή */
-  const COLS = [
+  /* πίνακας πωλητών: πάτημα στον τίτλο στήλης → ταξινόμηση, πάτημα στη γραμμή → καρτέλα πωλητή· y: στήλες κλειστής χρονιάς */
+  const COLS = (y) => [
     ['name', 'Πωλητής', (r) => r.x.name],
     ['team', 'Ομάδα', (r) => (O.team(r.x.team) || {}).name || ''],
     ['p', 'Στόχος', (r) => (r.f.fl ? r.p : -1)],
-    ['sales', 'Πωλήσεις μήνα', (r) => (r.f.fl ? r.f.fl.now.sales : 0)],
-    ['v30', 'Επισκ. 30 ημ.', (r) => r.f.v30],
+    ['sales', y ? 'Πωλήσεις ' + y : 'Πωλήσεις μήνα', (r) => (r.f.fl ? r.f.fl.now.sales : 0)],
+  ].concat(y ? [
+    ['gold', 'Goldwell ' + y, (r) => r.f.gold.b],
+    ['yoy', 'από το ' + (y - 1), (r) => r.f.gold.b - r.f.gold.a],
+    ['vis', 'Επισκέψεις', (r) => r.f.vis],
+  ] : [
+    ['vis', 'Επισκ. 30 ημ.', (r) => r.f.vis],
     ['due', 'Εκκρεμότητες', (r) => r.f.due.length],
     ['debt', 'Υπόλοιπα', (r) => r.f.debt],
-  ];
-  function table(L, sort, withTeam) {
-    const cols = COLS.filter((c) => withTeam || c[0] !== 'team'), c = COLS.find((z) => z[0] === sort.k) || COLS[2];
+  ]);
+  function table({ L, y }, sort, withTeam) {
+    const all = COLS(y), cols = all.filter((c) => withTeam || c[0] !== 'team'), c = all.find((z) => z[0] === sort.k) || all[2];
     const rows = L.slice().sort((a, b) => { const x = c[2](a), y = c[2](b); return (typeof x === 'string' ? x.localeCompare(y, 'el') : x - y) * sort.dir; });
     const cell = (k, r) => ({
-      name: `<td class="admtn">${dot(r.st.lvl)}<b>${esc(r.x.name)}</b>${r.x.role === 'lead' ? ' <span class="admtag">υπεύθυν.</span>' : ''}${r.x.id === me.id ? ' <small class="mu">(εσύ)</small>' : ''}</td>`,
+      name: `<td class="admtn">${dot(r.st.lvl, y && r.st.pace)}<b>${esc(r.x.name)}</b>${r.x.role === 'lead' ? ' <span class="admtag">υπεύθυν.</span>' : ''}${r.x.id === me.id ? ' <small class="mu">(εσύ)</small>' : ''}</td>`,
       team: `<td>${esc((O.team(r.x.team) || {}).name || '')}</td>`,
-      p: `<td><span class="admpct ${r.st.lvl}">${r.f.fl ? r.p + '%' : '—'}</span><span class="admbar"><i class="${r.st.lvl}" style="width:${Math.min(100, r.p)}%"></i>${r.f.fl ? `<u style="left:${Math.min(100, r.f.fl.exp)}%"></u>` : ''}</span></td>`,
+      p: `<td><span class="admpct ${r.st.lvl}">${r.f.fl ? r.p + '%' : '—'}</span><span class="admbar"><i class="${r.st.lvl}" style="width:${Math.min(100, r.p)}%"></i>${r.f.fl && !y ? `<u style="left:${Math.min(100, r.f.fl.exp)}%"></u>` : ''}</span></td>`,
       sales: `<td class="num">${r.f.fl ? eur(r.f.fl.now.sales) : '—'}</td>`,
-      v30: `<td class="num">${r.f.v30}</td>`,
+      gold: `<td class="num">${eur(r.f.gold.b)}</td>`,
+      yoy: `<td class="num">${TF.yoy(r.f.gold)}</td>`,
+      vis: `<td class="num">${r.f.vis}</td>`,
       due: `<td class="num${r.f.due.length >= 8 ? ' dn' : ''}">${r.f.due.length}</td>`,
       debt: `<td class="num">${eur(r.f.debt)}</td>`,
     })[k];
-    return `<div class="admtw"><table class="admtbl"><thead><tr>${cols.map(([k, t]) => `<th data-sort="${k}" class="${k === sort.k ? 'on' : ''}${['sales', 'v30', 'due', 'debt'].includes(k) ? ' num' : ''}">${t}${k === sort.k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>` +
+    return `<div class="admtw"><table class="admtbl"><thead><tr>${cols.map(([k, t]) => `<th data-sort="${k}" class="${k === sort.k ? 'on' : ''}${['name', 'team', 'p'].includes(k) ? '' : ' num'}">${t}${k === sort.k ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>` +
       `<tbody>${rows.map((r) => `<tr data-k="member" data-id="${esc(r.x.id)}">${cols.map(([k]) => cell(k, r)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   /* κοινή συμπεριφορά πίνακα: ταξινόμηση στη θέση του */
-  function sortable(box, L, withTeam, start) {
+  function sortable(box, D, withTeam, start) {
     const sort = start || { k: 'p', dir: -1 }, slot = box.querySelector('[data-table]');
-    const paint = () => { slot.innerHTML = table(L, sort, withTeam); };
+    const paint = () => { slot.innerHTML = table(D, sort, withTeam); };
     slot.addEventListener('click', (ev) => { const th = ev.target.closest('[data-sort]'); if (!th) return; ev.stopPropagation(); const k = th.dataset.sort; sort.dir = sort.k === k ? -sort.dir : (k === 'name' || k === 'team' ? 1 : -1); sort.k = k; paint(); });
     paint();
   }
-  const teamCards = (teams) => `<div class="admteams">${teams.map((g) => { const p = groupPct(g.L), lead = g.L.find((r) => r.x.role === 'lead'), red = g.L.filter((r) => r.st.lvl === 'r').length;
+  const teamCards = (D) => `<div class="admteams">${D.teams.map((g) => { const p = groupPct(g.L), lead = g.L.find((r) => r.x.role === 'lead'), red = g.L.filter((r) => r.st.lvl === 'r').length;
     return `<button class="admteam" data-k="team" data-team="${esc(g.t.id)}"><span class="admtt">${esc(g.t.name)}</span><span class="mu">${lead ? 'Υπεύθυνος: ' + esc(lead.x.name) : u.many(g.L.length, 'πωλητής', 'πωλητές')}</span>` +
-      `<b class="admpct ${TF.pc(p)}">${p}%</b><span class="admbar"><i class="${TF.pc(p)}" style="width:${Math.min(100, p)}%"></i></span><span class="mu">${u.many(g.L.length, 'πωλητής', 'πωλητές')}${red ? ` · <b class="dn">${u.many(red, 'χρειάζεται', 'χρειάζονται')} βοήθεια</b>` : ''}</span></button>`; }).join('')}</div>`;
+      `<b class="admpct ${TF.pc(p)}">${p}%</b><span class="admbar"><i class="${TF.pc(p)}" style="width:${Math.min(100, p)}%"></i></span><span class="mu">${u.many(g.L.length, 'πωλητής', 'πωλητές')}${red ? ` · <b class="dn">${D.y ? red + ' πολύ κάτω από τον στόχο' : u.many(red, 'χρειάζεται', 'χρειάζονται') + ' βοήθεια'}</b>` : ''}</span></button>`; }).join('')}</div>`;
 
   function overview(box, D) {
-    const L = D.L, T = tot(L), p = pct(T.sales, T.target), fl = (L.find((r) => r.f.fl) || { f: {} }).f.fl, dir = ALL;
+    const L = D.L, y = D.y, T = tot(L), p = pct(T.sales, T.target), fl = (L.find((r) => r.f.fl) || { f: {} }).f.fl, dir = ALL, G = { a: sum(L, (r) => r.f.gold.a), b: sum(L, (r) => r.f.gold.b) };
+    const vis = [sum(L, (r) => r.f.vis), 'σε ' + u.custs(sum(L, (r) => r.f.visc))], wait = 'δεν ήρθε ακόμα ενημέρωση';
     box.innerHTML = `<div class="admkpis">` +
-      kpi(IC.money, 'k1', 'Πωλήσεις ' + (fl ? fl.month : ''), eur(T.sales), 'από ' + eur(T.target) + ' στόχο') +
-      kpi(IC.target, 'k2', 'Στόχος μήνα', p + '%', fl ? 'έπρεπε ~' + fl.exp + '% σήμερα' : '', 'admpct ' + TF.pc(p)) +
-      kpi(IC.pin, 'k3', 'Επισκέψεις 30 ημερών', sum(L, (r) => r.f.v30), 'σε ' + u.custs(sum(L, (r) => r.f.vc30))) +
-      kpi(IC.clock, 'k4', 'Εκκρεμότητες', sum(L, (r) => r.f.due.length), 'ανοιχτά υπόλοιπα ' + eur(sum(L, (r) => r.f.debt))) + '</div>' +
-      `<div class="admrow"><section class="admcard admwide"><h3>Πωλήσεις ανά μήνα <span class="admleg"><i class="b"></i>πωλήσεις <i class="t"></i>στόχος</span></h3>${chart(L)}</section>` +
-      `<section class="admcard"><h3>Χρειάζεται προσοχή</h3><div class="admatts">${attention(L)}</div></section></div>` +
-      (dir ? `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D.teams)}</section>` : '') +
+      kpi(IC.money, 'k1', 'Πωλήσεις ' + (fl ? fl.month : ''), fl ? eur(T.sales) : '—', fl ? 'από ' + eur(T.target) + ' στόχο' : wait) +
+      kpi(IC.target, 'k2', y ? 'Στόχος ' + y : 'Στόχος μήνα', fl ? p + '%' : '—', !fl ? wait : y ? `${L.filter((r) => r.p >= 100).length} από ${u.many(L.length, 'πωλητή', 'πωλητές')} τον έπιασαν` : 'έπρεπε ~' + fl.exp + '% σήμερα', fl ? 'admpct ' + TF.pc(p) : '') +
+      (y ? kpi(IC.usage, 'k4', 'Goldwell ' + y, eur(G.b), `${TF.yoy(G)} · το ${y - 1} ${eur(G.a)}`) + kpi(IC.pin, 'k3', 'Επισκέψεις ' + y, ...vis)
+        : kpi(IC.pin, 'k3', 'Επισκέψεις 30 ημερών', ...vis) + kpi(IC.clock, 'k4', 'Εκκρεμότητες', sum(L, (r) => r.f.due.length), 'ανοιχτά υπόλοιπα ' + eur(sum(L, (r) => r.f.debt)))) + '</div>' +
+      `<div class="admrow"><section class="admcard admwide"><h3>Πωλήσεις ανά μήνα <span class="admleg"><i class="b"></i>πωλήσεις <i class="t"></i>στόχος</span></h3>${chart(L, y)}</section>` +
+      `<section class="admcard"><h3>${y ? 'Υστέρησαν το ' + y : 'Χρειάζεται προσοχή'}</h3><div class="admatts">${attention(D)}</div></section></div>` +
+      (dir ? `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D)}</section>` : '') +
       `<section class="admcard"><h3>Πωλητές <span class="mu">· πάτα στήλη για ταξινόμηση</span></h3><div data-table></div></section>`;
-    sortable(box, L, dir);
+    sortable(box, D, dir);
   }
   function sellersView(box, D) {
     box.innerHTML = `<section class="admcard"><h3>${u.many(D.L.length, 'πωλητής', 'πωλητές')} <span class="mu">· πάτα στήλη για ταξινόμηση, γραμμή για την καρτέλα</span></h3><div data-table></div></section>`;
-    sortable(box, D.L, ALL, { k: 'name', dir: 1 });
+    sortable(box, D, ALL, { k: 'name', dir: 1 });
   }
-  function teamsView(box, D) { box.innerHTML = `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D.teams)}</section>`; }
+  function teamsView(box, D) { box.innerHTML = `<section class="admcard"><h3>Ομάδες</h3>${teamCards(D)}</section>`; }
 
   /* ---------- Μενού (ανά ρόλο) ---------- */
   function menu(D) {
@@ -166,7 +178,7 @@
       if (ALL) S.push({ k: 'teams', t: 'Ομάδες', i: IC.team, sub: D.teams.map((g) => { const p = groupPct(g.L); return { k: 'team', p: { team: g.t.id }, t: g.t.name, r: p + '%', c: TF.pc(p) }; }) });
       else S.push({ k: 'team', p: { team: me.team }, t: 'Η ομάδα μου', i: IC.team });
       const sub = []; D.teams.forEach((g) => { if (ALL) sub.push({ h: g.t.name });
-        g.L.forEach((r) => sub.push({ k: 'member', p: { id: r.x.id, scope: ALL ? '*' : g.t.id }, t: short(r.x.name), full: r.x.name, r: r.f.fl ? r.p + '%' : '—', c: r.st.lvl, dot: r.st.lvl })); });
+        g.L.forEach((r) => sub.push({ k: 'member', p: { id: r.x.id, scope: ALL ? '*' : g.t.id }, t: short(r.x.name), full: r.x.name, r: r.f.fl ? r.p + '%' : '—', c: r.st.lvl, dot: dot(r.st.lvl, D.y && r.st.pace) })); });
       S.push({ k: 'sellers', t: 'Πωλητές', i: IC.seller, sub, search: true });
     }
     if (!APP) { if (GOADM) S.push({ h: 'Ρυθμίσεις' }, { k: 'goadmin', t: 'Διαχείριση ↗', i: IC.key }); return S; }   // εφαρμογή: μόνο σύνδεσμος
@@ -201,19 +213,19 @@
   function sellerView(box, D, params) {
     const r = D.L.find((z) => z.x.id === params.id);
     if (!r) { box.innerHTML = '<p class="mu">Δεν βρέθηκε ο πωλητής.</p>'; return null; }
-    const x = r.x, t = O.team(x.team), open = new Set(); let f = TF.full(x.id);
+    const x = r.x, t = O.team(x.team), open = new Set(); let f = TF.full(x.id, D.y);
     const L = params.scope && params.scope !== '*' ? D.L.filter((z) => z.x.team === params.scope) : D.L, k = L.indexOf(r), prev = L[k - 1], next = L[k + 1];
     box.classList.add('tmpage', 'admtabbed');
     const paint = () => {
       const S = TF.sections(f, r.st, x, open), T = SELLER_TABS.find((z) => z[0] === tabState.seller) || SELLER_TABS[0];
       box.innerHTML = `<div class="admwho"><span class="admav big${x.role === 'lead' ? ' l' : ''}">${esc(initials(x.name))}</span>` +
         `<div class="admwn"><h2>${esc(x.name)}</h2><p class="mu">${esc(O.ROLES[x.role])}${t ? ' · ' + esc(t.name) : ''} · ${u.custs(r.f.n)} · 🔒 μόνο ανάγνωση</p></div>` +
-        `<span class="admstat ${r.st.lvl}">${dot(r.st.lvl)}${esc(LVT[r.st.lvl])}${r.f.fl ? ` · <b>${r.p}%</b>` : ''}</span>` +
+        `<span class="admstat ${r.st.lvl}">${dot(r.st.lvl, D.y && r.st.pace)}${esc(D.y ? r.st.pace : LVT[r.st.lvl])}${r.f.fl ? ` · <b>${r.p}%</b>` : ''}</span>` +
         `<span class="admpn">${prev ? `<button data-go="${esc(prev.x.id)}" title="${esc(prev.x.name)}">‹ ${esc(short(prev.x.name))}</button>` : ''}${next ? `<button data-go="${esc(next.x.id)}" title="${esc(next.x.name)}">${esc(short(next.x.name))} ›</button>` : ''}</span></div>` +
-        tabBar(SELLER_TABS, T[0]) + `<div class="tmgrid admtb">${T[2].map((key) => S[key]).join('')}</div>` +
+        tabBar(SELLER_TABS, T[0]) + `<div class="tmgrid admtb">${T[2].map((key) => S[key]).join('') || '<p class="mu">Δεν υπάρχουν στοιχεία για αυτή τη χρονιά.</p>'}</div>` +
         `<p class="mu tmfoot">Στοιχεία orders${r.f.fl ? ' · FLASH ' + esc(u.fd(r.f.fl.d)) : ''}.</p>`;
     };
-    paint(); TF.withItems(x.id, box, () => { f = TF.full(x.id); paint(); });
+    paint(); TF.withItems(x.id, D.y, box, () => { f = TF.full(x.id, D.y); paint(); });
     box.addEventListener('click', (ev) => {
       const tb = ev.target.closest('[data-tab]'); if (tb) { tabState.seller = tb.dataset.tab; paint(); return; }
       const m = ev.target.closest('[data-more]'); if (m) { open.add(m.dataset.more); paint(); return; }
@@ -250,20 +262,23 @@
 
   /* ---------- Το πρόγραμμα ---------- */
   const VIEWS = { overview, sellers: sellersView, teams: teamsView, member: sellerView, useredit: userView };
+  const YEARLY = new Set(['overview', 'sellers', 'teams', 'team', 'member', 'memcat']);   // έχουν νούμερα χρονιάς: πάνω τους ο διακόπτης
   const INNER = new Set(['team', 'teams', 'member', 'memcat', 'users', 'useredit', 'usage', 'usageuser', 'errors', 'history', 'overview', 'sellers', 'roleperms', 'fixc', 'vatz']);
   let swap = null;   // ανοιχτή Διαχείριση: άλλη σελίδα στη θέση της τωρινής, χωρίς να γεμίσει το «Πίσω» (προηγούμενος / επόμενος πωλητής)
 
   PL.register('admin', {
     title: APP ? 'Διαχείριση' : 'Ομάδα',
     noTop: true,
-    render(el) {
-      return TF.after(el, () => (ROOM.matches ? openAdmin(el) : phoneAdmin(el)));   // με βάση: μόλις φτάσουν τα δεδομένα των πωλητών
+    yearly: true,   // τάμπλετ: όλη η «Παρακολούθηση» στην ίδια χρονιά· στο κινητό κάθε σελίδα έχει τη δική της
+    render(el, params, e) {
+      return TF.after(el, () => (ROOM.matches ? openAdmin(el, e) : phoneAdmin(el)));   // με βάση: μόλις φτάσουν τα δεδομένα των πωλητών
     },
   });
   /* η Διαχείριση ανοιχτή: πάνελ αριστερά, σελίδα δεξιά */
-  function openAdmin(el) {
-    const D = load(), S = menu(D), open = new Set(), q = { s: '' };
-    let cur = null, hist = [];
+  function openAdmin(el, e) {
+    const open = new Set(), q = { s: '' };
+    let cur = null, hist = [], D, S;
+    const Y = TF.yearOf(e, el, () => { fill(); show(cur.id, cur.params); }), fill = () => { D = load(Y.y); S = menu(D); }; fill();
     PL.bar.hide('admin'); document.body.classList.add('admmode');
     el.innerHTML = `<div class="adm"><aside class="admside"><div class="admbrand">${PL.about.logo()}<span><b>Sales <sup>2.0</sup></b><small>${APP ? 'Διαχείριση' : 'Ομάδα'}</small></span></div>` +
       `<div class="admclock" aria-hidden="true"><b id="admhm"></b><span id="admdate"></span></div><nav class="admnav" id="admnav" aria-label="Διαχείριση"></nav>` +
@@ -280,7 +295,7 @@
     const subOn = (it) => it.sub && it.sub.some((z) => z.k && cur && same(z, cur));
     const item = (it) => `<button class="admi${cur && same(it, cur) && !subOn(it) ? ' on' : ''}${subOn(it) ? ' in' : ''}" data-k="${it.k}" ${it.p ? `data-p="${esc(JSON.stringify(it.p))}"` : ''}>${it.i}<span>${esc(it.t)}</span>${it.sub ? `<i class="admcar${open.has(it.k) ? ' op' : ''}">${IC.chev}</i>` : ''}</button>`;
     const subItem = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admsi${cur && same(z, cur) ? ' on' : ''}${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p))}" data-n="${esc(u.nn(z.full || z.t))}"${z.full ? ` title="${esc(z.full)}"` : ''}>` +
-      `${z.dot ? dot(z.dot) : ''}<span>${esc(z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}</button>`);
+      `${z.dot || ''}<span>${esc(z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}</button>`);
     const paintSide = () => {
       $('#admnav').innerHTML = S.map((it) => (it.h ? `<h4>${esc(it.h)}</h4>` : `<div class="admg">${item(it)}${it.sub && open.has(it.k) ? `<div class="admsub">` +
         (it.search ? `<label class="admsrch">${IC.search}<input type="search" data-q="${it.k}" placeholder="Αναζήτηση" value="${esc(q[it.k] || '')}" aria-label="Αναζήτηση στο ${esc(it.t)}"></label>` : '') +
@@ -301,8 +316,9 @@
 
     function show(id, params) {
       if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } }
-      const box = document.createElement('div'); box.className = 'admpage admv-' + id; body.replaceChildren(box); body.scrollTop = 0;
-      cur = { id, params: params || {}, off: null };
+      const box = document.createElement('div'), top = document.createElement('div'); box.className = 'admpage admv-' + id; top.className = 'yrw'; top.innerHTML = YEARLY.has(id) ? Y.sw() : '';
+      body.replaceChildren(top, box); body.scrollTop = 0;
+      cur = { id, params: params || {}, off: null, Y: { y: Y.y, sw: () => '', off() {} } };   // Y: η χρονιά για τις σελίδες του lab/team που ανοίγουν εδώ μέσα
       S.forEach((it) => { if (subOn(it)) open.add(it.k); });
       const off = VIEWS[id] ? VIEWS[id](box, D, cur.params) : PL.pages[id] ? PL.pages[id].render(box, cur.params, cur) : null;
       cur.off = typeof off === 'function' ? off : null;
@@ -330,7 +346,7 @@
     el.addEventListener('input', (ev) => { const k = ev.target.dataset && ev.target.dataset.q; if (k) { q[k] = ev.target.value; filter(k); } });
 
     show(S.some((it) => it.k === 'overview') ? 'overview' : (S.find((it) => it.k) || { k: 'users' }).k, {});
-    return () => { PL.nav.host(null); swap = null; PL.tick.remove(clk); if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } } PL.bar.unhide('admin'); document.body.classList.remove('admmode'); };
+    return () => { PL.nav.host(null); swap = null; Y.off(); PL.tick.remove(clk); if (cur && cur.off) { try { cur.off(); } catch (e) { /* τίποτα */ } } PL.bar.unhide('admin'); document.body.classList.remove('admmode'); };
   }
 
   /* ---------- Κινητό: η Διαχείριση ως μενού, οι σελίδες σε όλη την οθόνη ---------- */
@@ -343,7 +359,7 @@
     const S = menu(load());
     el.classList.add('admm');
     const sub = (z) => (z.h ? `<h5>${esc(z.h)}</h5>` : `<button class="admmsi${z.cls ? ' ' + z.cls : ''}${z.off ? ' off' : ''}" data-k="${z.k}" data-p="${esc(JSON.stringify(z.p || {}))}" data-n="${esc(u.nn(z.full || z.t))}">` +
-      `${z.dot ? dot(z.dot) : ''}<span>${esc(z.full || z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}${IC.chev}</button>`);
+      `${z.dot || ''}<span>${esc(z.full || z.t)}</span>${z.r ? `<em class="${z.c ? 'admpct ' + z.c : ''}">${esc(z.r)}</em>` : ''}${IC.chev}</button>`);
     const row = (it) => `<div class="admmg"><button class="admmi" data-k="${it.k}" ${it.p ? `data-p="${esc(JSON.stringify(it.p))}"` : ''}${it.sub ? ` aria-expanded="${phoneOpen.has(it.k)}"` : ''}>` +
       `<span class="admmic">${it.i}</span><span>${esc(it.t)}</span><i class="${it.sub ? 'admcar' + (phoneOpen.has(it.k) ? ' op' : '') : ''}">${IC.chev}</i></button>` +
       (it.sub && phoneOpen.has(it.k) ? `<div class="admmsub">${it.search ? `<label class="admsrch">${IC.search}<input type="search" data-q="${it.k}" placeholder="Αναζήτηση" value="${esc(phoneQ[it.k] || '')}" aria-label="Αναζήτηση στο ${esc(it.t)}"></label>` : ''}` +
@@ -375,15 +391,17 @@
   /* Επισκόπηση στο κινητό: ίδια με του τάμπλετ, σε όλη την οθόνη· πάτημα σε ομάδα/πωλητή → η σελίδα του */
   PL.register('admoverview', {
     title: 'Επισκόπηση',
-    render: (el) => TF.after(el, () => {
+    yearly: true,
+    render: (el, params, e) => TF.after(el, () => {
       el.classList.add('admm', 'admpage', 'admv-overview');
-      overview(el, load());
+      el.innerHTML = '<div class="yrw"></div><div></div>';
+      const Y = TF.yearOf(e, el, () => paint()), paint = () => { el.querySelector('.yrw').innerHTML = Y.sw(); overview(el.querySelector('.yrw + div'), load(Y.y)); }; paint();
       el.addEventListener('click', (ev) => {
         if (ev.target.closest('[data-sort]')) return;
         const b = ev.target.closest('[data-k]'); if (!b) return;
         PL.nav.push(b.dataset.k, b.dataset.k === 'member' ? { id: b.dataset.id, scope: ALL ? '*' : me.team } : { team: b.dataset.team });
       });
-      return null;
+      return Y.off;
     }),
   });
   /* όσο είσαι μέσα στη Διαχείριση από το κινητό, η κάτω μπάρα των πωλήσεων κρύβεται (στο τάμπλετ το κάνει το openAdmin) */

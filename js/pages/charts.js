@@ -66,7 +66,7 @@
     yearly: true,
     render(el, params, e) {
       el.classList.add('gv', 'tzv');
-      el.innerHTML = `<h2>Τζίρος</h2><div id="gyr"></div><div class="fchips" id="gfl"></div><div id="gbody"></div><button id="wbopen" class="tzq"><span>${IC.lens}</span>Ποιος αγόρασε ένα προϊόν</button><p class="mu" style="font-size:calc(13*var(--u))">Πάτα μια γραμμή για λεπτομέρειες. Από το orders, στοιχεία <span id="gdt"></span>.</p><div class="gtip" id="gtip"></div><span id="dclh"></span>`;
+      el.innerHTML = `<h2>Τζίρος</h2><div id="gyr" class="yrw"></div><div class="fchips" id="gfl"></div><div id="gbody"></div><button id="wbopen" class="tzq"><span>${IC.lens}</span>Ποιος αγόρασε ένα προϊόν</button><p class="mu" style="font-size:calc(13*var(--u))">Πάτα μια γραμμή για λεπτομέρειες. Από το orders, στοιχεία <span id="gdt"></span>.</p><div class="gtip" id="gtip"></div><span id="dclh"></span>`;
       ['clients', 'prospects', 'extra', 'settings'].forEach((c) => S.use(c));
       const $ = (q) => el.querySelector(q);
       const fill = () => {

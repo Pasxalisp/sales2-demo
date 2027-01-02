@@ -141,11 +141,12 @@
   const bump = (uuid) => { VER[uuid] = (VER[uuid] || 0) + 1; if (uuid !== me.uuid) dirty.add(uuid); };
   /* Τα είδη ανά πελάτη (items) ενός άλλου πωλητή είναι το 80% των στοιχείων του και τα δείχνει μόνο η σελίδα του: έρχονται από τη βάση όταν ανοίξει
      (use) και δεν φυλάγονται στη συσκευή. NO_ITEMS = ό,τι άλλο, για τα ερωτήματα των πωλητών.
-     Τα είδη κάθε κλειστής χρονιάς (items/2026/cust/…, js/year.js) δεν έρχονται ποτέ στο άνοιγμα, ούτε τα δικά μου: NO_FAR, farOf. */
+     Τα είδη κάθε κλειστής χρονιάς (items/2026/cust/…, js/year.js) δεν έρχονται ποτέ στο άνοιγμα, ούτε τα δικά μου: NO_FAR, farOf.
+     ITEMS: χρήστης → { συλλογή (items, items/2026/cust): { πελάτης: έγγραφο } } */
   const ITEMS = {}, NO_ITEMS = (q) => q.not('path', 'like', 'items/%'), NO_FAR = (q) => q.not('path', 'like', 'items/%/%'), isFar = (p) => /^items\/[^/]+\//.test(p);
-  async function itemsOf(uuid) {
-    let L; try { L = await rows('docs', 'path,data', (q) => NO_FAR(q.eq('uid', uuid).like('path', 'items/%')).order('path')); } catch (e) { throw why(e); }
-    ITEMS[uuid] = {}; L.forEach((r) => { if (r.data) ITEMS[uuid][idOf(r.path)] = r.data; });
+  async function itemsOf(uuid, c) {
+    let L; try { L = await rows('docs', 'path,data', (q) => { const a = q.eq('uid', uuid).like('path', c + '/%'); return (isFar(c + '/') ? a : NO_FAR(a)).order('path'); }); } catch (e) { throw why(e); }
+    const o = {}; L.forEach((r) => { if (r.data) o[idOf(r.path)] = r.data; }); (ITEMS[uuid] = ITEMS[uuid] || {})[c] = o;
   }
   /* Είδη κλειστής χρονιάς: μία φορά σε κάθε άνοιγμα της εφαρμογής, μόλις τα ζητήσει σελίδα (remote.far)· χωρίς ίντερνετ από τη συσκευή, αλλιώς περιμένει
      σύνδεση. Αν γραφτούν όσο είναι ανοιχτή (μόλις έκλεισε η χρονιά), ξαναέρχονται: farSoon(γραμμή της βάσης). FARS: όσες έχουν ζητηθεί → { t: χρονόμετρο, at: ως ποια αλλαγή τους έχουμε δει } */
@@ -162,13 +163,13 @@
   }
   function sourceOf(uuid) {
     let at = '', m = {};
-    const ver = () => (VER[uuid] || 0) + ':' + VER.shared, apart = (c) => c === 'items' && uuid !== me.uuid;
+    const ver = () => (VER[uuid] || 0) + ':' + VER.shared, apart = (c) => isFar(c + '/') || (c === 'items' && uuid !== me.uuid), got = (c) => (ITEMS[uuid] || {})[c];
     const map = () => {
       if (ver() !== at) { at = ver(); m = {}; Object.entries(merged(uuid)).forEach(([p, d]) => { (m[col(p)] = m[col(p)] || {})[idOf(p)] = d; }); }
       return m;
     };
-    const all = (c) => (apart(c) ? ITEMS[uuid] : map()[c]) || {};
-    return { all, get: (c, id) => all(c)[id], loaded: (c) => !apart(c) || !!ITEMS[uuid], use: (c) => (apart(c) ? itemsOf(uuid) : Promise.resolve()), ver };
+    const all = (c) => (apart(c) ? got(c) : map()[c]) || {};
+    return { all, get: (c, id) => all(c)[id], loaded: (c) => !apart(c) || !!got(c), use: (c) => (apart(c) ? itemsOf(uuid, c) : Promise.resolve()), ver };
   }
   /* μετά από νέους χρήστες/ομάδες: ποιων τα δεδομένα δείχνουμε */
   function place() {

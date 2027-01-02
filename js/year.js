@@ -103,31 +103,35 @@
   }
 
   /* ---- στις σελίδες ---- */
-  /* η τωρινή και όσες κλειστές υπάρχουν, η πιο νέα πρώτη */
-  const list = () => { const L = new Set([now()]); MAPS.concat('flash').forEach((c) => { Object.keys(S.all(c)).forEach((id) => { if (/^\d{4}$/.test(id)) L.add(+id); }); L.add(yearIn(S.get(c, 'all'))); }); return [...L].filter((y) => y && y <= now()).sort((a, b) => b - a); };
+  /* η τωρινή και όσες κλειστές έχουν οι πηγές L, η πιο νέα πρώτη */
+  const list = (L) => { const Y = new Set([now()]); L.forEach((s) => MAPS.concat('flash').forEach((c) => { Object.keys(s.all(c)).forEach((id) => { if (/^\d{4}$/.test(id)) Y.add(+id); }); Y.add(yearIn(s.get(c, 'all'))); })); return [...Y].filter((y) => y && y <= now()).sort((a, b) => b - a); };
   const models = {}, model = (y) => (!y || y >= now() ? PL.model : models[y] || (models[y] = PL.model.over(S, y)));
   /* πώς λέγεται: φέτος / πέρσι, ή το 2026 / το 2025 */
   const words = (y) => (y >= now() ? { now: 'φέτος', was: 'πέρσι', Now: 'Φέτος', Was: 'Πέρσι' } : { now: 'το ' + y, was: 'το ' + (y - 1), Now: String(y), Was: String(y - 1) });
 
   /* Σελίδα με χρονιά (def.yearly). e: η θέση της στη στοίβα, cols: οι συλλογές με νούμερα της χρονιάς που διαβάζει, paint(άλλαξε η χρονιά): τις
-     ξαναζωγραφίζει. Φορτώνει και ακούει ό,τι χρειάζεται η χρονιά που δείχνει. → { M: το μοντέλο της, ok(συλλογή): ήρθε, sw(): ο διακόπτης (HTML·
-     κενό όταν υπάρχει μόνο μία χρονιά), off() }. */
-  function page(e, el, cols, paint) {
+     ξαναζωγραφίζει. Φορτώνει και ακούει ό,τι χρειάζεται η χρονιά που δείχνει. → { M: το μοντέλο της, y: η κλειστή χρονιά (0: αυτή που τρέχει),
+     ok(συλλογή): ήρθε, sw(): ο διακόπτης (HTML· κενό όταν υπάρχει μόνο μία χρονιά), off() }.
+     src() → οι πηγές των πωλητών που δείχνει η σελίδα, αντί για τα δικά μου στοιχεία (οθόνες ομάδας, lab/team). */
+  function page(e, el, cols, paint, src) {
     e = e || {}; let offs = [];
     const y = () => Math.min(e.y || now(), now());
-    const listen = () => { offs.forEach((f) => f()); const L = [...new Set(cols.flatMap((c) => need(c, y())))]; L.forEach((c) => S.use(c)); offs = L.map((c) => S.on(c, () => paint())); };
+    /* class «past» στη σελίδα (στο τάμπλετ: στη μία από τις δύο): όλη η οθόνη δείχνει ότι κοιτάς κλειστή χρονιά (css/base.css) */
+    const mark = () => { const g = el.closest('.page'); if (g) g.classList.toggle('past', y() < now()); };
+    const listen = () => { mark(); offs.forEach((f) => f()); const L = src ? [] : [...new Set(cols.flatMap((c) => need(c, y())))]; L.forEach((c) => S.use(c)); offs = L.map((c) => S.on(c, () => paint())); };
     const tap = (ev) => { const b = ev.target.closest('[data-yr]'), v = b ? +b.dataset.yr : y(); if (v !== y()) PL.nav.year(e, v < now() ? v : 0); };
     const bus = PL.bus.on('year', (L) => { if (L.includes(e)) { listen(); paint(true); } });
     el.addEventListener('click', tap); listen();
     return {
       get M() { return model(y()); },
+      get y() { return y() < now() ? y() : 0; },
       ok: (col) => need(col, y()).every(S.loaded),
       sw() {
-        const L = list(); if (L.length < 2) return '';
+        const from = src ? src() : [S], L = list(from); if (L.length < 2) return '';
         /* ως πότε είναι τα νούμερα της σελίδας: το πιο παλιό από όσα δείχνει */
-        const M = model(y()), old = M.closed(), d = cols.filter((c) => c !== 'items').map(M.date).sort()[0] || M.date();
+        const old = y() < now(), K = cols.filter((c) => c !== 'items'), d = from.flatMap((s) => (K.length ? K : ['cats']).map((c) => view(s, y()).date(c))).filter(Boolean).sort()[0] || '';
         const sub = d.slice(5) === '12-31' ? 'όπως έκλεισε στις ' + u.fd(d) : d ? 'στοιχεία έως ' + u.fd(d) : 'δεν ήρθε ακόμα ενημέρωση';
-        return `<div class="yr${old ? ' old' : ''}"><span><b>${old ? 'Κλειστή χρονιά' : 'Φέτος'}</b><small>${sub}</small></span><div class="segs" role="group" aria-label="Χρονιά">${L.map((x) => `<button data-yr="${x}" class="${x === y() ? 'on' : ''}" aria-pressed="${x === y()}">${x}</button>`).join('')}</div></div>`;
+        return `<div class="yr${old ? ' old' : ''}"><span><b>${old ? 'Βλέπεις το ' + y() : 'Φέτος'}</b><small>${sub}</small></span><div class="segs" role="group" aria-label="Χρονιά">${L.map((x) => `<button data-yr="${x}" class="${x === y() ? 'on' : ''}" aria-pressed="${x === y()}">${x}</button>`).join('')}</div></div>`;
       },
       off() { offs.forEach((f) => f()); bus(); el.removeEventListener('click', tap); },
     };

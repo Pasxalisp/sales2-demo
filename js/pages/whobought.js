@@ -47,7 +47,7 @@
     },
     render(el, params, e) {
       el.classList.add('wb');
-      el.innerHTML = `<h2>🔎 Ποιος αγόρασε…</h2><div id="wbyr"></div>
+      el.innerHTML = `<h2>🔎 Ποιος αγόρασε…</h2><div id="wbyr" class="yrw"></div>
         <label>Προϊόν</label><input id="wbq" placeholder="π.χ. ρεφλέ 5na, βαφή 7n, lagoom" autocomplete="off">
         <label>Περιοχές <span id="wbcn" class="mu"></span></label><input id="wbcq" placeholder="Αναζήτηση περιοχής…" autocomplete="off" style="margin-bottom:6px"><div class="cts" id="wbc"></div>
         <div style="display:flex;gap:6px;margin-top:8px"><button id="wbclr" style="flex:none">Όλες οι περιοχές</button><select id="wbs" style="flex:1;min-width:0"></select></div>
