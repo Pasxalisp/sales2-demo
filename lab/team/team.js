@@ -123,10 +123,10 @@
       return `<rect x="${i * bw + 5}" y="${y(x.sales)}" width="${bw - 10}" height="${Hh - 18 - y(x.sales)}" rx="3" class="b ${pc(p)}${!old && i === n - 1 ? ' cur' : ''}"><title>${u.MONTHS_OF[i]}: ${eur(x.sales)} / ${eur(x.target)}</title></rect>` +
         (x.target ? `<line x1="${i * bw + 2}" x2="${i * bw + bw - 2}" y1="${y(x.target)}" y2="${y(x.target)}" class="t"/>` : '') + `<text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${MN[i]}</text>`; }).join('') + '</svg>';
   }
-  /* πολλές μπάρες (12 μήνες): οι χιλιάδες χωρίς τη λέξη «χιλ.», που δεν χωράει */
-  function simpleBars(L, labels, cur) {
+  /* kk: ποσά σε χιλιάδες χωρίς τη λέξη «χιλ.» (12 μπάρες: δεν χωράει, το λέει ο τίτλος) */
+  function simpleBars(L, labels, cur, kk) {
     const W = 340, Hh = 96, bw = W / L.length, mx = Math.max(1, ...L);
-    return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img">` + L.map((v, i) => `<rect x="${i * bw + 6}" y="${Hh - 18 - v / mx * (Hh - 34)}" width="${bw - 12}" height="${Math.max(1, v / mx * (Hh - 34))}" rx="3" class="s${i === cur ? ' on' : ''}"/><text x="${i * bw + bw / 2}" y="${Hh - 22 - v / mx * (Hh - 34)}" class="vl">${typeof v === 'number' && v > 999 ? Math.round(v / 1000) + (L.length > 8 ? '' : ' χιλ.') : v}</text><text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${labels[i] || ''}</text>`).join('') + '</svg>';
+    return `<svg class="tmch" viewBox="0 0 ${W} ${Hh}" role="img">` + L.map((v, i) => `<rect x="${i * bw + 6}" y="${Hh - 18 - v / mx * (Hh - 34)}" width="${bw - 12}" height="${Math.max(1, v / mx * (Hh - 34))}" rx="3" class="s${i === cur ? ' on' : ''}"/><text x="${i * bw + bw / 2}" y="${Hh - 22 - v / mx * (Hh - 34)}" class="vl">${typeof v === 'number' && v > 999 ? Math.round(v / 1000) + (kk ? '' : ' χιλ.') : kk && v > 0 ? '<1' : v}</text><text x="${i * bw + bw / 2}" y="${Hh - 3}" class="ax">${labels[i] || ''}</text>`).join('') + '</svg>';
   }
   /* γραμμές πέρσι/φέτος (κατηγορίες, μάρκες) — πατιούνται: data-cat */
   const pairs = (L, who, f) => { const mx = Math.max(1, ...L.map((x) => Math.max(x.a, x.b)));
@@ -264,7 +264,7 @@
         kp(y ? 'Επισκέψεις ' + y : 'Επισκέψεις 30 ημ.', f.vis, '', 'σε ' + u.custs(f.visc)) + kp(y ? 'Συμφωνίες ' + y : 'Συμφωνίες', f.deals.length ? pct(f.dt, f.dg) + '%' : '—', f.deals.length ? pc(pct(f.dt, f.dg)) : '', u.custs(f.deals.length)) +
         (y ? '' : kp('Υπόλοιπα', eur(f.debt), f.debt ? 'dn' : '', f.over ? 'υπερβάσεις ' + eur(f.over) : '') + kp('Εκκρεμότητες σήμερα', f.due.length, f.due.length ? 'dn' : '')) + '</section>',
       months: f.fl ? card('FLASH ανά μήνα · πωλήσεις και στόχος (γραμμή)', monthly(f.fl.months, y) + (f.fl.year && !y ? `<div class="tmmini"><span>Ως τώρα φέτος: <b>${eur(sum(f.fl.months, (m) => m.sales))}</b> από ${eur(sum(f.fl.months, (m) => m.target))}</span><span>Στόχος έτους ${eur(f.fl.year.target)}</span></div>` : '')) : '',
-      coll: f.fl ? card('Εισπράξεις ανά μήνα' + (f.fl.months.length > 8 ? ' (χιλ. €)' : ''), simpleBars(f.fl.months.map((m) => Math.round(m.coll)), MN, y ? -1 : f.fl.months.length - 1)) : '',
+      coll: f.fl ? card('Εισπράξεις ανά μήνα' + (f.fl.months.length > 8 ? ' (χιλ. €)' : ''), simpleBars(f.fl.months.map((m) => Math.round(m.coll)), MN, y ? -1 : f.fl.months.length - 1, f.fl.months.length > 8)) : '',
       weeks: y ? card('Επισκέψεις ανά μήνα · ' + y, simpleBars(f.weeks, MN, -1)) : card('Επισκέψεις ανά εβδομάδα · τελευταίες 8', simpleBars(f.weeks, ['', '', '', '', '', '', '', 'αυτή'], 7)),
       cats: card('Τζίρος ανά κατηγορία Goldwell · πάτα για πελάτες', f.none ? NO : pairs(f.cats, x.id, f)),
       brands: f.brands.length ? card('Άλλες μάρκες · πάτα για πελάτες', pairs(f.brands, x.id, f)) : '',

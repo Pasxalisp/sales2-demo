@@ -116,8 +116,8 @@
   function page(e, el, cols, paint, src) {
     e = e || {}; let offs = [];
     const y = () => Math.min(e.y || now(), now());
-    /* class «past» στη σελίδα (στο τάμπλετ: στη μία από τις δύο): όλη η οθόνη δείχνει ότι κοιτάς κλειστή χρονιά (css/base.css) */
-    const mark = () => { const g = el.closest('.page'); if (g) g.classList.toggle('past', y() < now()); };
+    /* data-past="2026" στη σελίδα (στο τάμπλετ: στη μία από τις δύο): όλη η οθόνη δείχνει ότι κοιτάς κλειστή χρονιά (css/base.css) */
+    const mark = () => { const g = el.closest('.page'); if (!g) return; if (y() < now()) g.dataset.past = y(); else delete g.dataset.past; };
     const listen = () => { mark(); offs.forEach((f) => f()); const L = src ? [] : [...new Set(cols.flatMap((c) => need(c, y())))]; L.forEach((c) => S.use(c)); offs = L.map((c) => S.on(c, () => paint())); };
     const tap = (ev) => { const b = ev.target.closest('[data-yr]'), v = b ? +b.dataset.yr : y(); if (v !== y()) PL.nav.year(e, v < now() ? v : 0); };
     const bus = PL.bus.on('year', (L) => { if (L.includes(e)) { listen(); paint(true); } });
