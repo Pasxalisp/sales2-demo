@@ -88,9 +88,9 @@
     const x = S.get('xout', id); if (!x) return ''; const bl = !!M.out(id);
     return `<div class="warn" style="margin-top:6px">${bl ? '⛔' : '↩️'} Βγήκε από πρόγραμμα: <b>${esc(XOL[x.r] || x.r)}</b> (${u.fd(x.d)})${bl ? '. Δεν προτείνεται σε νέα προγράμματα.' : ''} <button class="tap" data-xorest="${id}" style="margin-top:6px;padding:4px 10px">${bl ? 'Να ξαναμπαίνει' : 'Απόκρυψη σημείωσης'}</button></div>`;
   }
-  /* οι 6 πιο πρόσφατες παραγγελίες */
-  function ordPart(id) {
-    const A = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id).sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')) || String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))); if (!A.length) return null;
+  /* οι 6 πιο πρόσφατες παραγγελίες· σε κλειστή χρονιά, οι δικές της */
+  function ordPart(id, X) {
+    const A = Object.entries(S.all('orders')).filter(([, o]) => o.cid === id && (!X.closed() || String(o.date).startsWith(X.year()))).sort((a, b) => String(b[1].date || '').localeCompare(String(a[1].date || '')) || String(b[1].ts || 0).localeCompare(String(a[1].ts || 0))); if (!A.length) return null;
     return [(A.length > 1 ? A.length + ' · τελευταία ' : '') + dm(A[0][1].date), A.slice(0, 6).map(([k, o]) => { const s = PL.orders.sums(o);
       return `<div class="oi" data-oo="${esc(k)}"><span>${day(o.date)} · ${PL.orders.badge(o)}</span><span>${u.many((o.lines || []).length, 'είδος', 'είδη')} · ${money(s.t)}</span></div>`; }).join('')];
   }
@@ -151,7 +151,7 @@
       (T && T.note ? `<div class="debt">Τεχνικός: ${esc(T.note)}</div>` : '') + A.seminar.line(id) + A.campaign.line(id) + xoLine(id) + (c.prospect ? prospPanel(id) : '');
   }
   /* Y: η χρονιά που κοιτάει (js/year.js)· ο διακόπτης της πάνω από τα νούμερα, σε όποιον βλέπει ποσά */
-  const numbersHtml = (id, c, Y) => { const X = Y.M, br = brandPart(c, X), its = X.closed() && !Y.ok('items') ? ['φορτώνει…', ''] : itemsPart(id, X), rows = fold('gold', 'Goldwell', goldPart(c, X)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id, X)) + fold('items', 'Ανά είδος', its) + fold('ord', 'Παραγγελίες', ordPart(id)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
+  const numbersHtml = (id, c, Y) => { const X = Y.M, br = brandPart(c, X), its = X.closed() && !Y.ok('items') ? ['φορτώνει…', ''] : itemsPart(id, X), rows = fold('gold', 'Goldwell', goldPart(c, X)) + fold('brand', 'Ανά μάρκα', br) + fold('cat', 'Ανά κατηγορία', catPart(id, X)) + fold('items', 'Ανά είδος', its) + fold('ord', 'Παραγγελίες', ordPart(id, X)), tb = techBox(id), side = PL.treq.on() && PL.treq.techSide();
     return (PL.can('turnover') ? Y.sw() : '') + glance(id, c, X) + (br ? '' : tzNotes(c, X)) + PL.deals.line(id, X) + (side ? tb : '') + (rows || (tb && !side) ? `<div class="cfl">${rows}${side ? '' : tb}</div>` : ''); };
   const worksHtml = (id) => `<h3>Δουλεύει ήδη</h3><div class="cpr">${M.PR.map((p) => `<button class="chip ${M.works(id).includes(p) ? 'on' : ''}" data-w="${p}">${p}</button>`).join('')}</div>`;
 

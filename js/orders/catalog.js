@@ -27,8 +27,12 @@
   const LOG_FROM = '2026-12-14';   // πριν από αυτή τη μέρα δεν κρατιόταν ιστορικό
   const myName = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.name) || ''; };
   const mark = (o, ev) => { o.log = (Array.isArray(o.log) ? o.log : []).concat([{ ev, at: new Date().toISOString(), by: myName() }]); };
+  /* Καμία παραγγελία σε κλειστή χρονιά (απόφαση Πασχάλη 02/01/2027): ό,τι γράφεται, συνεχίζεται ή ολοκληρώνεται τώρα με παλιότερη (ή χωρίς)
+     ημερομηνία παίρνει τη σημερινή. Όσες έκλεισαν μέσα στη χρονιά τους μένουν όπως είναι. */
+  const dated = (d) => (+String(d || '').slice(0, 4) >= PL.year.now() ? d : u.today());
   /* αλλαγή κατάστασης από τον πωλητή (ΣΕ ΕΞΕΛΙΞΗ ↔ ΟΛΟΚΛΗΡΩΘΗΚΕ), μαζί με την εγγραφή στο ιστορικό */
   const setSt = (o, st) => { const was = status(o); if (was === st || st === 'locked' || was === 'locked') return;
+    o.date = dated(o.date);
     if (st === 'ready') o.vat = rate(o); else delete o.vat;   // η ολοκληρωμένη κρατά το ΦΠΑ της
     o.st = st; mark(o, st === 'ready' ? 'ready' : 'back'); };
   /* οι γραμμές που δείχνει το «Ιστορικό»: ό,τι καταγράφηκε, με τη σειρά· βήματα που έγιναν πριν από το ιστορικό «χωρίς καταγραφή»·
@@ -119,7 +123,7 @@
   async function create(o) {
     const c = M.byId(o.cid); if (!c) throw new Error('Δεν βρέθηκε ο πελάτης');
     const id = 'o' + Date.now() + Math.floor(Math.random() * 100);
-    const ts = new Date().toISOString(), d = Object.assign({}, o, { code: c.code || '', name: c.name, ts, log: [{ ev: 'new', at: ts, by: myName() }] });
+    const ts = new Date().toISOString(), d = Object.assign({}, o, { date: dated(o.date), code: c.code || '', name: c.name, ts, log: [{ ev: 'new', at: ts, by: myName() }] });
     await db().set('orders/' + id, d); return id;
   }
   /* «Παραγγελία» για πελάτη (καρτέλα, φύλλο επίσκεψης, συμφωνία, αγορές): αν έχει ήδη μία ΣΕ ΕΞΕΛΙΞΗ, ρωτά αν θα ανοίξει αυτή. */
@@ -128,5 +132,5 @@
     if (ex && await PL.dlg.confirm('Υπάρχει ήδη παραγγελία ΣΕ ΕΞΕΛΙΞΗ για «' + c.name + '». Να ανοίξει αυτή;', 'Ναι, άνοιξέ τη', 'Όχι, νέα παραγγελία')) { PL.nav.push('order', { id: ex[0] }); return; }
     PL.nav.push('order', { cid });
   }
-  PL.orders = { CATS, SAL, PAY, ST, status, badge, EV, LOG_FROM, setSt, history, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, rate, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, create, openFor };
+  PL.orders = { CATS, SAL, PAY, ST, status, badge, EV, LOG_FROM, setSt, history, items, byCode, cats, subs, inSub, stock, search, hist, histOf, popOf, lineFrom, lineNet, rate, sums, sortLines, catOf, fin, needAppr, apprOk, toText, blank, dated, create, openFor };
 })();

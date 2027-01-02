@@ -33,6 +33,8 @@
         <div class="od-dlg" id="oddlg" hidden><div class="od-dbx" id="oddbx"></div></div></div>`;
       const $ = (s) => el.querySelector(s), page = $('.odp');
       const ro = () => O().status(cur) !== 'draft';
+      /* ημερομηνία κλειστής χρονιάς → η σημερινή (catalog.js, dated), και το λέει */
+      const inYear = (d) => { const n = O().dated(d); if (d && n !== d) PL.dlg.toast(`Το ${d.slice(0, 4)} έκλεισε. Η παραγγελία μπαίνει με σημερινή ημερομηνία.`); return n; };
       const line = (c) => cur.lines.find((l) => l.c === c), kinds = () => u.many(cur.lines.length, 'είδος', 'είδη');
 
       /* ---- αποθήκευση: ΜΟΝΟ αφού πατηθεί «Αποθήκευση παραγγελίας»· μετά κάθε αλλαγή αμέσως ---- */
@@ -62,7 +64,7 @@
         const RO = ro() ? 'disabled' : '';
         hd.innerHTML = `<div class="od-hf">
           <div class="od-c4"><label>Πελάτης</label><div id="odcp">${c ? `<div class="od-cn"><b>${PL.prospects.tag(c)}${esc(c.code || '')} | ${esc(c.name)}</b><span class="mu"> · ${esc(c.city || '')}</span>${id ? '' : '<button class="od-s" id="odcx">Αλλαγή</button>'}</div>` : ''}</div></div>
-          <div class="od-c2"><label for="odd">Ημερ/νία</label><input type="date" id="odd" value="${esc(cur.date)}" ${RO}></div>
+          <div class="od-c2"><label for="odd">Ημερ/νία</label><input type="date" id="odd" value="${esc(cur.date)}" ${RO || `min="${PL.year.now()}-01-01"`}></div>
           <div class="od-c2"><label for="ods">Είδος</label><select id="ods" ${RO}>${opts(O().SAL, cur.sal)}</select></div>
           <div class="od-c2"><label for="odp">Τρόπος πληρωμής</label><select id="odp" ${RO}>${opts(O().PAY, cur.pay)}</select></div>
           <div class="od-c2"><label for="odk">Καμπάνια</label><input id="odk" value="${esc(cur.camp)}" ${RO}></div>
@@ -167,7 +169,7 @@
 
       const boot = () => {
         if (id) { const o = S.get('orders', id); if (!o) { if (S.loaded('orders')) $('#odhd').innerHTML = '<div class="stub"><b>Δεν βρέθηκε η παραγγελία</b></div>'; return; }
-          if (cur && (dirty || busy)) return; const n = JSON.parse(JSON.stringify(o)); if (cur && JSON.stringify(n) === JSON.stringify(cur)) return;
+          if (cur && (dirty || busy)) return; const n = JSON.parse(JSON.stringify(o)); if (O().status(n) === 'draft') n.date = cur ? O().dated(n.date) : inYear(n.date); if (cur && JSON.stringify(n) === JSON.stringify(cur)) return;
           cur = Object.assign(O().blank(), n); cur.lines = (cur.lines || []).map((l) => Object.assign({ gf: 0, d: 0 }, l)); }
         else if (!cur) cur = O().blank(params.cid);
         paintAll(); };
@@ -178,12 +180,14 @@
       /* ---- ενέργειες ---- */
       el.addEventListener('input', (e) => { const t = e.target; if (!cur) return;
         if (t.id === 'odq') paintItems();
+        else if (t.id === 'odd') { if (t.value < '1000') return; cur.date = inYear(t.value); if (t.value !== cur.date) t.value = cur.date; save(); }   // μισή ακόμα με το πληκτρολόγιο (κενό ή έτος 0202): δεν μετράει
         else if (t.id === 'odk') { cur.camp = t.value; save(); } else if (t.id === 'odn') { cur.note = t.value; save(); }
         else if (t.id === 'odw') { cur.why = t.value; updSave(); save(); } });
+      el.addEventListener('focusout', (e) => { if (e.target.id === 'odd' && cur) e.target.value = cur.date; });   // ημερομηνία που έμεινε μισή ή σβήστηκε: ξαναδείχνει αυτήν που έχει
       el.addEventListener('change', (e) => { const t = e.target; if (!cur) return;
         if (t.id === 'odkc') { K = t.value; Y = ''; $('#odq').value = ''; paintPkHead(); } else if (t.id === 'odky') { Y = t.value; $('#odq').value = ''; paintItems(); }
         else if (t.id === 'odo') paintItems();
-        else if (t.id === 'odd') { cur.date = t.value; save(); } else if (t.id === 'ods') { cur.sal = t.value; save(); } else if (t.id === 'odp') { cur.pay = t.value; save(); }
+        else if (t.id === 'ods') { cur.sal = t.value; save(); } else if (t.id === 'odp') { cur.pay = t.value; save(); }
         else if (t.id === 'oda') { cur.appr = t.checked; updSave(); save(); }
         else if (t.dataset.q) setQ(t.dataset.q, parseInt(t.value, 10) || 0); else if (t.dataset.g) setQ(t.dataset.g, null, parseInt(t.value, 10) || 0);
         else if (t.dataset.cq) setQ(t.dataset.cq, parseInt(t.value, 10) || 0); else if (t.dataset.cg) setQ(t.dataset.cg, null, parseInt(t.value, 10) || 0); else if (t.dataset.cd) setQ(t.dataset.cd, null, null, parseInt(t.value, 10) || 0); });
@@ -202,7 +206,7 @@
           else if (t.id === 'odre' && R.length) { U.push(JSON.stringify(cur.lines)); cur.lines = JSON.parse(R.pop()); paintItems(); paintCart(); paintUR(); save(); }
           else if (t.id === 'odhb') { hdOpen = !hdOpen; paintHead(); }
           else if (t.id === 'odcx') { cur.cid = ''; paintAll(); }
-          else if (t.id === 'odsave') { if (!cur.cid || !O().apprOk(cur)) return; t.disabled = true; id = await O().create(cur); const d = S.get('orders', id); cur.ts = d.ts; cur.log = d.log; lastT = hms(); paintAll(); }
+          else if (t.id === 'odsave') { if (!cur.cid || !O().apprOk(cur)) return; t.disabled = true; id = await O().create(cur); const d = S.get('orders', id); cur.date = d.date; cur.ts = d.ts; cur.log = d.log; lastT = hms(); paintAll(); }
           else if (t.id === 'odadd') { page.classList.add('pko'); paintItems(); }
           else if (t.id === 'odx') page.classList.remove('pko');
           else if (t.id === 'odad') { const v = parseInt(el.querySelector('select[data-ad]').value, 10) || 0; snap(); cur.lines.forEach((l) => { if (+l.p) l.d = v; }); changed(); }
@@ -210,7 +214,7 @@
             snap(); last[1].lines.forEach((x) => { const m = line(x.c); if (m) { m.q += +x.q || 0; m.gf = (+m.gf || 0) + (+x.gf || 0); } else cur.lines.push(Object.assign({ gf: 0, d: 0 }, x)); }); changed(); }
           else if (t.id === 'oddone') finish();
           else if (t.id === 'odtx') showText();
-          else if (t.id === 'odbk') { O().setSt(cur, 'draft'); paintAll(); save(); }
+          else if (t.id === 'odbk') { cur.date = inYear(cur.date); O().setSt(cur, 'draft'); paintAll(); save(); }
           else if (t.id === 'odhi') togHist($('#odhp').hidden);
           else if (t.id === 'odhx') togHist(false);
           else if (t.id === 'oddel') { if (!await PL.dlg.confirm('Να διαγραφεί αυτή η παραγγελία; (Πάει στον κάδο. Στο orders δεν αλλάζει τίποτα.)', 'Ναι, διαγραφή', 'Όχι')) return;

@@ -140,8 +140,9 @@
   /* Σελίδα που ανοίγει δικές της σελίδες μέσα της (π.χ. η Διαχείριση στο τάμπλετ): όσο είναι ανοιχτή, κάθε push και «Πίσω»
      πάει πρώτα σε αυτήν (host.go / host.back: true = το χειρίστηκε). Τη δηλώνει η ίδια με PL.nav.host(h) και τη σβήνει με PL.nav.host(null). */
   let host = null;
-  /* νέα θέση στη στοίβα· σελίδα με χρονιά (def.yearly) που ανοίγει από άλλη τέτοια, ανοίγει στην ίδια χρονιά */
-  const entry = (id, params, from) => { const e = { id, params: params || {} }; if (from && from.y && pages[id].yearly) e.y = from.y; return e; };
+  /* νέα θέση στη στοίβα. Σελίδα με χρονιά (def.yearly, js/year.js) που ανοίγει από άλλη με κλειστή χρονιά (e.y) ανοίγει στην ίδια (Συμφωνίες 2026 →
+     πελάτης)· από καρτέλα άλλη καρτέλα, πάντα στη χρονιά που τρέχει */
+  const entry = (id, params, from) => { const e = { id, params: params || {} }; if (from && from.y && from.id !== id && pages[id].yearly) e.y = from.y; return e; };
   const ROOT = () => (window.PL_ADMINAPP && pages.admin ? 'admin' : 'home');
   /* σπάνια σελίδα που δεν έχει φορτώσει: φορτώνει πρώτα και μετά ανοίγει (go)· «Φορτώνει…» μόνο αν αργήσει (με αδύναμο σήμα) */
   const lazyFirst = (id, go) => {
@@ -155,10 +156,12 @@
     push(id, params) {
       if (host && host.go(id, params || {})) return;
       if (lazyFirst(id, () => PL.nav.push(id, params))) return;
-      const m = masterOf(), top = stack[stack.length - 1];
       /* Δίπλα στη λίστα: νέα λεπτομέρεια αντικαθιστά την προηγούμενη (το «Πίσω» γυρνά στη λίστα, όχι από πελάτη σε πελάτη). */
-      if (m && m !== top && details(m).includes(id)) stack[stack.length - 1] = entry(id, params, m); else stack.push(entry(id, params, top));
+      const m = masterOf(), top = stack[stack.length - 1], side = m && m !== top && details(m).includes(id), e = entry(id, params, side ? m : top);
+      if (side) stack[stack.length - 1] = e; else stack.push(e);
       show('push');
+      /* άνοιξε κάτι τωρινό (παραγγελία, αίτημα τεχνικού, άλλος πελάτης): όσες σελίδες έμειναν από κάτω σε κλειστή χρονιά γυρνούν σε αυτή που τρέχει */
+      if (!e.y) PL.nav.year();
     },
     /* o.swiped: γύρισε με σύρσιμο από την άκρη (gestures.js), η σελίδα έχει ήδη φύγει· αλλιώς κίνηση «Πίσω» (js/slide.js) */
     back(o) { if (host && host.back()) return; if (stack.length > 1) { stack.pop(); show(o && o.swiped ? '' : 'back'); } },
@@ -185,8 +188,12 @@
       const i = stack.indexOf(e); if (i < 1 || (PL.nav.guard && PL.nav.guard('back'))) return;
       stack.length = i; stack.push(entry(id, {}, e)); show('');
     },
-    /* άλλη χρονιά σε μια σελίδα και σε ό,τι άνοιξε από αυτήν (τάμπλετ: η λεπτομέρεια δεξιά)· ξαναζωγραφίζονται στη θέση τους */
-    year(e, y) { const i = stack.indexOf(e), L = (i < 0 ? [e] : stack.slice(i)).filter((x) => pages[x.id].yearly); L.forEach((x) => { x.y = y; }); PL.bus.emit('year', L); },
+    /* άλλη χρονιά (y· χωρίς: αυτή που τρέχει) σε μια σελίδα και σε ό,τι άνοιξε από αυτήν (τάμπλετ: η λεπτομέρεια δεξιά)· ξαναζωγραφίζονται στη θέση
+       τους. Χωρίς e: σε όλες. */
+    year(e, y) {
+      const i = stack.indexOf(e), L = (e && i < 0 ? [e] : stack.slice(Math.max(0, i))).filter((x) => pages[x.id].yearly && (x.y || 0) !== (y || 0));
+      L.forEach((x) => { x.y = y; }); if (L.length) PL.bus.emit('year', L);
+    },
     current: () => stack[stack.length - 1],
     depth: () => stack.length,
     trail: () => stack.map((s) => s.id),
@@ -269,14 +276,14 @@
   /* Κλείσιμο ή παρασκήνιο της εφαρμογής: φυλάγονται τα μισογραμμένα κείμενα των ανοιχτών σελίδων. */
   const keepDrafts = (closing) => ['L', 'R'].forEach((k) => { if (slot[k].dr) slot[k].dr.keep(closing); });
   /* Θέση στην εφαρμογή (Μ4): όταν η εφαρμογή κρύβεται φυλάγεται η στοίβα πλοήγησης· αν το iOS την κλείσει και ξανανοίξει μέσα σε
-     RESUME_MS, επιστρέφει στην ίδια σελίδα και όχι στην Αρχική. Αν η εφαρμογή ξαναφανεί χωρίς να έχει κλείσει, το φυλαγμένο σβήνει.
+     RESUME_MS, επιστρέφει στην ίδια σελίδα (στη χρονιά που τρέχει) και όχι στην Αρχική. Αν η εφαρμογή ξαναφανεί χωρίς να έχει κλείσει, το φυλαγμένο σβήνει.
      Σε οθόνη χωρίς στοίβα (π.χ. σελίδα εισόδου) σβήνει κι αυτό, ώστε μια νέα είσοδος να μη βρει παλιά θέση. */
   const TRAIL = 'PL:trail', RESUME_MS = 15 * 60000;
   const trailUser = () => { const o = PL.adapter && PL.adapter.org; return (o && o.me && o.me.id) || ''; };
   const dropTrail = () => { try { localStorage.removeItem(TRAIL); } catch (e) { /* τίποτα */ } };
   const keepTrail = () => {
     if (stack.length < 2) { dropTrail(); return; }
-    try { localStorage.setItem(TRAIL, JSON.stringify({ at: Date.now(), who: trailUser(), app: ROOT(), trail: stack.map((e) => ({ id: e.id, params: e.params, y: e.y })) })); }
+    try { localStorage.setItem(TRAIL, JSON.stringify({ at: Date.now(), who: trailUser(), app: ROOT(), trail: stack.map((e) => ({ id: e.id, params: e.params })) })); }
     catch (e) { dropTrail(); }   // θέση που δεν φυλάγεται: μένει η Αρχική, όχι παλιά θέση
   };
   async function resumeTrail() {
@@ -285,7 +292,7 @@
     if (!s || Date.now() - s.at > RESUME_MS || s.who !== trailUser() || s.app !== ROOT() || !Array.isArray(s.trail) || s.trail.length < 2 || s.trail[0].id !== ROOT()) return;
     try { await Promise.all([...new Set(s.trail.map((e) => e.id))].filter((id) => !pages[id]).map((id) => PL.need(id))); } catch (e) { return; }
     if (stack.length !== 1 || stack[0].id !== ROOT() || s.trail.some((e) => !pages[e.id])) return;   // στο μεταξύ πήγε αλλού ο χρήστης ή λείπει σελίδα: μένει η Αρχική
-    stack.length = 0; s.trail.forEach((e) => stack.push({ id: e.id, params: e.params || {}, y: e.y })); show('');
+    stack.length = 0; s.trail.forEach((e) => stack.push({ id: e.id, params: e.params || {} })); show('');
   }
   addEventListener('pagehide', () => { keepDrafts(true); keepTrail(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { keepDrafts(); keepTrail(); } else dropTrail(); });
